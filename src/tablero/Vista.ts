@@ -7,7 +7,7 @@ export type Calidad = 'alta' | 'media' | 'ligera';
 /* Ancho en píxeles de cada imagen del mapa (public/img/mapa-*.webp). */
 export const ANCHO_MAPA: Record<Calidad, number> = { alta: 3840, media: 2880, ligera: 1920 };
 
-const PASO = 340;
+export const PASO = 340;
 /* Lo que mide el dibujo de un personaje respecto al mapa. */
 const PERSONAJE = { ancho: 0.0616, alto: 0.1326, pies: 0.84 };
 

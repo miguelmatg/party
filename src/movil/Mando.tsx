@@ -129,7 +129,8 @@ function Conexion({ codigo, nombre, personaje, alSalir, alCambiar, alNoCambiar, 
       {!cambiando && (
         <Menu enSala={!vista || !yo || vista.fase === 'sala'} master={master} alSalir={salir}
           alTerminar={() => vista && enviar({ t: 'terminar', fase: vista.fase, n: vista.n })}
-          alCerrar={() => enviar({ t: 'cerrar' })} />
+          alCerrar={() => enviar({ t: 'cerrar' })}
+          sonido={vista?.sonido} alSonido={(v) => enviar({ t: 'sonido', ...v })} />
       )}
     </div>
   );

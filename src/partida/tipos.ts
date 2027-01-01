@@ -1,5 +1,6 @@
 import type { Personaje } from '../personaje/tipos.ts';
 import type { Modo, Tablero } from '../tablero/tipos.ts';
+import type { Ajustes, Nivel } from '../sonido/ajustes.ts';
 
 export type Fase = 'sala' | 'tirada' | 'mueve' | 'prueba' | 'cuenta' | 'juego' | 'resultado' | 'final';
 export const LARGOS = [3, 5, 10] as const;
@@ -64,6 +65,8 @@ export interface Vista extends Omit<Partida, 'jugadores' | 'juegos' | 'esperando
   total: number;
   jugadores: (Omit<Jugador, 'personaje' | 'jugada'> & { jugado: boolean })[];
   yo: string;
+  /** El volumen de la pantalla. Lo añade ella: no es parte de la partida. */
+  sonido?: Ajustes;
 }
 
 /** Del móvil a la pantalla. */
@@ -84,6 +87,8 @@ export type DelMovil =
   | { t: 'marcar'; numero: number }
   | { t: 'bingo' }
   /* Solo del máster */
+  /** El volumen de la pantalla: lo guarda ella, no las reglas. */
+  | { t: 'sonido'; musica: Nivel; efectos: Nivel }
   | { t: 'modo'; modo: Modo }
   | { t: 'copas'; copas: number }
   | { t: 'largo'; largo: number }

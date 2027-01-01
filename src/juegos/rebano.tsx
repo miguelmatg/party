@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { rebano as puro, recorridos, medidas, opciones, buenas, PASAN, CONTESTAR, RECARGO, type Jugada, type Reto } from './rebano-reglas.ts';
 import { recordado } from './guardado.ts';
 import type { Juego, PropsMovil, PropsPantalla } from './tipos.ts';
+import { sonar } from '../sonido/sonido.ts';
 import './rebano.css';
 
 export { puro as rebano };
@@ -179,6 +180,19 @@ function Pantalla({ reto }: PropsPantalla<Reto>) {
     const t = window.setTimeout(() => setPasado(true), PASAN);
     return () => clearTimeout(t);
   }, []);
+  /* Una oveja de vez en cuando, mientras pasan. */
+  useEffect(() => {
+    if (pasado) return;
+    let t = 0;
+    const balar = (ms: number) => {
+      t = window.setTimeout(() => {
+        sonar('oveja', { tono: 0.85 + Math.random() * 0.35, volumen: 0.7 });
+        balar(1500 + Math.random() * 2000);
+      }, ms);
+    };
+    balar(700);
+    return () => clearTimeout(t);
+  }, [pasado]);
   return (
     <div class="rb-pantalla">
       <div class="rb-fondo" />

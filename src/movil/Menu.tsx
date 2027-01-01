@@ -1,5 +1,6 @@
 /* El menú del móvil: un botón arriba a la derecha y una hoja desde abajo. No para el juego. */
 import { useEffect, useState } from 'preact/hooks';
+import type { Ajustes, Nivel } from '../sonido/ajustes.ts';
 
 type Accion = 'salir' | 'terminar' | 'cerrar';
 
@@ -11,7 +12,13 @@ interface Props {
   alSalir(): void;
   alTerminar(): void;
   alCerrar(): void;
+  /** El volumen de la pantalla, si se puede cambiar. */
+  sonido?: Ajustes;
+  alSonido(v: Ajustes): void;
 }
+
+const NIVELES = ['Apagado', 'Bajo', 'Normal'];
+const CANALES: [keyof Ajustes, string][] = [['musica', 'Música'], ['efectos', 'Efectos']];
 
 const TEXTOS: Record<Accion, [opcion: string, pregunta: string, si: string]> = {
   salir: ['Salir de la sala', '¿Salir de la sala?', 'Sí, salir'],
@@ -19,7 +26,7 @@ const TEXTOS: Record<Accion, [opcion: string, pregunta: string, si: string]> = {
   cerrar: ['Cerrar la sala', '¿Cerrar la sala?', 'Sí, cerrar'],
 };
 
-export function Menu({ enSala, master, alSalir, alTerminar, alCerrar }: Props) {
+export function Menu({ enSala, master, alSalir, alTerminar, alCerrar, sonido, alSonido }: Props) {
   const [abierto, setAbierto] = useState(false);
   const [elegida, setElegida] = useState<Accion | null>(null);
   const opciones: Accion[] = ['salir'];
@@ -60,6 +67,20 @@ export function Menu({ enSala, master, alSalir, alTerminar, alCerrar }: Props) {
               </>
             ) : (
               <>
+                {master && sonido && (
+                  <div class="sonido">
+                    <h2>Sonido</h2>
+                    {CANALES.map(([canal, nombre]) => (
+                      <div class="niveles" role="group" aria-label={nombre} key={canal}>
+                        <b>{nombre}</b>
+                        {NIVELES.map((texto, n) => (
+                          <button type="button" key={texto} class={sonido[canal] === n ? '' : 'segundo'} aria-pressed={sonido[canal] === n}
+                            onClick={() => alSonido({ ...sonido, [canal]: n as Nivel })}>{texto}</button>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {opciones.map((o) => <button type="button" class="segundo" key={o} onClick={() => setElegida(o)}>{TEXTOS[o][0]}</button>)}
                 <button type="button" class="seguir" onClick={cerrar}>{enSala ? 'Volver' : 'Seguir jugando'}</button>
               </>

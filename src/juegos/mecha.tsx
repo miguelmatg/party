@@ -3,6 +3,7 @@ import { explota, ganado, mecha, momento, plantar, premio, suma, unaMecha, type 
 import type { Juego, PropsMovil, PropsPantalla } from './tipos.ts';
 import { recordado } from './guardado.ts';
 import './mecha.css';
+import { sonar } from '../sonido/sonido.ts';
 
 const TINTA = '#17324d';
 
@@ -211,6 +212,16 @@ function Pantalla({ reto }: PropsPantalla<Reto>) {
   const m = momento(reto.mechas, t);
   const arde = m.fase === 'arde';
   const numero = useSigue(reto.mechas, reloj, m, arde);
+  /* La chispa suena igual siempre: no delata cuánto queda. */
+  useEffect(() => {
+    if (!arde) {
+      sonar('explota');
+      return;
+    }
+    sonar('mecha');
+    const t = window.setInterval(() => sonar('mecha'), 600);
+    return () => clearInterval(t);
+  }, [m.i, arde]);
   return (
     <div class="me-pantalla">
       <div class="me-puesto">

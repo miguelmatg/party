@@ -1,7 +1,10 @@
 /* El tablero en la pantalla grande, en `tirada` y `mueve`: el mapa, el marcador y los gestos de cada paso. */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Vista, type Calidad, type EnMapa } from './Vista.ts';
+import { PASO, Vista, type Calidad, type EnMapa } from './Vista.ts';
+import { PUEBLO } from './pueblo.ts';
+import { sonar } from '../sonido/sonido.ts';
+import { saltos, veces } from '../sonido/guion.ts';
 import type { Paso, Sorpresa } from './tipos.ts';
 import type { Jugador, Partida } from '../partida/tipos.ts';
 import { imagenDe } from '../personaje/hechos.ts';
@@ -97,6 +100,8 @@ function Ruleta({ cual }: { cual: Sorpresa }) {
     return () => esperas.forEach(clearTimeout);
   }, []);
   const parada = n === SORPRESAS.length * 2 + meta;
+  useEffect(() => sonar('ruleta'), []);
+  useEffect(() => { if (parada) sonar('sorpresa'); }, [parada]);
   return (
     <div class="centrado">
       <div class="cartelon">
@@ -269,6 +274,8 @@ export function Escena({ p, finMueve, celebrando }: Props) {
     return () => clearTimeout(t);
   }, [lista, mueve, turno, tab.tirada, tab.ronda]);
 
+  useEffect(() => { if (!mueve && quien) sonar('turno'); }, [mueve, turno, tab.tirada]);
+
   /* mueve: los pasos, en orden, y al final se avisa. */
   useEffect(() => {
     const v = vista.current;
@@ -276,6 +283,9 @@ export function Escena({ p, finMueve, celebrando }: Props) {
     let viva = true;
     const { pasos, tirada, ultimo } = tab;
     const marcar = (n: number) => setPaso({ tirada, hecho: n });
+    /* Lo que suena más tarde: si se corta la tirada, ya no suena. */
+    const relojes: number[] = [];
+    const luego = (ms: number, f: () => void) => relojes.push(window.setTimeout(f, ms / RITMO));
     const enseñar = async (g: Gesto, ms: number) => {
       if (!viva) return;
       setGesto(g);
@@ -292,13 +302,19 @@ export function Escena({ p, finMueve, celebrando }: Props) {
         switch (x.t) {
           case 'dados':
             if (turno) void v.acercar(turno, 600);
+            sonar('dados');
             await enseñar(x, 1800);
             break;
           case 'anda':
             if (caido) await enseñar({ t: 'aviso', texto: x.n > 0 ? `¡Avanza ${x.n}!` : `¡Retrocede ${-x.n}!` }, 900);
             caido = false;
             await v.acercar(x.id, 400);
-            if (viva) await v.avanzar(x.id, x.n);
+            if (viva) {
+              /* Un sonido al aterrizar cada salto. */
+              const anda = v.avanzar(x.id, x.n);
+              saltos(x.de, x.n, PUEBLO.length).forEach((s, k) => luego(PASO * (k + 1), () => sonar(s.efecto, { tono: s.tono })));
+              await anda;
+            }
             break;
           case 'cae':
             caido = true;
@@ -314,6 +330,8 @@ export function Escena({ p, finMueve, celebrando }: Props) {
             if (juntas.length > 1) await v.alejar(700);
             if (!viva) return;
             marcar(i + 1);
+            if (juntas.some((m) => m.n < 0)) sonar('pierde');
+            for (let k = 0, n = veces(Math.max(0, ...juntas.map((m) => m.n))); k < n; k++) luego(k * 120, () => sonar('gana', { tono: 1 + k * 0.06 }));
             /* Lo mismo para muchos (lluvia) se dice una vez: uno por cabeza se taparían. */
             if (juntas.length > 2 && juntas.every((m) => m.n === x.n)) await enseñar({ t: 'aviso', texto: `¡+${x.n} para todos!` }, 1300);
             else {
@@ -325,6 +343,7 @@ export function Escena({ p, finMueve, celebrando }: Props) {
           }
           case 'copa':
             celebrando(true);
+            sonar('copa');
             await enseñar({ t: 'copa', id: x.id }, 1800);
             if (viva) celebrando(false);
             break;
@@ -332,6 +351,7 @@ export function Escena({ p, finMueve, celebrando }: Props) {
             /* Ya en su sitio nuevo: la cámara va a verla. */
             marcar(i + 1);
             v.copa(x.a);
+            sonar('mudanza');
             setGesto({ t: 'aviso', texto: 'La copa se muda' });
             await v.irA(x.a);
             await esperar(900);
@@ -342,12 +362,14 @@ export function Escena({ p, finMueve, celebrando }: Props) {
             break;
           case 'cambio':
             await v.alejar(700);
+            if (viva) sonar('cambio');
             if (viva) await v.cambiar(x.a, x.b);
             /* Ya cambiados: si llega algo ahora, las fichas no vuelven atrás. */
             if (viva) marcar(i + 1);
             await esperar(300);
             break;
           case 'batalla':
+            sonar('batalla');
             await enseñar({ t: 'batalla' }, 2800);
             break;
         }
@@ -355,12 +377,16 @@ export function Escena({ p, finMueve, celebrando }: Props) {
       }
       if (!viva) return;
       marcar(pasos.length);
-      if (!document.hidden && ultimo.length && pasos[pasos.length - 1]?.t !== 'batalla') await enseñar({ t: 'numero', numeros: ultimo }, 1300);
+      if (!document.hidden && ultimo.length && pasos[pasos.length - 1]?.t !== 'batalla') {
+        sonar('numero');
+        await enseñar({ t: 'numero', numeros: ultimo }, 1300);
+      }
       /* El cartel de batalla se queda hasta que empieza la prueba. */
       if (viva) finMueve(tirada);
     })();
     return () => {
       viva = false;
+      relojes.forEach(clearTimeout);
       v.cortar();
       setGesto(null);
       celebrando(false);

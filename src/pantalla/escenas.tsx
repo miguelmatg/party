@@ -8,6 +8,7 @@ import { imagenDe } from '../personaje/hechos.ts';
 import { imagen } from '../version.ts';
 import { ficha, useCuenta } from '../comun.ts';
 import { Confeti, Feria } from '../feria.tsx';
+import { sonar } from '../sonido/sonido.ts';
 
 /* El mejor puesto que queda con puntos: quien iba primero puede haber salido. */
 const primero = (p: Partida) => Math.min(...p.resultados.filter((r) => r.puntos > 0).map((r) => r.puesto));
@@ -130,6 +131,7 @@ export function PruebaDeJuego({ p, juego }: { p: Partida; juego: UnJuego<any, an
 
 export function Cuenta({ p }: { p: Partida }) {
   const n = useCuenta(true);
+  useEffect(() => sonar(n === '¡Ya!' ? 'ya' : 'cuenta'), [n]);
   return (
     <div class={`escena cuenta c-${p.juegos[p.n]}`} style={fondo(p)}>
       <Feria />
@@ -187,6 +189,7 @@ function Titular({ p }: { p: Partida }) {
 
 export function Resultados({ p, juego }: { p: Partida; juego: UnJuego<any, any> | null }) {
   const [sumados, setSumados] = useState(false);
+  useEffect(() => sonar('resultado'), []);
   useEffect(() => {
     const t = window.setTimeout(() => setSumados(true), 1800);
     return () => clearTimeout(t);
@@ -258,6 +261,7 @@ export function Final({ p }: { p: Partida }) {
   const podio = [orden[1], orden[0], orden[2]];
   /* Cuando entra el título, después de los cajones. */
   const confeti = useTras(1700);
+  useEffect(() => { if (confeti) sonar('victoria'); }, [confeti]);
   return (
     <div class={`escena final${orden.length > 3 ? ' con-resto' : ''}${p.tab ? ' con-copas' : ''}`} style={{ backgroundImage: `url(${imagen('mapa-media')})` }}>
       <h1>{orden.length > 1 && puesto(orden[1]!) === 1 ? '¡Empate!' : `¡Gana ${orden[0]?.nombre ?? ''}!`}</h1>
@@ -289,7 +293,9 @@ export function AnuncioBingo({ p, espera }: { p: Partida; espera: boolean }) {
     return () => clearTimeout(t);
   }, [clave, espera]);
   const j = b && p.jugadores.find((x) => x.id === b.id);
-  if (!j || clave === visto || espera) return null;
+  const sale = !!j && clave !== visto && !espera;
+  useEffect(() => { if (sale) sonar('bingo'); }, [sale, clave]);
+  if (!j || !sale) return null;
   return (
     <div class="anuncio" role="status">
       <Confeti piezas={32} />

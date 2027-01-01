@@ -6,6 +6,7 @@ import { imagenDe } from '../personaje/hechos.ts';
 import type { Personaje } from '../personaje/tipos.ts';
 import { guardar, leer, useDespierto } from '../comun.ts';
 import { importar } from '../version.ts';
+import { despertar } from '../juegos/eco-sonido.ts';
 import { Mando, Pose, Tira } from './Mando.tsx';
 import './movil.css';
 
@@ -24,6 +25,13 @@ export function Movil() {
   /* Dentro de la sala, lo que se está cambiando: se manda al guardar, no a cada letra. */
   const [borrador, setBorrador] = useState<Yo | null>(null);
   useDespierto();
+
+  /* Cualquier toque deja listo el aviso de «te toca». */
+  useEffect(() => {
+    const toques = ['touchend', 'pointerup', 'click'];
+    toques.forEach((t) => document.addEventListener(t, despertar, true));
+    return () => toques.forEach((t) => document.removeEventListener(t, despertar, true));
+  }, []);
 
   const cambiar = (nuevo: Yo) => {
     setYo(nuevo);

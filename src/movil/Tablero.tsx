@@ -6,6 +6,7 @@ import type { Personaje } from '../personaje/tipos.ts';
 import type { Batalla, Tablero as Datos } from '../tablero/tipos.ts';
 import { PUEBLO } from '../tablero/pueblo.ts';
 import { imagenDe } from '../personaje/hechos.ts';
+import { tocarAviso } from '../juegos/eco-sonido.ts';
 import './tablero.css';
 
 type Jugador = Vista['jugadores'][number];
@@ -95,9 +96,13 @@ export function Turno({ vista, yo, enviar, freno, Tira }: PropsTurno) {
   const mio = turno === vista.yo;
   const quien = vista.jugadores.find((j) => j.id === turno)?.nombre ?? '';
 
-  /* Vibra una vez cada vez que toca. */
+  /* Vibra y avisa una vez cada vez que toca. */
   const toca = !anima && mio;
-  useEffect(() => { if (toca) navigator.vibrate?.(200); }, [toca, tab.tirada]);
+  useEffect(() => {
+    if (!toca) return;
+    navigator.vibrate?.(200);
+    tocarAviso();
+  }, [toca, tab.tirada]);
 
   const [lanzada, setLanzada] = useState(-1);
   const lanzando = !anima && lanzada === tab.tirada;
