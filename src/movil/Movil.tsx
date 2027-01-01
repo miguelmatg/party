@@ -6,7 +6,7 @@ import { imagenDe } from '../personaje/hechos.ts';
 import type { Personaje } from '../personaje/tipos.ts';
 import { guardar, leer, useDespierto } from '../comun.ts';
 import { importar } from '../version.ts';
-import { Mando } from './Mando.tsx';
+import { Mando, Pose, Tira } from './Mando.tsx';
 import './movil.css';
 
 export interface Yo { nombre: string; personaje: Personaje | null }
@@ -79,15 +79,19 @@ export function Movil() {
       else if (borrador) { cambiar(borrador); dejarDeCambiar(); }
       else entrar(true);
     }}>
+      <Tira><h1>¿Cómo te llamas?</h1></Tira>
       <div class="cuerpo">
-        <h1>¿Cómo te llamas?</h1>
         <input class="nombre" value={actual.nombre} maxLength={14} placeholder="Tu nombre" autocomplete="off" aria-label="Tu nombre"
           onInput={(e) => editar({ ...actual, nombre: (e.target as HTMLInputElement).value })} />
-        {actual.personaje && (
+        {actual.personaje ? (
           <>
-            <img class="yo" src={imagenDe(actual.personaje, 'quieto')} alt="Tu personaje" />
+            <Pose personaje={actual.personaje} />
             <button type="button" class="segundo" onClick={crear}>Cambiar personaje</button>
           </>
+        ) : (
+          <div class="muestra" aria-hidden="true">
+            {['Pirata', 'Reina', 'Mago'].map((n) => <img key={n} src={imagenDe({ tipo: 'hecho', nombre: n }, 'quieto')} alt="" />)}
+          </div>
         )}
         {fallo && <p class="aviso">{fallo}</p>}
       </div>
@@ -101,7 +105,7 @@ export function Movil() {
   return (
     <>
       <Mando codigo={codigo} nombre={yo.nombre} personaje={yo.personaje!} alSalir={() => entrar(false)}
-        alCambiar={() => setBorrador(yo)} alNoCambiar={dejarDeCambiar} />
+        alCambiar={() => setBorrador(yo)} alNoCambiar={dejarDeCambiar} cambiando={!!borrador} />
       {borrador && <div class="encima">{ficha}</div>}
     </>
   );

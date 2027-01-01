@@ -1,15 +1,25 @@
 /* El móvil: una columna con lo de cada fase y los botones abajo. Sin gap en flex ni inset. */
-.movil { display: flex; flex-direction: column; height: 100%; max-width: 480px; margin: 0 auto; background: #fff8e6; color: #17324d; font: 500 18px/1.35 "Sofia Sans", system-ui, sans-serif; text-align: center; }
+.movil { display: flex; flex-direction: column; height: 100%; max-width: 480px; margin: 0 auto; background: #fff8e6 url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='60' viewBox='0 0 400 60'%3E%3Cpath fill='%23f0e2bb' d='M0 60V36l14-12 14 12v-6l12-10 12 10v10h10V18h4L72 4l6 14h4v22h20l16-14 16 14h24a26 26 0 0 1 52 0h30l14-12 14 12h22V30l26-14 26 14v10h26l12-10 12 10h8v20z'/%3E%3C/svg%3E") repeat-x 50% 100% / 480px 72px; color: #17324d; font: 500 18px/1.35 "Sofia Sans", system-ui, sans-serif; text-align: center; }
 body { background: #fff8e6; }
 .encima { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 4; background: #fff8e6; }
-.movil .cuerpo { flex: 1; min-height: 0; overflow: auto; padding: 16px 16px 8px; -webkit-overflow-scrolling: touch; }
-.movil .centro { display: flex; flex-direction: column; align-items: center; }
+.movil .cuerpo { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; padding: 16px 16px 8px; -webkit-overflow-scrolling: touch; }
+.movil .cuerpo > * { flex: none; }
+/* El juego llena lo que queda: así sus botones pueden ir abajo, al alcance del pulgar. */
+.movil .cuerpo > .zona { display: flex; flex-direction: column; flex: 1 0 auto; width: 100%; }
+.zona > * { flex: 1 0 auto; }
+.movil .centro { align-items: center; }
 .movil .centro > :first-child { margin-top: auto; }
 .movil .centro > :last-child { margin-bottom: auto; }
-.movil .centro > * { flex: none; max-width: 100%; }
+.movil .centro > * { max-width: 100%; }
 .movil h1 { margin: 0 0 8px; font: 400 28px/1.15 "Titan One", sans-serif; }
 .movil h2 { margin: 18px 0 8px; font: 400 20px/1.2 "Titan One", sans-serif; text-align: left; }
 .movil p { margin: 8px 0; }
+.movil h3 { margin: 12px 0 4px; font: 400 16px/1.2 "Titan One", sans-serif; text-align: left; }
+/* Con su relleno de arriba, el cuerpo empieza a 56px (80 en la prueba): «Mitad» cuenta con ello. */
+.movil .tira { display: flex; flex-direction: column; flex: none; align-items: center; justify-content: center; min-height: 48px; padding: 4px 12px; border-radius: 0 0 50% 50% / 0 0 10px 10px; color: #fff; }
+.movil .tira.alta { min-height: 72px; }
+.movil .tira h1 { margin: 0; }
+.movil .tira + .cuerpo { padding-top: 8px; }
 .movil .pie { flex: none; padding: 8px 16px 20px; }
 .movil button { font-family: "Titan One", sans-serif; }
 .movil .pie button { display: block; width: 100%; min-height: 58px; margin-top: 12px; font-size: 24px; }
@@ -17,9 +27,16 @@ body { background: #fff8e6; }
 .movil .segundo { background: #fff; box-shadow: 0 5px 0 #d9ccab; }
 .movil .pie .segundo { font-size: 18px; min-height: 50px; }
 .nombre { width: 100%; height: 60px; border: 3px solid #17324d; border-radius: 16px; background: #fff; color: #17324d; font: 400 26px "Titan One", sans-serif; text-align: center; }
-.yo { display: block; width: 190px; max-width: 60%; margin: 12px auto; }
+.yo { display: block; width: 165px; max-width: none; margin: 0 auto; }
+.pose { position: relative; margin: 8px 0 12px; animation: bote .7s ease-in-out; }
+.pose::before { content: ""; position: absolute; bottom: -4px; left: 50%; width: 140px; height: 18px; margin-left: -70px; border-radius: 50%; background: rgba(23, 50, 77, .15); }
+.pose .yo { position: relative; width: 182px; }
+.movil .pildora { margin: 8px 0; padding: 10px 20px; border-radius: 24px; background: #fff; font: 700 18px/1.35 "Sofia Sans", system-ui, sans-serif; }
+.muestra { display: flex; justify-content: center; align-items: flex-start; margin-top: 20px; }
+.muestra img { width: 80px; margin: 0 6px; }
 .nota, .rotulo { color: #5f2f9c; font-weight: 700; }
 .movil .rotulo { margin: 0; }
+.movil .tira .rotulo { color: #fff; }
 .movil .codigo { font: 400 32px "Titan One", sans-serif; letter-spacing: .1em; color: #f0476b; }
 .movil .aviso { color: #a82a4a; font-weight: 700; }
 .consejos { margin: 12px 0; padding-left: 22px; text-align: left; }
@@ -27,34 +44,84 @@ body { background: #fff8e6; }
 .sin-red { position: fixed; top: 0; right: 0; left: 0; z-index: 5; padding: 12px 16px; background: #17324d; color: #fff; font: 500 16px/1.35 "Sofia Sans", sans-serif; text-align: center; }
 .sin-red.entera { bottom: 0; overflow: auto; }
 
-.movil .interruptor { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; margin-top: 8px; padding: 0 16px; background: #fff; box-shadow: 0 0 0 2px #ecdcb4; font-size: 18px; }
+.movil .interruptor { flex: none; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; margin-top: 8px; padding: 0 16px; background: #fff; box-shadow: 0 0 0 2px #ecdcb4; font-size: 18px; }
 .interruptor i { position: relative; width: 52px; height: 30px; border-radius: 15px; background: #d9ccab; }
 .interruptor i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; }
 .interruptor.si i { background: #37a84e; }
 .interruptor.si i::after { transform: translateX(22px); }
 
-.cabeza { display: flex; align-items: center; text-align: left; }
-.cabeza img { width: 72px; margin-right: 12px; }
-.cabeza h1 { margin: 0; font-size: 24px; }
-.movil .enlace { min-height: 36px; padding: 0; background: none; box-shadow: none; text-decoration: underline; font-size: 16px; }
+.cabeza { display: flex; align-items: center; max-width: 100%; text-align: left; }
+.cabeza img { width: 52px; margin-right: 12px; }
+.cabeza > div { min-width: 0; }
+.movil .cabeza h1 { font-size: 22px; }
+.movil .enlace { min-height: 32px; padding: 0; background: none; box-shadow: none; color: #fff; text-decoration: underline; font-size: 16px; }
+.movil h2:first-child { margin-top: 4px; }
 .largos { display: flex; }
-.largos button { flex: 1; font-size: 24px; }
+.largos button { flex: 1; min-height: 50px; font-size: 24px; }
 .largos button + button { margin-left: 10px; }
+.cuales { display: flex; flex-wrap: wrap; margin: 0 -4px; }
+.movil .cuales button { flex: 1 0 auto; min-height: 44px; margin: 4px; padding: 0 12px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 2px #d9ccab; color: #6f6753; font-size: 16px; }
+.movil .cuales button.si { box-shadow: 0 3px 0 rgba(23, 50, 77, .3); color: #fff; }
 .lista { margin: 0; padding: 0; list-style: none; }
-.lista li { display: flex; align-items: center; margin-bottom: 8px; padding: 6px 8px 6px 12px; border-radius: 14px; background: #fff; text-align: left; }
+.lista li { display: flex; align-items: center; margin-bottom: 8px; padding: 4px 6px 4px 12px; border-radius: 14px; background: #fff; text-align: left; }
 .lista li.fuera b { opacity: .45; }
 .lista b { flex: 1; min-width: 0; overflow: hidden; font: 400 17px "Titan One", sans-serif; white-space: nowrap; text-overflow: ellipsis; }
-.movil .chip { flex: none; min-height: 44px; margin-left: 6px; padding: 0 10px; border-radius: 12px; background: #f0e2bb; box-shadow: none; font-size: 14px; }
-.movil .chip.si { background: #ffcf3f; }
-.movil .chip.echar { width: 82px; background: #fff; box-shadow: 0 0 0 2px #ecdcb4; }
-.movil .chip.seguro { background: #f0476b; color: #fff; }
-.hueco { flex: none; width: 82px; margin-left: 6px; }
+.movil .lista .interruptor { width: auto; min-height: 44px; margin: 0 0 0 6px; padding: 0 4px; box-shadow: none; font-size: 14px; }
+.lista .interruptor i { width: 44px; height: 26px; margin-left: 6px; }
+.lista .interruptor i::after { width: 20px; height: 20px; }
+.lista .interruptor.si i::after { transform: translateX(18px); }
+.movil .echar { display: flex; flex: none; align-items: center; justify-content: center; width: 44px; min-height: 44px; margin-left: 4px; padding: 0; border-radius: 12px; background: #fff; box-shadow: none; }
+.echar svg { width: 16px; height: 16px; }
+.movil .echar.seguro { width: 82px; background: #c4254c; color: #fff; font-size: 14px; }
+.hueco { flex: none; width: 44px; margin-left: 4px; }
 
 .movil.morado { background: #8b4fd0; color: #fff; }
 .movil .numero { font: 400 130px/1.2 "Titan One", sans-serif; animation: numero-movil .3s ease-out; }
 @keyframes numero-movil { from { transform: scale(1.5); opacity: 0; } }
-.movil .grande { font-size: 44px; color: #f0476b; }
+
+/* Resultado y final: el personaje pisa una tarjeta, sobre el color del juego. */
+.movil.fondo { background-image: none; }
+.fondo .nota { color: #fff; }
+.fondo .cuerpo .yo { position: relative; z-index: 1; width: 165px; }
+.premio { align-self: stretch; margin: -16px 0 10px; padding: 26px 12px 10px; border-radius: 28px; background: #fff8e6; box-shadow: 0 8px 0 rgba(23, 50, 77, .25); }
+.movil .premio p { margin: 4px 0; }
+.movil .premio h1 { margin: 0; color: #c4254c; }
+.movil .premio .puesto { font-size: 64px; line-height: 1.1; }
+.movil .premio.gana h1 { display: inline-block; padding: 0 16px; border-radius: 20px; background: #ffcf3f; }
+.movil .grande { font-size: 32px; line-height: 1.4; white-space: nowrap; }
 .movil .marca { font: 400 24px/1.25 "Titan One", sans-serif; }
-.movil .puntos { font: 400 40px/1.2 "Titan One", sans-serif; color: #1f7a35; }
-.bote { width: 100%; animation: bote .7s ease-in-out infinite; }
+.movil .puntos { font: 400 44px/1.2 "Titan One", sans-serif; color: #1f7a35; }
+.bote { animation: bote .7s ease-in-out 6; position: relative; z-index: 1; }
 @keyframes bote { 40% { transform: translateY(-18px); } }
+@media (max-width: 360px) { .movil .marca { font-size: 21px; } }
+@media (max-height: 640px) {
+  .pose .yo { width: 150px; }
+  .fondo .cuerpo .yo { width: 140px; }
+  .muestra { margin-top: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .pose, .bote, .movil .numero { animation: none; } }
+
+/* El menú: el botón, en la misma esquina haya o no franja. */
+.dentro { height: 100%; }
+.dentro .movil .tira { padding-right: 48px; padding-left: 48px; }
+.dentro .cabeza { align-self: stretch; margin-left: -36px; }
+.dentro .sin-red { padding-right: 52px; padding-left: 52px; }
+.menu-boton { display: flex; position: fixed; top: 2px; right: 2px; z-index: 6; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 12px; background: rgba(23, 50, 77, .35); box-shadow: none; color: #fff; }
+.menu-boton svg { width: 22px; height: 18px; }
+@media (min-width: 480px) { .menu-boton { right: calc(50% - 238px); } }
+.velo-menu { display: flex; flex-direction: column; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 7; align-items: center; justify-content: flex-end; background: rgba(23, 50, 77, .6); animation: velo-menu .2s ease-out; }
+.hoja { width: 100%; max-width: 480px; max-height: 100%; overflow: auto; padding: 12px 16px 20px; border-radius: 28px 28px 0 0; background: #fff8e6; color: #17324d; font: 500 18px/1.35 "Sofia Sans", system-ui, sans-serif; text-align: center; animation: hoja-menu .25s ease-out; }
+.hoja h2 { margin: 8px 0; font: 400 26px/1.15 "Titan One", sans-serif; }
+.hoja p { margin: 8px 0; }
+.hoja button { display: block; width: 100%; min-height: 58px; margin-top: 12px; padding: 0 12px; font-family: "Titan One", sans-serif; font-size: 22px; }
+.hoja .segundo { background: #fff; box-shadow: 0 5px 0 #d9ccab; }
+.hoja .peligro { background: #c4254c; box-shadow: 0 5px 0 #8a1a36; color: #fff; }
+.hoja .seguir { margin-top: 20px; }
+@keyframes velo-menu { from { opacity: 0; } }
+@keyframes hoja-menu { from { transform: translateY(320px); } }
+@media (max-width: 360px) {
+  .dentro .movil .tira h1 { font-size: 22px; }
+  .dentro .cabeza img { width: 40px; margin-right: 8px; }
+  .dentro .movil .cabeza h1 { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) { .velo-menu, .hoja { animation: none; } }

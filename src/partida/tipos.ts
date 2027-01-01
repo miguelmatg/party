@@ -36,6 +36,8 @@ export interface Partida {
   master: string | null;
   jugadores: Jugador[];
   largo: number;
+  /** Ids de los juegos que el máster ha apagado. */
+  quitados: string[];
   /** Juegos ya elegidos para la partida, en orden. */
   juegos: string[];
   /** Posición en `juegos`. */
@@ -58,14 +60,22 @@ export type DelMovil =
   | { t: 'entrar'; nombre: string; personaje: Personaje }
   | { t: 'listo'; si: boolean }
   | { t: 'ayuda'; si: boolean }
-  | { t: 'jugada'; n: number; jugada: unknown }
+  /** `id`: el del turno. `n` se repite de una partida a otra. */
+  | { t: 'jugada'; n: number; id?: string; jugada: unknown }
+  /** Se va de la partida. */
+  | { t: 'salir' }
   /* Solo del máster */
   | { t: 'largo'; largo: number }
+  | { t: 'juego'; id: string; si: boolean }
   | { t: 'ayudas'; id: string; si: boolean }
   | { t: 'echar'; id: string }
   /* Llevan lo que se veía al tocar: un segundo toque sin querer no se salta la pantalla siguiente. */
   | { t: 'empezar'; fase: Fase; n: number }
-  | { t: 'seguir'; fase: Fase; n: number };
+  | { t: 'seguir'; fase: Fase; n: number }
+  /** De cualquier fase a la sala, con los puntos a cero. */
+  | { t: 'terminar'; fase: Fase; n: number }
+  /** Cierra la sala para todos: lo hace la pantalla, no las reglas. */
+  | { t: 'cerrar' };
 
 /** De la pantalla al móvil. */
 export type AlMovil = { t: 'vista'; vista: Vista };

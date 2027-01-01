@@ -100,6 +100,15 @@ function useTanda(partida: string, mechas: number) {
 
 const NOMBRES = ['1.ª', '2.ª', '3.ª'];
 
+/* La mecha que falta por arder. */
+const PENDIENTE = (
+  <svg class="me-falta" viewBox="0 0 20 20" aria-hidden="true">
+    <path d="M12.5 7Q13 2 18 3.5" fill="none" stroke={TINTA} stroke-width="2" stroke-linecap="round" />
+    <rect x="9" y="4.5" width="6" height="5" rx="1" transform="rotate(38 12 7)" fill={TINTA} />
+    <circle cx="8.5" cy="12" r="7" fill={TINTA} />
+  </svg>
+);
+
 interface PropsMesa { mechas: number[]; ayuda: boolean; partida: string; alTerminar?(j: Jugada | null): void; otra?(): void }
 
 /* Una tanda en el móvil: las tres mechas de verdad o la suelta de la práctica. */
@@ -152,7 +161,7 @@ function Mesa({ mechas, ayuda, partida, alTerminar, otra }: PropsMesa) {
           <ul class="me-tres">
             {mechas.map((_, i) => (
               <li key={i} class={i === m.i && !acabado ? 'me-ahora' : ''}>
-                <small>{NOMBRES[i]}</small><b>{cobrado[i] ?? '·'}</b>
+                <small>{NOMBRES[i]}</small><b>{cobrado[i] ?? PENDIENTE}</b>
               </li>
             ))}
           </ul>
@@ -200,7 +209,15 @@ function Pantalla({ reto }: PropsPantalla<Reto>) {
   const numero = useSigue(reto.mechas, reloj, m, arde);
   return (
     <div class="me-pantalla">
-      <Bomba key={`${m.i}${arde}`} estado={arde ? 'arde' : 'pum'} />
+      <div class="me-puesto">
+        <Bomba key={`${m.i}${arde}`} estado={arde ? 'arde' : 'pum'} />
+        <div class="me-cajon" />
+        {!arde && (
+          <div class="me-nubes" key={m.i} aria-hidden="true">
+            {[0, 60, 120, 180, 240, 300].map((a) => <i key={a} style={{ transform: `rotate(${a}deg)` }}><b /></i>)}
+          </div>
+        )}
+      </div>
       <div class="me-cartel">
         <p>Mecha {m.i + 1} de {reto.mechas.length}</p>
         {arde
@@ -209,7 +226,7 @@ function Pantalla({ reto }: PropsPantalla<Reto>) {
         <ul class="me-tres">
           {reto.mechas.map((ms, i) => {
             const ya = t >= explota(reto.mechas, i);
-            return <li key={i} class={i === m.i && arde ? 'me-ahora' : ''}><small>{NOMBRES[i]}</small><b>{ya ? premio(ms / 1000) : '·'}</b></li>;
+            return <li key={i} class={i === m.i && arde ? 'me-ahora' : ''}><small>{NOMBRES[i]}</small><b>{ya ? premio(ms / 1000) : PENDIENTE}</b></li>;
           })}
         </ul>
       </div>

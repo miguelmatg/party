@@ -153,13 +153,13 @@ function Jugando({ reto, ayuda, partida, alTerminar }: PropsMovil<Reto, Jugada>)
 
   if (jugada === undefined && pasado) {
     return (
-      <div class="rb-movil">
+      <div class="rb-movil rb-contesta">
         <Respuesta reto={reto} ayuda={ayuda} alDecir={(n) => acabar({ n, ms: Math.min(CONTESTAR, Math.max(0, Date.now() - desde - PASAN)) + (ayuda ? RECARGO : 0) })} />
       </div>
     );
   }
   return (
-    <div class="rb-movil">
+    <div class="rb-movil rb-espera">
       <div class="rb-cartel">
         <Icono reto={reto} />
         <p class="rb-grande">{jugada === undefined ? 'Mira la pantalla' : jugada ? `Has dicho ${jugada.n}` : 'Se ha acabado el tiempo'}</p>

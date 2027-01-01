@@ -1,23 +1,28 @@
 /* «En punto»: el móvil en píxeles y la pantalla grande en unidades de pantalla. */
-.ep-movil { text-align: center; }
+/* El botón, abajo, donde llega el pulgar. */
+.ep-movil { display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }
 .ep-marca { height: 64px; margin-top: 8px; font: 400 34px/64px "Titan One", sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ep-grande { font-size: 56px; }
 .ep-nota { min-height: 24px; margin: 0 0 16px; font-weight: 700; }
-.ep-movil .ep-boton { width: 200px; height: 200px; margin: 0 0 12px; padding: 0; border-radius: 50%; background: #f0476b; box-shadow: 0 12px 0 #a82a4a; color: #fff; font-size: 34px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.ep-movil .ep-boton { flex: none; width: 240px; height: 240px; margin: 0 0 16px; padding: 0; border-radius: 50%; background: #f0476b; box-shadow: 0 12px 0 #a82a4a; color: #fff; font-size: 34px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.ep-movil.ep-practica .ep-boton { width: 200px; height: 200px; margin-bottom: 12px; }
 .ep-movil .ep-boton:active { transform: translateY(9px); box-shadow: 0 3px 0 #a82a4a; }
 @media (max-height: 640px) {
   .ep-marca { height: 48px; margin-top: 0; line-height: 48px; }
   .ep-grande { font-size: 44px; }
   .ep-nota { margin-bottom: 10px; }
-  .ep-movil .ep-boton { width: 132px; height: 132px; font-size: 24px; }
+  .ep-movil .ep-boton, .ep-movil.ep-practica .ep-boton { width: 132px; height: 132px; font-size: 24px; }
 }
 
 .ep-pantalla { text-align: center; }
 .ep-pantalla p { margin: 0 0 2vmin; font-size: 6vmin; }
-.ep-pantalla .ep-reloj { display: inline-block; width: 72vmin; border-radius: 5vmin; background: #5f2f9c; font: 400 28vmin/44vmin "Titan One", sans-serif; font-variant-numeric: tabular-nums; }
+/* El reloj de la tele y el de la demostración: una caja crema. */
+.ep-pantalla .ep-reloj, .ep-demo .ep-reloj { border: .8vmin solid #17324d; background: #fff8e6; box-shadow: 0 1.4vmin 0 rgba(23, 50, 77, .35); color: #17324d; }
+.ep-reloj.ep-no, .ep-demo .ep-reloj .ep-no, .ep-demo .ep-reloj .ep-oculto { color: #c4254c; }
+.ep-pantalla .ep-reloj { display: inline-block; width: 72vmin; border-radius: 5vmin; font: 400 28vmin/44vmin "Titan One", sans-serif; font-variant-numeric: tabular-nums; }
 
 .ep-demo { display: flex; align-items: center; justify-content: center; }
-.ep-demo .ep-reloj { position: relative; width: 38vmin; height: 24vmin; margin-right: 9vmin; border-radius: 4vmin; background: #5f2f9c; font: 400 14vmin/24vmin "Titan One", sans-serif; text-align: center; }
+.ep-demo .ep-reloj { position: relative; width: 38vmin; height: 24vmin; margin-right: 9vmin; border-radius: 4vmin; font: 400 14vmin/24vmin "Titan One", sans-serif; text-align: center; }
 .ep-demo .ep-reloj span { position: absolute; top: 0; right: 0; left: 0; opacity: 0; }
 .ep-paso { animation: ep-paso 8s linear infinite; }
 .ep-demo .ep-oculto { animation: ep-oculto 8s linear infinite; }

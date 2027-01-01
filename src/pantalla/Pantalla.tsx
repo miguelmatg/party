@@ -97,6 +97,11 @@ export function Pantalla() {
         if (partida.current.jugadores.some((j) => j.id === c.id)) enviar(c.id);
       },
       alMensaje: (c, m) => {
+        /* Cerrar desde el móvil: como el botón de aquí, y solo si lo pide quien manda. */
+        if (m?.t === 'cerrar') {
+          if (c.id === partida.current.master) cerrarSala();
+          return;
+        }
         const cambia = hacer({ t: 'movil', de: c.id, m });
         if (cambia && m.t === 'echar') host.current?.expulsar(m.id);
         /* A quien pide entrar se le contesta siempre, quepa o no. */
@@ -178,7 +183,9 @@ export function Pantalla() {
       {p.fase === 'resultado' && <Resultados key={p.n} p={p} />}
       {p.fase === 'final' && <Final p={p} />}
       {estado !== 'lista' && <p class="aviso" role="status">{estado === 'conectando' ? 'Abriendo la sala…' : estado === 'ocupada' ? 'La sala está abierta en otra pestaña' : 'Sin internet: no puede entrar nadie nuevo'}</p>}
-      <button ref={botonCerrar} type="button" class="cerrar" onClick={() => setCerrando(true)}>Cerrar la sala</button>
+      <button ref={botonCerrar} type="button" class="cerrar" aria-label="Cerrar la sala" onClick={() => setCerrando(true)}>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17" stroke="#17324d" stroke-width="4" stroke-linecap="round" /></svg>
+      </button>
       {cerrando && (
         <div class="confirma">
           <div>

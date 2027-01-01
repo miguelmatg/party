@@ -14,6 +14,7 @@ function useReloj(texto: { current: HTMLElement | null }, desde: number | null, 
       const s = (performance.now() - desde) / 1000;
       const t = s < esconde ? Math.max(0, s).toFixed(1).replace('.', ',') : '?';
       if (el.textContent !== t) el.textContent = t;
+      el.classList.toggle('ep-no', t === '?');
       if (s < esconde) cuadro = requestAnimationFrame(pinta);
     };
     pinta();
@@ -74,7 +75,7 @@ function Movil({ reto, ayuda, practica, partida, alTerminar }: PropsMovil<number
   const puede = estado.fase === 'corre' || practica;
 
   return (
-    <div class="ep-movil">
+    <div class={`ep-movil${practica ? ' ep-practica' : ''}`}>
       {estado.fase === 'parado'
         ? <div class="ep-marca" key="fin">{estado.ms === null ? 'Sin parar' : `${segundos(estado.ms)} segundos`}</div>
         : <div class="ep-marca ep-grande" key="va" ref={reloj}>0,0</div>}
@@ -110,7 +111,7 @@ function Demo({ reto }: PropsPantalla<number>) {
   return (
     <div class="ep-demo" aria-hidden="true">
       <div class="ep-reloj">
-        {[0, 1, 2, 3].map((s) => <span class="ep-paso" key={s} style={{ animationDelay: `${s}s` }}>{s <= esconde ? `${s},0` : '?'}</span>)}
+        {[0, 1, 2, 3].map((s) => <span class={`ep-paso${s <= esconde ? '' : ' ep-no'}`} key={s} style={{ animationDelay: `${s}s` }}>{s <= esconde ? `${s},0` : '?'}</span>)}
         <span class="ep-oculto">?</span>
         <span class="ep-final">{reto},0</span>
       </div>

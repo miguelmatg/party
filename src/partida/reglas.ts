@@ -51,7 +51,7 @@ export type Accion = Entorno & (
   | { t: 'yaNoEsperar' }
 );
 
-export const nueva = (): Partida => ({ fase: 'sala', master: null, jugadores: [], largo: LARGOS[0], juegos: [], n: 0, turno: null, resultados: [] });
+export const nueva = (): Partida => ({ fase: 'sala', master: null, jugadores: [], largo: LARGOS[0], quitados: [], juegos: [], n: 0, turno: null, resultados: [] });
 
 /** Cuántas veces ha salido ya en esta partida el juego que toca. */
 export const vezDe = (p: Partida) => p.juegos.slice(0, p.n).filter((id) => id === p.juegos[p.n]).length;
@@ -147,11 +147,30 @@ function puntuar(p: Partida, juego: ReglasDeJuego) {
 /** Pasa de fase si ya no hay que esperar a nadie. */
 function avanzar(p: Partida, juego?: ReglasDeJuego) {
   const quienes = presentes(p);
-  if (!p.turno || !quienes.length) return false;
-  if (p.fase === 'prueba' && !p.esperando && quienes.every((j) => j.listo)) p.fase = 'cuenta';
+  if (!p.turno) return false;
+  if (!quienes.length) {
+    /* En pleno juego solo quedan quienes esperan al siguiente: no hay a quién esperar. */
+    if (p.fase !== 'juego' || !juego || !p.jugadores.some((j) => j.conectado)) return false;
+    puntuar(p, juego);
+  } else if (p.fase === 'prueba' && !p.esperando && quienes.every((j) => j.listo)) p.fase = 'cuenta';
   else if (p.fase === 'juego' && juego && quienes.every((j) => j.jugada !== undefined)) puntuar(p, juego);
   else return false;
   return true;
+}
+
+/* La misma gente, sin puntos y sin partida. */
+function aLaSala(p: Partida) {
+  p.fase = 'sala';
+  p.juegos = [];
+  p.n = 0;
+  p.turno = null;
+  limpiarTurno(p);
+  for (const j of p.jugadores) j.puntos = 0;
+}
+
+function quitar(p: Partida, id: string) {
+  p.jugadores = p.jugadores.filter((j) => j.id !== id);
+  p.resultados = p.resultados.filter((r) => r.id !== id);
 }
 
 /* Cambia `p` (que ya es una copia) y dice si ha cambiado algo. */
@@ -190,6 +209,7 @@ function deMovil(p: Partida, de: string, m: any, a: Accion): boolean {
       return true;
     case 'jugada':
       if (p.fase !== 'juego' || m.n !== p.n || yo.espera || yo.jugada !== undefined) return false;
+      if (m.id !== undefined && m.id !== p.turno?.id) return false;
       if (m.jugada !== null && !(a.juego && a.juego.valida(m.jugada))) return false;
       yo.jugada = m.jugada;
       return true;
@@ -197,6 +217,14 @@ function deMovil(p: Partida, de: string, m: any, a: Accion): boolean {
       if (!manda || p.fase !== 'sala' || LARGOS.indexOf(m.largo) < 0) return false;
       p.largo = m.largo;
       return true;
+    case 'juego': {
+      if (!manda || p.fase !== 'sala' || typeof m.si !== 'boolean' || !a.catalogo?.includes(m.id)) return false;
+      if (m.si === !p.quitados.includes(m.id)) return false;
+      /* Al menos uno queda encendido. */
+      if (!m.si && a.catalogo.every((id) => id === m.id || p.quitados.includes(id))) return false;
+      p.quitados = m.si ? p.quitados.filter((id) => id !== m.id) : [...p.quitados, m.id];
+      return true;
+    }
     case 'ayudas': {
       const otro = buscar(p, m.id);
       if (!manda || !otro || typeof m.si !== 'boolean' || p.fase === 'cuenta' || p.fase === 'juego') return false;
@@ -205,14 +233,24 @@ function deMovil(p: Partida, de: string, m: any, a: Accion): boolean {
     }
     case 'echar':
       if (!manda || m.id === de || !buscar(p, m.id)) return false;
-      p.jugadores = p.jugadores.filter((j) => j.id !== m.id);
-      p.resultados = p.resultados.filter((r) => r.id !== m.id);
+      quitar(p, m.id);
+      return true;
+    case 'salir':
+      /* El mando, si lo tenía, pasa enseguida (reducir) y la fase avanza si ya no falta nadie. */
+      quitar(p, de);
+      if (!p.jugadores.length) aLaSala(p);
+      return true;
+    case 'terminar':
+      if (!manda || p.fase === 'sala' || m.fase !== p.fase || m.n !== p.n) return false;
+      aLaSala(p);
       return true;
     case 'empezar':
       if (!manda || m.fase !== p.fase || m.n !== p.n) return false;
       if (p.fase === 'sala') {
         if (!a.azar || !a.catalogo || !a.catalogo.length || !p.jugadores.some((j) => j.conectado)) return false;
-        p.juegos = elegirJuegos(a.catalogo, p.largo, a.azar);
+        const encendidos = a.catalogo.filter((id) => !p.quitados.includes(id));
+        /* Vacío solo si los que quedaban ya no existen en esta versión. */
+        p.juegos = elegirJuegos(encendidos.length ? encendidos : a.catalogo, p.largo, a.azar);
         p.n = 0;
         nuevaPrueba(p);
         return true;
@@ -233,12 +271,7 @@ function deMovil(p: Partida, de: string, m: any, a: Accion): boolean {
         return true;
       }
       if (p.fase !== 'final') return false;
-      p.fase = 'sala';
-      p.juegos = [];
-      p.n = 0;
-      p.turno = null;
-      limpiarTurno(p);
-      for (const j of p.jugadores) j.puntos = 0;
+      aLaSala(p);
       return true;
     default:
       return false;
@@ -307,7 +340,8 @@ function aplicar(p: Partida, a: Accion): boolean {
 
 /** La partida después de la acción. Si la acción no vale, devuelve la misma. */
 export function reducir(partida: Partida, accion: Accion): Partida {
-  const p: Partida = { ...partida, jugadores: partida.jugadores.map((j) => ({ ...j })) };
+  /* Las partidas guardadas antes no traen `quitados`. */
+  const p: Partida = { ...partida, quitados: partida.quitados ?? [], jugadores: partida.jugadores.map((j) => ({ ...j })) };
   const cambia = aplicar(p, accion);
   /* Al recargar no hay nadie conectado: el mando se guarda para quien lo tenía. */
   if (cambia && p.master && !buscar(p, p.master)) {

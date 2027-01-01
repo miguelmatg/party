@@ -1,11 +1,13 @@
 /* La pantalla grande. Todo en vmin: se ve igual a 960×540, a 1920×1080 y en una tablet de pie.
    Sin gap en flex, inset ni aspect-ratio. */
 .pantalla { position: relative; height: 100%; overflow: hidden; font-family: "Titan One", "Arial Rounded MT Bold", sans-serif; }
-.escena { display: flex; flex-direction: column; align-items: center; height: 100%; padding: 3vmin 2vmin 2vmin; text-align: center; }
+.escena { position: relative; z-index: 0; display: flex; flex-direction: column; align-items: center; height: 100%; padding: 3vmin 2vmin 2vmin; text-align: center; }
 .escena h1 { margin: 0; font-size: 8vmin; line-height: 1.1; }
 
 .cerrar { position: absolute; top: 2vmin; right: 2vmin; z-index: 2; }
-.pantalla .cerrar { min-height: 0; padding: 1.2vmin 2vmin; border-radius: 2vmin; background: #fff8e6; box-shadow: 0 .6vmin 0 rgba(23, 50, 77, .3); font-size: 2.4vmin; }
+.pantalla .cerrar { display: flex; align-items: center; justify-content: center; width: 7vmin; height: 7vmin; min-width: 44px; min-height: 44px; padding: 0; border-radius: 2vmin; background: rgba(255, 248, 230, .85); box-shadow: none; }
+.cerrar svg { width: 3vmin; height: 3vmin; min-width: 16px; min-height: 16px; }
+.pantalla .cerrar:focus { outline: none; box-shadow: 0 0 0 .8vmin #ffcf3f, 0 0 0 1.4vmin #17324d; }
 .aviso { position: absolute; top: 2vmin; left: 2vmin; z-index: 2; margin: 0; padding: 1.2vmin 2vmin; border-radius: 2vmin; background: #17324d; color: #fff; font-size: 2.6vmin; }
 .confirma { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 3; display: flex; align-items: center; justify-content: center; background: rgba(23, 50, 77, .7); }
 .confirma > div { max-width: 92vmin; padding: 5vmin; border-radius: 4vmin; background: #fff8e6; text-align: center; }
@@ -20,23 +22,30 @@
 /* El dibujo tiene aire a los lados: se sale un poco de su hueco. */
 .persona .figura { display: block; width: 130%; margin: 0 0 -1.4vmin -15%; }
 .persona b { display: block; overflow: hidden; font-weight: 400; font-size: 3.2vmin; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
-.persona span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; padding: .6vmin 1.4vmin; border-radius: 1.4vmin; background: rgba(23, 50, 77, .35); font-size: 2.8vmin; white-space: nowrap; }
+.persona span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; padding: .6vmin 1.4vmin; border-radius: 1.4vmin; background: rgba(23, 50, 77, .35); font-size: 3.2vmin; white-space: nowrap; }
 .persona.hecho span { background: #fff; color: #1f7a35; }
 .persona.fuera { opacity: .4; }
-.varios .persona b { font-size: 2.6vmin; }
-.varios .persona span { font-size: 2.2vmin; padding: .5vmin .8vmin; }
-.muchos .persona b { font-size: 2vmin; }
-.muchos .persona span { font-size: 1.7vmin; padding: .4vmin; }
+.visto { display: inline-block; width: .9em; height: .9em; margin-right: .25em; vertical-align: -.08em; }
 
 /* Sala */
 .sala { background-size: cover; background-position: 50% 50%; }
 .tarjeta { display: flex; align-items: center; margin-top: 4vmin; padding: 3vmin 5vmin 3vmin 3vmin; border-radius: 5vmin; background: #fff8e6; box-shadow: 0 1.4vmin 0 rgba(23, 50, 77, .25); text-align: left; }
 .qr { width: 40vmin; height: 40vmin; margin-right: 4vmin; border-radius: 2vmin; image-rendering: pixelated; }
 .tarjeta h1 { font-size: 5.4vmin; }
-.tarjeta p { margin: 1vmin 0; font: 700 3vmin/1.3 "Sofia Sans", sans-serif; }
+.tarjeta p { margin: 1vmin 0; font: 700 3.6vmin/1.3 "Sofia Sans", sans-serif; }
 .tarjeta .codigo { color: #f0476b; font-size: 11vmin; line-height: 1.15; letter-spacing: .06em; }
-.tarjeta .manda { max-width: 46vmin; color: #5f2f9c; }
-.sala .persona b { display: inline-block; max-width: 100%; padding: .2vmin 1.4vmin; border-radius: 1.4vmin; background: #fff8e6; }
+.tarjeta .manda { max-width: 56vmin; color: #5f2f9c; }
+/* En la sala esperan en el muelle, con los pies 2vmin adentro. */
+.sala { padding-bottom: 5vmin; }
+.sala .gente { --c: 20vmin; --f: 24vmin; position: relative; z-index: 0; flex: none; align-items: flex-start; }
+.sala .gente::before { content: ""; position: absolute; z-index: -1; top: calc(var(--f) * 1.03 - 2vmin); right: -2vmin; bottom: -5vmin; left: -2vmin; border-top: .6vmin solid #17324d; background: repeating-linear-gradient(90deg, #d99a55 0, #d99a55 8.4vmin, #b87a3a 8.4vmin, #b87a3a 9vmin); }
+.sala .gente.g12 { --c: 14vmin; --f: 18vmin; }
+.sala .persona { flex: 0 1 var(--c); padding: 0; }
+.sala .persona .plantado { margin: 0 calc((var(--c) - var(--f)) / 2); }
+.sala .persona b { display: inline-block; position: relative; max-width: 100%; padding: .2vmin 1.4vmin; border-radius: 1.4vmin; background: #fff8e6; }
+.sala .g12 .persona b { padding: .2vmin .8vmin; font-size: 2.4vmin; }
+.sala .gente.vacia { height: calc(var(--f) * 1.08 + 4.6vmin); }
+.hueco { width: 16vmin; height: 20vmin; margin: calc(var(--f) * 1.03 - 20vmin) 3vmin 0; border: .6vmin dashed #fff8e6; border-radius: 4vmin; background: rgba(23, 50, 77, .35); color: #fff8e6; font-size: 9vmin; line-height: 18.8vmin; }
 .entra { animation: entra .7s cubic-bezier(.3, .6, .4, 1) backwards; }
 @keyframes entra {
   0% { transform: translateY(-40vmin); opacity: 0; }
@@ -53,22 +62,31 @@
   /* De pie sobra alto: lo de la prueba va centrado y más grande. */
   .prueba .ep-demo { margin: auto 0; transform: scale(1.25); }
   /* Más de ocho no caben en una fila: en dos. */
-  .gente.muchos { flex-wrap: wrap; }
-  .gente.muchos .persona { flex-basis: 16vmin; }
-  .gente.muchos .persona b { font-size: 2.6vmin; }
-  .gente.muchos .persona span { font-size: 2vmin; }
+  .sala .gente { --c: 23vmin; --f: 27vmin; flex-wrap: wrap; }
+  .sala .gente.g6 { --c: 16vmin; --f: 20vmin; }
+  .sala .gente.g8 { --c: 24vmin; --f: 22vmin; }
+  .sala .gente.g12 { --c: 16vmin; --f: 19vmin; }
+  .sala .persona { flex-grow: 0; flex-shrink: 0; }
   /* Y en la sala, la tarjeta se encoge para dejarles sitio. */
-  .sala .gente.muchos .persona { flex-basis: 14vmin; }
-  .sala.llena .tarjeta { margin-top: 7vmin; padding: 3vmin; }
+  .sala.llena .tarjeta { margin-top: 3vmin; padding: 3vmin; }
   .sala.llena .qr { width: 42vmin; height: 42vmin; }
 }
 
 /* Prueba, cuenta y juego: el color es el del juego */
 .prueba, .cuenta, .juego, .resultado { color: #fff; }
-.ronda { margin: 0; font: 900 3vmin "Sofia Sans", sans-serif; }
-.frase { margin: 1vmin 0 3vmin; font: 700 4vmin/1.25 "Sofia Sans", sans-serif; }
-.cuenta { justify-content: center; }
-.numero { font-weight: 400; font-size: 40vmin; line-height: 1; animation: numero .35s ease-out; }
+.ronda { margin: 0; font: 900 3.8vmin "Sofia Sans", sans-serif; }
+.frase { margin: 1vmin 0 3vmin; font: 700 4.6vmin/1.25 "Sofia Sans", sans-serif; }
+@media (orientation: portrait) { .frase { font-size: 4vmin; } }
+/* El título y la demostración entran; sin fotograma final, para respetar su escala. */
+.prueba h1 { animation: titulo .35s ease-out; }
+.prueba .frase + * { animation: demo .35s ease-out; }
+@keyframes titulo { from { transform: translateY(-6vmin); opacity: 0; } }
+@keyframes demo { from { transform: scale(.85); opacity: 0; } }
+.cuenta h1 { font-size: 7vmin; }
+.centro { display: flex; flex: 1; align-items: center; justify-content: center; min-height: 0; }
+.numero { font-weight: 400; font-size: 34vmin; line-height: 1; color: #ffcf3f; text-shadow: 0 1.2vmin 0 #17324d; animation: numero .35s ease-out; }
+.numero.ya { font-size: 26vmin; }
+.cuenta .persona span { visibility: hidden; }
 @keyframes numero { from { transform: scale(1.6); opacity: 0; } }
 .juego .ep-pantalla { margin: auto 0; }
 .juego .ep-pantalla .ep-reloj { line-height: 38vmin; }
@@ -80,7 +98,9 @@
 .gente.suelo.g8 { --c: 21.5vmin; --f: 27vmin; }
 .gente.suelo.g12 { --c: 14.4vmin; --f: 20vmin; }
 /* El suelo: el color del juego más oscuro, con el borde curvo. */
-.gente.suelo::before { content: ""; position: absolute; z-index: -1; top: calc(var(--m) + var(--f) - 4vmin); right: -24vmin; bottom: -12vmin; left: -24vmin; border-radius: 50% 50% 0 0 / 7vmin 7vmin 0 0; background: rgba(23, 50, 77, .26); }
+.gente.suelo::before { content: ""; position: absolute; z-index: -1; top: calc(var(--m) + var(--f) - 4vmin); right: -24vmin; bottom: -12vmin; left: -24vmin; border-radius: 50% 50% 0 0 / 7vmin 7vmin 0 0; background: var(--suelo); }
+/* Detrás, la silueta del pueblo. */
+.gente.suelo::after { content: ""; position: absolute; z-index: -2; top: calc(var(--m) + var(--f) - 21vmin); right: -24vmin; left: -24vmin; height: 20vmin; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60'%3E%3Cpath fill='%23fff' fill-opacity='.14' d='M0 60V36l14-12 14 12v-6l12-10 12 10v10h10V18h4L72 4l6 14h4v22h20l16-14 16 14h24a26 26 0 0 1 52 0h30l14-12 14 12h22V30l26-14 26 14v10h26l12-10 12 10h8v20z'/%3E%3C/svg%3E") repeat-x; background-size: 133vmin 20vmin; }
 .suelo .persona { flex: 0 0 var(--c); padding: 0; }
 .plantado { position: relative; width: var(--f); height: calc(var(--f) * 1.08); }
 .plantado::before { content: ""; position: absolute; top: calc(var(--f) * .975); right: 24%; left: 24%; height: calc(var(--f) * .1); border-radius: 50%; background: rgba(23, 50, 77, .32); }
@@ -89,28 +109,37 @@
 .suelo .persona b, .suelo .persona span { position: relative; }
 .suelo .persona b { padding: 0 .4vmin; color: #fff; }
 .g8.suelo .persona b { font-size: 2.8vmin; }
-.g8.suelo .persona span { font-size: 2.4vmin; }
+.g8.suelo .persona span { font-size: 2.8vmin; padding: .5vmin .8vmin; }
 .g12.suelo .persona b { font-size: 2.2vmin; }
-.g12.suelo .persona span { font-size: 1.9vmin; padding: .4vmin .6vmin; }
+.g12.suelo .persona span { font-size: 2.2vmin; padding: .4vmin .5vmin; }
 .suelo .persona.hecho span { color: #1f7a35; }
 
 /* Resultado */
-.gente.marcas { --m: 27vmin; }
+.nombre-juego { margin: 0; font-size: 4.4vmin; line-height: 1.2; }
+.resultado h1 { max-width: 100%; font-size: 9vmin; text-shadow: 0 .6vmin 0 #17324d; }
+.resultado h1.largo { font-size: 6vmin; line-height: 1.5; }
+.gente.marcas { --m: 30vmin; }
 .gente.marcas:not(.g8):not(.g12) { --f: 33vmin; }
 .puesto { animation: sube .4s ease-out backwards; }
 .marcador { display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(var(--m) - 1vmin); margin: 0 .5vmin 1vmin; overflow: hidden; border-radius: 3vmin; background: #fff8e6; color: #17324d; }
-.marcador i { font-style: normal; font-size: 5vmin; line-height: 1.15; color: #f0476b; }
-.marcador small { font: 700 3vmin/1.25 "Sofia Sans", sans-serif; }
-.marcador em { margin: .6vmin 0; padding: 0 2vmin; border-radius: 2vmin; background: #37a84e; color: #fff; font-style: normal; font-size: 4vmin; line-height: 1.25; animation: salta-mas .5s ease-out backwards; }
+.marcador i { font-style: normal; font-size: 5vmin; line-height: 1.15; color: #c4254c; }
+.marcador small { font: 700 3.4vmin/1.2 "Sofia Sans", sans-serif; }
+.marcador em { margin: .6vmin 0; padding: 0 2vmin; border-radius: 2vmin; background: #1f7a35; color: #fff; font-style: normal; font-size: 4vmin; line-height: 1.25; animation: salta-mas .5s ease-out backwards; }
 .marcador strong { font-weight: 400; font-size: 7vmin; line-height: 1.1; }
+.marcador em.cero, .tabla em.cero { background: #6b7785; }
+.gana .marcador { border: .8vmin solid #17324d; background: #ffcf3f; }
+.gana .marcador i { color: #a82a4a; }
+.gana .plantado { animation: salta .6s ease-in-out .9s 3; }
+@keyframes salta { 50% { transform: translateY(-7vmin); } }
 .suma { animation: salta-mas .4s ease-out; }
 @keyframes sube { from { transform: translateY(8vmin); opacity: 0; } }
 @keyframes salta-mas { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.3); opacity: 1; } }
 
 /* Con más de seis, en dos columnas que se leen de arriba abajo. */
-.tabla { display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; width: 100%; height: calc(var(--filas) * 13vmin); margin: auto 0; padding: 0; list-style: none; color: #17324d; text-align: left; }
-.tabla li { display: flex; flex: none; align-items: center; width: calc(50% - 2vmin); height: 11.8vmin; margin: .6vmin 1vmin; border-radius: 3vmin; background: #fff8e6; animation: sube .4s ease-out backwards; }
-.tabla li.gana { background: #ffcf3f; }
+.tabla { display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; width: 100%; height: calc(var(--filas) * 12.4vmin); margin: auto 0; padding: 0; list-style: none; color: #17324d; text-align: left; }
+.tabla li { display: flex; flex: none; align-items: center; width: calc(50% - 2vmin); height: 11.4vmin; margin: .5vmin 1vmin; border-radius: 3vmin; background: #fff8e6; animation: sube .4s ease-out backwards; }
+.tabla li.gana { border: .8vmin solid #17324d; background: #ffcf3f; }
+.tabla li.gana i { color: #a82a4a; }
 .tabla i { flex: none; width: 9vmin; font-style: normal; font-size: 4.4vmin; text-align: center; color: #c4254c; }
 .tabla .cara { flex: none; width: 10vmin; height: 11vmin; margin-right: 1vmin; overflow: hidden; }
 .tabla .figura { display: block; width: 10vmin; height: 12.1vmin; }
@@ -118,31 +147,39 @@
 .tabla b, .tabla small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tabla b { font-weight: 400; font-size: 3.6vmin; line-height: 1.25; }
 .tabla small { font: 700 3.2vmin/1.25 "Sofia Sans", sans-serif; }
-.tabla em { flex: none; min-width: 9vmin; border-radius: 2vmin; background: #37a84e; color: #fff; font-style: normal; font-size: 3.4vmin; line-height: 1.6; text-align: center; animation: salta-mas .5s ease-out backwards; }
+.tabla em { flex: none; min-width: 9vmin; border-radius: 2vmin; background: #1f7a35; color: #fff; font-style: normal; font-size: 3.4vmin; line-height: 1.6; text-align: center; animation: salta-mas .5s ease-out backwards; }
 .tabla strong { flex: none; width: 11vmin; font-weight: 400; font-size: 5.4vmin; text-align: center; }
 @media (orientation: landscape) and (max-aspect-ratio: 3/2) { .tabla .cara { display: none; } }
 
 /* Final: el podio sobre el mapa del pueblo. */
 .final { background-color: #35bcd6; background-size: cover; background-position: 50% 50%; }
-.final h1 { max-width: 100%; padding: .4vmin 4vmin; border-radius: 4vmin; background: #fff8e6; color: #17324d; }
+.final h1 { max-width: 100%; padding: .4vmin 4vmin; border-radius: 4vmin; background: #fff8e6; color: #17324d; animation: corona .4s cubic-bezier(.16, 1, .3, 1) 1.7s backwards; }
+@keyframes corona { from { transform: scale(.6); opacity: 0; } }
 .podio { display: flex; justify-content: center; align-items: flex-end; margin-top: auto; }
-.cajon { --f: 38vmin; width: 34vmin; margin: 0 .8vmin; }
+.cajon { --f: 38vmin; width: 34vmin; margin: 0 .8vmin; animation: cajon .45s cubic-bezier(.16, 1, .3, 1) backwards; }
+.cajon.c3 { animation-delay: .2s; }
+.cajon.c2 { animation-delay: .7s; }
+.cajon.c1 { animation-delay: 1.3s; }
+@keyframes cajon { from { transform: translateY(30vmin); opacity: 0; } }
 .cajon .plantado { height: var(--f); margin: 0 -2vmin; }
 /* Los pies pisan el escalón: el dibujo va por delante de él. */
 .cajon .plantado { z-index: 1; }
-.baila { position: relative; z-index: 1; animation: baila .7s ease-in-out infinite; }
+.baila { position: relative; z-index: 1; animation: baila .7s ease-in-out 1.7s 6; }
 @keyframes baila { 40% { transform: translateY(-6vmin); } 80% { transform: translateY(0) scale(1.08, .92); } }
-.peana { display: flex; flex-direction: column; justify-content: center; border-radius: 3vmin 3vmin 0 0; background: #fff8e6; box-shadow: 0 0 0 .5vmin rgba(23, 50, 77, .25); }
-.c1 .peana { height: 27vmin; background: #ffcf3f; }
-.c2 .peana { height: 21vmin; }
-.c3 .peana { height: 18vmin; }
-.peana i { font-style: normal; font-size: 4.4vmin; line-height: 1.1; color: #f0476b; }
+.peana { display: flex; flex-direction: column; justify-content: center; padding-top: 3vmin; border: .6vmin solid #17324d; border-radius: 3vmin 3vmin 0 0; background: #fff8e6; }
+.c1 .peana { height: 28vmin; background: #ffcf3f; }
+.c2 .peana { height: 23vmin; }
+.c3 .peana { height: 20.5vmin; }
+.peana i { font-style: normal; font-size: 4.4vmin; line-height: 1.1; color: #a82a4a; }
 .peana b { overflow: hidden; padding: 0 1vmin; font-weight: 400; font-size: 3.6vmin; white-space: nowrap; text-overflow: ellipsis; }
 .peana strong { font-weight: 400; font-size: 5.4vmin; line-height: 1.1; }
 .resto { display: flex; flex-wrap: wrap; justify-content: center; margin: 1.5vmin 0 0; padding: 0; list-style: none; }
 .resto li { margin: .4vmin; padding: .5vmin 1.4vmin; border-radius: 1.6vmin; background: #fff8e6; font-size: 2.6vmin; }
 .resto i { font-style: normal; color: #f0476b; }
 .resto strong { margin-left: 1vmin; font-weight: 400; }
+@media (orientation: landscape) {
+  .final:not(.con-resto) { padding-bottom: 0; }
+}
 
 /* De pie (800×1280) sobra alto y falta ancho: en varias filas. Al final del archivo para que mande. */
 @media (orientation: portrait) {
@@ -152,7 +189,8 @@
   .gente.suelo.g8 { --c: 24vmin; --f: 30vmin; }
   .gente.suelo.g12 { --c: 16vmin; --f: 22vmin; }
   .gente.marcas:not(.g8):not(.g12) { --f: 36vmin; }
-  .gente.marcas.g4, .gente.marcas.g6 { --f: 30vmin; --m: 26vmin; }
+  .escena .gente.marcas.g4, .escena .gente.marcas.g6 { --f: 28vmin; --m: 29vmin; }
+  .escena.resultado { padding-top: 9vmin; }
     .cajon { --f: 40vmin; width: 31vmin; }
   .cajon .plantado { margin: 0 -4.5vmin; }
   .c1 .peana { height: 40vmin; }
@@ -162,4 +200,12 @@
   .tabla { flex-wrap: nowrap; height: auto; }
   .tabla li { width: 100%; height: 10.4vmin; margin: .4vmin 0; }
   .tabla .cara { height: 10vmin; }
+  /* La mecha aparta a la gente en la prueba (mecha.css): en la cuenta, igual. */
+  .cuenta.c-mecha .gente.suelo { --c: 31vmin; --f: 20vmin; }
+  .cuenta.c-mecha .gente.suelo.g4, .cuenta.c-mecha .gente.suelo.g8 { --c: 23.5vmin; }
+  .cuenta.c-mecha .gente.suelo.g12 { --c: 16vmin; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entra, .baila, .gana .plantado, .cajon, .final h1, .prueba h1, .prueba .frase + *, .numero { animation: none; }
 }

@@ -4,7 +4,14 @@
 .movil .rb-grande { margin: 6px 0; font: 400 26px/1.2 "Titan One", sans-serif; }
 .movil .rb-solo { font-weight: 700; color: #5f2f9c; }
 .movil .rb-ver { min-height: 56px; margin: 6px 0 10px; background: #4f9a3d; box-shadow: 0 5px 0 #2f6624; color: #fff; font-size: 24px; }
-.rb-pradito { position: relative; height: 200px; margin: 0 0 10px; border: 3px solid #17324d; border-radius: 16px; background: #6cbb4a url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27240%27%20height%3D%27240%27%20viewBox%3D%270%200%20240%20240%27%3E%3Cpath%20d%3D%27M20%2050l4-10%203%208%204-11%202%2011%205-7-2%209z%27%20fill%3D%27%234f9a3d%27/%3E%3Cpath%20d%3D%27M140%2030l4-10%203%208%204-11%202%2011%205-7-2%209z%27%20fill%3D%27%234f9a3d%27/%3E%3Cpath%20d%3D%27M90%20130l4-10%203%208%204-11%202%2011%205-7-2%209z%27%20fill%3D%27%234f9a3d%27/%3E%3Cpath%20d%3D%27M200%20160l4-10%203%208%204-11%202%2011%205-7-2%209z%27%20fill%3D%27%234f9a3d%27/%3E%3Cpath%20d%3D%27M40%20210l4-10%203%208%204-11%202%2011%205-7-2%209z%27%20fill%3D%27%234f9a3d%27/%3E%3Cg%20fill%3D%27%23fff8e6%27%3E%3Ccircle%20cx%3D%27186%27%20cy%3D%2780%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%27194%27%20cy%3D%2780%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%27190%27%20cy%3D%2776%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%27190%27%20cy%3D%2784%27%20r%3D%273.5%27/%3E%3C/g%3E%3Ccircle%20cx%3D%27190%27%20cy%3D%2780%27%20r%3D%272.6%27%20fill%3D%27%23ffcf3f%27/%3E%3Cg%20fill%3D%27%23ffb3c7%27%3E%3Ccircle%20cx%3D%2756%27%20cy%3D%27165%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%2764%27%20cy%3D%27165%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%2760%27%20cy%3D%27161%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%2760%27%20cy%3D%27169%27%20r%3D%273.5%27/%3E%3C/g%3E%3Ccircle%20cx%3D%2760%27%20cy%3D%27165%27%20r%3D%272.6%27%20fill%3D%27%23ffcf3f%27/%3E%3Cg%20fill%3D%27%23fff8e6%27%3E%3Ccircle%20cx%3D%27146%27%20cy%3D%27215%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%27154%27%20cy%3D%27215%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%27150%27%20cy%3D%27211%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%27150%27%20cy%3D%27219%27%20r%3D%273.5%27/%3E%3C/g%3E%3Ccircle%20cx%3D%27150%27%20cy%3D%27215%27%20r%3D%272.6%27%20fill%3D%27%23ffcf3f%27/%3E%3C/svg%3E"); background-size: 120px 120px; }
+.rb-pradito, .movil .rb-espera { border: 3px solid #17324d; border-radius: 16px; background: #6cbb4a url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27240%27%20height%3D%27240%27%20viewBox%3D%270%200%20240%20240%27%3E%3Cpath%20d%3D%27M20%2050l4-10%203%208%204-11%202%2011%205-7-2%209z%27%20fill%3D%27%234f9a3d%27/%3E%3Cpath%20d%3D%27M140%2030l4-10%203%208%204-11%202%2011%205-7-2%209z%27%20fill%3D%27%234f9a3d%27/%3E%3Cpath%20d%3D%27M90%20130l4-10%203%208%204-11%202%2011%205-7-2%209z%27%20fill%3D%27%234f9a3d%27/%3E%3Cpath%20d%3D%27M200%20160l4-10%203%208%204-11%202%2011%205-7-2%209z%27%20fill%3D%27%234f9a3d%27/%3E%3Cpath%20d%3D%27M40%20210l4-10%203%208%204-11%202%2011%205-7-2%209z%27%20fill%3D%27%234f9a3d%27/%3E%3Cg%20fill%3D%27%23fff8e6%27%3E%3Ccircle%20cx%3D%27186%27%20cy%3D%2780%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%27194%27%20cy%3D%2780%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%27190%27%20cy%3D%2776%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%27190%27%20cy%3D%2784%27%20r%3D%273.5%27/%3E%3C/g%3E%3Ccircle%20cx%3D%27190%27%20cy%3D%2780%27%20r%3D%272.6%27%20fill%3D%27%23ffcf3f%27/%3E%3Cg%20fill%3D%27%23ffb3c7%27%3E%3Ccircle%20cx%3D%2756%27%20cy%3D%27165%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%2764%27%20cy%3D%27165%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%2760%27%20cy%3D%27161%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%2760%27%20cy%3D%27169%27%20r%3D%273.5%27/%3E%3C/g%3E%3Ccircle%20cx%3D%2760%27%20cy%3D%27165%27%20r%3D%272.6%27%20fill%3D%27%23ffcf3f%27/%3E%3Cg%20fill%3D%27%23fff8e6%27%3E%3Ccircle%20cx%3D%27146%27%20cy%3D%27215%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%27154%27%20cy%3D%27215%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%27150%27%20cy%3D%27211%27%20r%3D%273.5%27/%3E%3Ccircle%20cx%3D%27150%27%20cy%3D%27219%27%20r%3D%273.5%27/%3E%3C/g%3E%3Ccircle%20cx%3D%27150%27%20cy%3D%27215%27%20r%3D%272.6%27%20fill%3D%27%23ffcf3f%27/%3E%3C/svg%3E"); background-size: 120px 120px; }
+.rb-pradito { position: relative; height: 200px; margin: 0 0 10px; }
+/* La espera llena la zona del juego; el teclado se queda abajo. */
+.movil .rb-espera, .rb-contesta, .rb-practica { display: flex; flex-direction: column; justify-content: center; }
+.rb-contesta { justify-content: flex-end; }
+.rb-espera .rb-icono { width: 190px; height: 152px; }
+.movil .rb-espera .rb-grande, .movil .rb-espera .rb-solo { max-width: 96%; padding: 6px 10px; border: 3px solid #17324d; border-radius: 16px; background: #fff8e6; }
+.movil .rb-espera .rb-grande { font-size: 28px; }
 .rb-pradito .rb-campo { position: absolute; top: 4px; right: 0; bottom: 4px; left: 0; }
 
 /* El teclado */
@@ -21,6 +28,7 @@
 @media (max-height: 640px) {
   .rb-cartel .rb-icono { width: 100px; height: 80px; }
   .rb-pradito { height: 170px; }
+  .rb-espera .rb-icono { width: 150px; height: 120px; }
   .movil .rb-tecla { height: 52px; }
   .movil .rb-practica .rb-pregunta { height: 34px; margin-bottom: 4px; font-size: 18px; line-height: 34px; }
   .rb-practica .rb-pregunta output { height: 34px; font-size: 22px; line-height: 28px; }
@@ -48,11 +56,16 @@
 .juego .rb-pantalla ~ .gente.suelo.g6 { --c: 16vmin; }
 .juego .rb-pantalla ~ .gente.suelo.g8 { --c: 12vmin; --f: 12vmin; }
 .juego .rb-pantalla ~ .gente.suelo.g12 { --c: 8vmin; --f: 10vmin; }
+.juego .rb-pantalla ~ .gente.g6 .persona span { padding: .5vmin .6vmin; font-size: 2.2vmin; }
+/* Con tanta gente, el visto no deja leer la etiqueta. */
+.juego .rb-pantalla ~ .gente.g8 span svg, .juego .rb-pantalla ~ .gente.g12 span svg { display: none; }
 .juego .rb-pantalla ~ .gente.g8 .persona b { font-size: 2.4vmin; }
 .juego .rb-pantalla ~ .gente.g8 .persona span { padding: .4vmin .6vmin; font-size: 2vmin; }
 .juego .rb-pantalla ~ .gente.g12 .persona b { font-size: 1.9vmin; }
 .juego .rb-pantalla ~ .gente.g12 .persona span { padding: .3vmin; font-size: 1.5vmin; }
-.rb-letrero { position: relative; align-self: center; margin: 5vmin 0 0; padding: .6vmin 3vmin; border: .5vmin solid #17324d; border-radius: 2vmin; background: #fff8e6; font-size: 3.6vmin; }
+.rb-letrero { position: relative; align-self: center; margin: 5vmin 0 0; padding: .6vmin 3vmin; border: .5vmin solid #17324d; border-radius: 2vmin; background: #fff8e6; font-size: 5vmin; }
+/* El prado ya es el pueblo: sin la silueta del fondo. */
+.juego .rb-pantalla ~ .gente.suelo::after { display: none; }
 .rb-pantalla .rb-campo { position: relative; flex: 1; width: 100%; min-height: 0; margin: 2vmin 0 1vmin; }
 .rb-final { position: relative; display: flex; flex: 1; align-items: center; justify-content: center; min-height: 0; }
 .rb-final p { display: flex; flex-direction: column; align-items: center; margin: 0; padding: 1vmin 6vmin 3vmin; border: .8vmin solid #17324d; border-radius: 5vmin; background: #fff8e6; box-shadow: 0 1.4vmin 0 rgba(23, 50, 77, .3); font-size: 8vmin; animation: rb-salta .45s ease-out; }

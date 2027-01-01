@@ -280,7 +280,7 @@ function Movil({ reto, ayuda, practica, partida, alTerminar }: PropsMovil<Reto, 
 function Pantalla({ reto }: PropsPantalla<Reto>) {
   return (
     <div class="mm-pantalla">
-      <p>{mitad.frase(reto)}</p>
+      <div class="mm-toldo"><p>{mitad.frase(reto)}</p></div>
       <div class="mm-fila">
         {reto.formas.map((n, i) => (
           <div class="mm-tabla" key={i}>
@@ -293,6 +293,7 @@ function Pantalla({ reto }: PropsPantalla<Reto>) {
           </div>
         ))}
       </div>
+      <div class="mm-mostrador" />
     </div>
   );
 }

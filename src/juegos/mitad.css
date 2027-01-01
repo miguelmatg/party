@@ -5,18 +5,21 @@
 .mm-cosa { position: relative; width: 100%; padding-top: 100%; pointer-events: none; }
 .mm-cosa > svg { position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; overflow: visible; }
 
-.mm-movil { width: 100%; padding-bottom: 2px; text-align: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.mm-movil { display: flex; flex-direction: column; width: 100%; padding-bottom: 2px; text-align: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.mm-movil > * { flex: none; }
 .mm-marcas { display: flex; justify-content: center; }
 .mm-marcas span { width: 72px; margin: 0 4px; border: 2px solid #d9ccab; border-radius: 12px; background: #fff; color: #9a8d6c; font: 400 18px/28px "Titan One", sans-serif; font-variant-numeric: tabular-nums; }
 .mm-marcas .mm-toca { border-color: #2f6fed; color: #2f6fed; }
 .mm-marcas .mm-hecho { border-color: #17324d; background: #2f6fed; color: #fff; }
-.mm-hueco { height: 8px; margin: 6px auto 0; max-width: 240px; }
+.mm-hueco { width: 100%; max-width: 240px; height: 8px; margin: 6px auto 0; }
 .mm-barra { height: 100%; overflow: hidden; border-radius: 4px; background: #ecdcb4; }
 .mm-barra i { display: block; height: 100%; background: #2f6fed; transform-origin: 0 50%; animation: mm-barra linear both; }
 @keyframes mm-barra { to { transform: scaleX(0); } }
-.mm-movil .mm-tabla { max-width: 440px; max-width: calc(100vh - 230px); min-width: 200px; margin: 8px auto 0; }
+.mm-movil .mm-tabla { width: 100%; max-width: 440px; max-width: calc(100vh - 230px); min-width: 200px; margin: auto auto 0; }
+/* La tabla, centrada en lo que sobra: más cerca del pulgar. */
+.mm-movil .mm-hueco, .mm-movil.mm-practica .mm-marcas { margin-bottom: 8px; }
 .mm-movil.mm-practica .mm-tabla { max-width: calc(100vh - 396px); min-width: 188px; }
-.mm-movil .mm-nota { height: 32px; margin: 12px 0 0; font-weight: 700; line-height: 32px; white-space: nowrap; }
+.mm-movil .mm-nota { height: 32px; margin: 12px 0 auto; font-weight: 700; line-height: 32px; white-space: nowrap; }
 .mm-movil .mm-juicio { font: 400 26px/32px "Titan One", sans-serif; }
 .mm-trazo, .mm-largo { position: absolute; top: 0; left: 0; opacity: 0; transform-origin: 0 50%; pointer-events: none; }
 .mm-trazo { width: 100px; height: 6px; margin-top: -3px; background: #fff; box-shadow: 0 -2px 0 #17324d, 0 2px 0 #17324d; }
@@ -30,9 +33,12 @@
 }
 
 .mm-pantalla { margin: auto 0; text-align: center; }
-.mm-pantalla p { margin: 0 0 2vmin; font: 700 4.4vmin/1.25 "Sofia Sans", sans-serif; }
+/* Un puesto de mercado: el toldo con su letrero, las tablas y el mostrador. */
+.mm-toldo { display: flex; align-items: center; justify-content: center; width: 140vmin; max-width: 100%; height: 9vmin; margin: 0 auto 1.5vmin; background: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20140%2090%27%20width=%27140%27%20height=%2790%27%3E%3Cpath%20d=%27M0%200H70V64A35%2022%200%200%201%200%2064Z%27%20fill=%27%23f0476b%27/%3E%3Cpath%20d=%27M70%200H140V64A35%2022%200%200%201%2070%2064Z%27%20fill=%27%23fff8e6%27/%3E%3Cpath%20d=%27M0%203H140M0%2064A35%2022%200%200%200%2070%2064A35%2022%200%200%200%20140%2064%27%20fill=%27none%27%20stroke=%27%2317324d%27%20stroke-width=%276%27/%3E%3C/svg%3E") repeat-x 0 0; background-size: 14vmin 9vmin; }
+.mm-toldo p { margin: -1.6vmin 0 0; padding: .2vmin 3vmin; border: .5vmin solid #17324d; border-radius: 2vmin; background: #fff8e6; color: #17324d; font: 700 4.4vmin/1.25 "Sofia Sans", sans-serif; }
+.mm-mostrador { width: 136vmin; max-width: 100%; height: 2vmin; margin: 1.4vmin auto 0; border: .4vmin solid #17324d; border-radius: 1vmin; background: #b87a3a; }
 .mm-fila { display: flex; justify-content: center; }
-.mm-fila .mm-tabla { width: 45vmin; margin: 0 1vmin; border-radius: 4vmin; }
+.mm-fila .mm-tabla { width: 38vmin; margin: 0 1vmin; border-radius: 4vmin; }
 .mm-guia { position: absolute; top: 5%; left: 50%; width: 2.4vmin; height: 90%; margin-left: -1.2vmin; opacity: 0; animation: mm-guia 6s linear infinite; }
 @keyframes mm-guia {
   0% { opacity: 0; transform: translate(-8vmin, 0) rotate(20deg) scale(1, 0); }
@@ -55,8 +61,16 @@
 }
 /* De pie, dos arriba y una debajo. */
 @media (orientation: portrait) {
+  .mm-pantalla { width: 100%; }
+  .mm-toldo { width: 100%; height: 13vmin; background-size: 12vmin 13vmin; background-repeat: round no-repeat; }
+  .mm-toldo p { max-width: 68vmin; font-size: 3.8vmin; }
+  .mm-mostrador { width: 78vmin; margin-top: 0; }
   .mm-fila { flex-wrap: wrap; max-width: 76vmin; margin: 0 auto; }
   .mm-fila .mm-tabla { width: 34vmin; margin: 0 1.5vmin 2vmin; }
+  /* Con la gente a su tamaño normal no cabe: más pequeña, como en «La mecha». */
+  .escena .mm-pantalla ~ .gente.suelo { --c: 31vmin; --f: 20vmin; }
+  .escena .mm-pantalla ~ .gente.suelo.g4, .escena .mm-pantalla ~ .gente.suelo.g8 { --c: 23.5vmin; }
+  .escena .mm-pantalla ~ .gente.suelo.g12 { --c: 16vmin; }
 }
 
 .mm-demo .mm-tabla { width: 30vmin; border-radius: 4vmin; }
