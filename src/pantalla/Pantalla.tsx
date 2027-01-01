@@ -7,7 +7,9 @@ import type { Partida } from '../partida/tipos.ts';
 import type { Personaje } from '../personaje/tipos.ts';
 import { JUEGOS } from '../juegos/catalogo.ts';
 import { CUENTA, PASO_CUENTA, guardar, leer, useDescargas, useDespierto, useJuego } from '../comun.ts';
-import { Cuenta, Final, Juego, PruebaDeJuego, Resultados, Sala as Espera } from './escenas.tsx';
+import { Escena, precargarMapa } from '../tablero/Escena.tsx';
+import { azar } from '../tablero/ensayo.ts';
+import { AnuncioBingo, Cuenta, Final, Juego, PruebaDeJuego, Resultados, Sala as Espera } from './escenas.tsx';
 import './pantalla.css';
 
 const GUARDADA = 'party-pantalla';
@@ -25,6 +27,13 @@ for (const j of JUEGOS) MINIMOS[j.id] = j.minimo ?? 0;
 const SIN_PROTAGONISTA = 6000;
 /* Lo que se guarda en vivo de un turno, como mucho. */
 const MAX_VIVO = 4000;
+/* Tablero: lo que se espera antes de tirar por quien tiene el turno, o de saltarle si no está. */
+const TIRAR_SOLO = 25000;
+const SALTAR = 8000;
+/* Con ayudas, el bingo se canta solo al rato de completarlo. */
+const BINGO_SOLO = 3000;
+/* Si la animación se atasca (pestaña oculta, mapa que no llega), se sigue. */
+const TOPE_MUEVE = 35000;
 
 type SinEntorno<T> = T extends unknown ? Omit<T, 'azar' | 'catalogo' | 'minimos' | 'juego'> : never;
 
@@ -108,7 +117,7 @@ export function Pantalla() {
   const hacer = (a: SinEntorno<Accion>) => {
     if (cerrada.current) return false;
     const antes = partida.current;
-    const despues = reducir(antes, { ...a, azar: Math.random, catalogo: IDS, minimos: MINIMOS, juego: cargado.current ?? undefined } as Accion);
+    const despues = reducir(antes, { ...a, azar, catalogo: IDS, minimos: MINIMOS, juego: cargado.current ?? undefined } as Accion);
     if (despues === antes) return false;
     partida.current = despues;
     if (despues.turno?.id !== antes.turno?.id) {
@@ -191,6 +200,43 @@ export function Pantalla() {
     return () => clearTimeout(t);
   }, [esperando, estado]);
 
+  const tab = p.tab;
+  const enTablero = p.fase === 'tirada' || p.fase === 'mueve';
+  const deTurno = p.fase === 'tirada' && tab ? p.jugadores.find((j) => j.id === tab.orden[tab.turnoDe]) : undefined;
+  const hayAlguien = p.jugadores.some((j) => j.conectado);
+  useEffect(() => {
+    if (!deTurno || !hayAlguien || esperando) return;
+    const tirada = partida.current.tab!.tirada;
+    const t = window.setTimeout(() => hacer({ t: 'tirarSolo', tirada }), deTurno.conectado ? TIRAR_SOLO : SALTAR);
+    return () => clearTimeout(t);
+  }, [p.fase, tab?.tirada, deTurno?.id, deTurno?.conectado, hayAlguien, esperando]);
+
+  /* Sin pasos (pantalla recargada a medias) no hay nada que animar. */
+  const finMueve = (tirada: number) => hacer({ t: 'finMueve', tirada });
+  useEffect(() => {
+    if (p.fase !== 'mueve' || !tab) return;
+    const { tirada } = tab;
+    const t = window.setTimeout(() => finMueve(tirada), tab.pasos.length ? TOPE_MUEVE : 0);
+    return () => clearTimeout(t);
+  }, [p.fase, tab?.tirada]);
+
+  /* Se cuenta ya sin la ficha andando: cantarlo antes destriparía el número. */
+  const cantor = p.fase === 'tirada' && tab ? p.jugadores.find((j) => {
+    const c = tab.fichas[j.id]?.carton;
+    return j.ayudas && !!c && !c.bloqueado && c.numeros.every((n) => c.marcados.indexOf(n) >= 0);
+  })?.id : undefined;
+  useEffect(() => {
+    if (!cantor) return;
+    const t = window.setTimeout(() => hacer({ t: 'bingoSolo', id: cantor }), BINGO_SOLO);
+    return () => clearTimeout(t);
+  }, [cantor]);
+
+  /* El mapa pesa: se pide ya en la sala. */
+  useEffect(() => {
+    if (p.modo === 'tablero') precargarMapa(p.jugadores).catch(() => {});
+  }, [p.modo, p.jugadores.length]);
+
+  const [celebrando, setCelebrando] = useState(false);
   const botonCerrar = useRef<HTMLButtonElement>(null);
   const botonNo = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (cerrando) botonNo.current?.focus(); }, [cerrando]);
@@ -229,6 +275,8 @@ export function Pantalla() {
       {p.fase === 'juego' && <Juego p={p} juego={juego} vivo={vivo} marcas={marcas} />}
       {p.fase === 'resultado' && <Resultados key={p.n} p={p} juego={juego} />}
       {p.fase === 'final' && <Final p={p} />}
+      {enTablero && tab && <Escena p={p} finMueve={finMueve} celebrando={setCelebrando} />}
+      <AnuncioBingo p={p} espera={celebrando || p.fase === 'final'} />
       {estado !== 'lista' && <p class="aviso" role="status">{estado === 'conectando' ? 'Abriendo la sala…' : estado === 'ocupada' ? 'La sala está abierta en otra pestaña' : 'Sin internet: no puede entrar nadie nuevo'}</p>}
       <button ref={botonCerrar} type="button" class="cerrar" aria-label="Cerrar la sala" onClick={() => setCerrando(true)}>
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17" stroke="#17324d" stroke-width="4" stroke-linecap="round" /></svg>

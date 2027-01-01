@@ -1,0 +1,56 @@
+/* El móvil en el modo Tablero. Cabe sin desplazar en 320x568. */
+.movil.tablero .cuerpo { padding-right: 12px; padding-left: 12px; }
+.datos { display: flex; }
+.datos > div { display: flex; flex: 1; align-items: center; justify-content: center; flex-wrap: wrap; align-content: center; min-height: 58px; padding: 2px; border: 2px solid #17324d; border-radius: 16px; background: #fff; line-height: 1.1; }
+.datos > div + div { margin-left: 8px; }
+.datos svg { width: 22px; height: 22px; margin-right: 5px; }
+.datos b { font: 400 25px/1.1 "Titan One", sans-serif; }
+.datos span { width: 100%; font-size: 13px; font-weight: 700; color: #6f6753; }
+
+.carton { margin-top: 10px; padding: 6px 8px 12px; border: 3px solid #17324d; border-radius: 20px; background: #ffe9a8; }
+.movil .canto { display: flex; align-items: center; justify-content: center; height: 32px; margin: 0 0 4px; overflow: hidden; white-space: nowrap; font: 400 18px "Titan One", sans-serif; }
+.canto b { width: 32px; height: 32px; margin-left: 8px; border-radius: 50%; background: #17324d; color: #fff; font-weight: 400; line-height: 32px; }
+.canto strong { overflow: hidden; text-overflow: ellipsis; color: #c4254c; font-weight: 400; }
+.numeros { display: flex; justify-content: center; }
+.movil .numeros button { flex: 1; max-width: 66px; min-width: 0; height: 52px; min-height: 0; margin: 0 3px; padding: 0; border: 2px solid #17324d; border-radius: 12px; background: #fff; box-shadow: none; color: #17324d; font-size: 26px; }
+.movil .numeros button.si { background: #c4254c; color: #fff; box-shadow: inset 0 0 0 4px #ffcf3f; }
+.movil .bingo { display: block; width: 100%; min-height: 48px; margin-top: 10px; background: #8b4fd0; box-shadow: 0 4px 0 #5f2f9c; color: #fff; font-size: 22px; }
+.movil .bingo:disabled { background: #d9ccab; box-shadow: 0 4px 0 #b9ab86; color: #fff; }
+
+.movil .cuerpo > .jugada { display: flex; flex: 1 0 auto; flex-direction: column; align-items: center; justify-content: center; padding-top: 8px; }
+.dados { display: flex; }
+.dado { width: 76px; height: 76px; margin: 0 10px; }
+.ruedan .dado { animation: rodar .45s linear infinite; }
+.ruedan .dado + .dado { animation-direction: reverse; }
+@keyframes rodar { 50% { transform: rotate(180deg) translateY(-6px); } 100% { transform: rotate(360deg); } }
+.movil .quien { margin: 4px 0 8px; font: 400 24px/1.2 "Titan One", sans-serif; }
+.movil .suma { margin: 4px 0 0; font: 400 38px/1.1 "Titan One", sans-serif; color: #c4254c; }
+.inicial { display: block; width: 76px; height: 76px; border: 4px solid #17324d; border-radius: 50%; background: #ffcf3f; font: 400 38px/68px "Titan One", sans-serif; }
+.movil .pie .tirar { min-height: 96px; margin-top: 4px; font-size: 44px; border-radius: 28px; }
+.movil .pie .tirar:disabled { opacity: .5; }
+
+.movil .equipo { width: 100%; min-height: 84px; margin-top: 12px; padding: 8px 12px; border: 3px solid #17324d; border-radius: 22px; background: #fff; box-shadow: 0 5px 0 #d9ccab; color: #17324d; font-size: 24px; line-height: 1.2; overflow-wrap: break-word; word-wrap: break-word; }
+.movil .equipo.e0.si { background: #2f6fed; box-shadow: 0 5px 0 #1d479c; color: #fff; }
+.movil .equipo.e1.si { background: #c4254c; box-shadow: 0 5px 0 #8a1a36; color: #fff; }
+.equipo.si::before { content: "✓ "; }
+
+.movil .premio .monedas { font-size: 32px; }
+.movil .premio .monedas.menos { color: #c4254c; }
+.movil .tira .rotulo.una { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+@media (max-height: 640px) {
+  .movil.tablero .cuerpo { padding-bottom: 4px; }
+  .datos > div { min-height: 50px; }
+  .carton { margin-top: 6px; padding-bottom: 10px; }
+  .movil .numeros button { height: 46px; }
+  .movil .bingo { min-height: 44px; margin-top: 8px; }
+  .dado { width: 60px; height: 60px; }
+  .inicial { width: 56px; height: 56px; font-size: 28px; line-height: 48px; }
+  .movil .quien { margin: 2px 0 4px; font-size: 20px; }
+  .movil .suma { font-size: 28px; }
+  .movil .pie { padding-bottom: 14px; }
+  .movil .pie .tirar { min-height: 80px; }
+}
+@media (prefers-reduced-motion: reduce) { .ruedan .dado { animation: none; } }
+.movil .premio .puesto-batalla { font-size: 28px; overflow-wrap: break-word; word-wrap: break-word; }
+.movil .modos button { min-width: 0; padding: 0 6px; }

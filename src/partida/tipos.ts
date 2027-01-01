@@ -1,7 +1,10 @@
 import type { Personaje } from '../personaje/tipos.ts';
+import type { Modo, Tablero } from '../tablero/tipos.ts';
 
-export type Fase = 'sala' | 'prueba' | 'cuenta' | 'juego' | 'resultado' | 'final';
+export type Fase = 'sala' | 'tirada' | 'mueve' | 'prueba' | 'cuenta' | 'juego' | 'resultado' | 'final';
 export const LARGOS = [3, 5, 10] as const;
+/** Copas para ganar en el Tablero. */
+export const COPAS = [1, 2, 3] as const;
 
 export interface Jugador {
   id: string;
@@ -37,6 +40,10 @@ export interface Partida {
   fase: Fase;
   master: string | null;
   jugadores: Jugador[];
+  modo: Modo;
+  copas: number;
+  /** null fuera del tablero. En el tablero, `puntos` son las monedas. */
+  tab: Tablero | null;
   largo: number;
   /** Ids de los juegos que el máster ha apagado. */
   quitados: string[];
@@ -71,7 +78,14 @@ export type DelMovil =
   | { t: 'vivo'; id: string; d: unknown }
   /** Se va de la partida. */
   | { t: 'salir' }
+  /* Del Tablero. `tirada`: la que se veía al tocar. */
+  | { t: 'tirar'; tirada: number }
+  | { t: 'voto'; equipo: 0 | 1; tirada: number }
+  | { t: 'marcar'; numero: number }
+  | { t: 'bingo' }
   /* Solo del máster */
+  | { t: 'modo'; modo: Modo }
+  | { t: 'copas'; copas: number }
   | { t: 'largo'; largo: number }
   | { t: 'juego'; id: string; si: boolean }
   | { t: 'ayudas'; id: string; si: boolean }
