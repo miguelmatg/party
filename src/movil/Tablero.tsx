@@ -19,7 +19,9 @@ export const monedasCon = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${M
 
 /** «Ana», «Ana y Eva»; uno mismo es «tú». */
 function nombres(vista: Vista, ids: string[]): string {
-  return ids.map((id) => (id === vista.yo ? 'tú' : vista.jugadores.find((j) => j.id === id)?.nombre ?? '?')).join(' y ');
+  const l = ids.map((id) => (id === vista.yo ? 'tú' : vista.jugadores.find((j) => j.id === id)?.nombre ?? '?'));
+  const ultimo = l.pop() ?? '';
+  return l.length ? `${l.join(', ')} y ${ultimo}` : ultimo;
 }
 
 /** En qué equipo estoy, o -1 si no peleo. */
@@ -76,9 +78,7 @@ const foto = (tab: Datos, yo: Jugador) => {
     monedas: yo.puntos,
     copas: f?.copas ?? 0,
     lejos: f ? (tab.copa - f.casilla + PUEBLO.length) % PUEBLO.length || PUEBLO.length : 0,
-    ultimo: tab.ultimo,
     marcados: f?.carton.marcados ?? [],
-    bingo: tab.bingo?.tirada ?? -1,
   };
 };
 
@@ -87,9 +87,12 @@ export function Turno({ vista, yo, enviar, freno, Tira }: PropsTurno) {
   const tab = vista.tab!;
   const anima = vista.fase === 'mueve';
   const antes = useRef<ReturnType<typeof foto> | null>(null);
-  if (!anima) antes.current = foto(tab, yo);
+  /* Con el bingo cobrado, la tele ya ha acabado de mover aunque siga en `mueve`. */
+  const bingo = tab.bingo && tab.bingo.tirada === tab.tirada ? tab.bingo.ids : null;
+  const quieto = !anima || !!bingo;
+  if (quieto) antes.current = foto(tab, yo);
   /* Recargado en plena animación: no se sabe lo de antes y no se enseña. */
-  const ve = anima ? antes.current : foto(tab, yo);
+  const ve = antes.current;
 
   const anda = anima ? tab.pasos.find((p) => p.t === 'anda') : undefined;
   const turno = anda?.t === 'anda' ? anda.id : tab.orden[tab.turnoDe];
@@ -120,47 +123,44 @@ export function Turno({ vista, yo, enviar, freno, Tira }: PropsTurno) {
   }, [anima, tab.tirada]);
   const ruedan = anima ? rodadas !== tab.tirada : lanzando;
   const dados = anima ? tab.pasos.find((p) => p.t === 'dados') : undefined;
+  /* Anunciando un bingo ya no hay tirada que enseñar: su sitio se queda, vacío. */
+  const sinDados = anima && !!bingo ? { visibility: 'hidden' } : undefined;
 
-  const ficha = tab.fichas[vista.yo];
-  const carton = ficha?.carton;
-  const cantador = tab.bingo && tab.bingo.tirada === tab.tirada ? tab.bingo.id : null;
-  /* Un bingo propio durante la animación sí se cobra a la vista. */
-  const extra = anima && ve && cantador === vista.yo && ve.bingo !== tab.tirada ? 10 : 0;
+  const carton = tab.fichas[vista.yo]?.carton;
+  /* Lo recién salido espera a que acabe la animación de la tele. */
+  const marcados = !carton ? [] : quieto ? carton.marcados : ve?.marcados ?? carton.marcados.filter((n) => tab.ultimo.indexOf(n) < 0);
+  const faltan = carton?.numeros.filter((n) => marcados.indexOf(n) < 0) ?? [];
 
   return (
     <div class="movil tablero">
       <Tira color={mio ? '#c4254c' : undefined}><h1>{mio ? '¡Te toca!' : `Ronda ${tab.ronda}`}</h1></Tira>
       <div class="cuerpo">
         <div class="datos">
-          <div aria-label="Tus monedas"><Moneda /><b>{ve ? ve.monedas + extra : '…'}</b><span>monedas</span></div>
+          <div aria-label="Tus monedas"><Moneda /><b>{ve ? ve.monedas : '…'}</b><span>monedas</span></div>
           <div aria-label="Tus copas"><Copa /><b>{ve ? `${ve.copas}/${tab.meta}` : '…'}</b><span>{tab.meta === 1 ? 'copa' : 'copas'}</span></div>
           <div aria-label="Casillas hasta la copa"><span>copa a</span><b>{ve ? ve.lejos : '…'}</b><span>{ve?.lejos === 1 ? 'casilla' : 'casillas'}</span></div>
         </div>
         {carton && (
           <div class="carton">
             <p class="canto">
-              {cantador
-                ? <strong>¡Bingo de {nombres(vista, [cantador])}!</strong>
-                : ve && ve.ultimo.length ? <>Ha salido {ve.ultimo.map((n, i) => <b key={i}>{n}</b>)}</> : 'Tu cartón'}
+              {bingo
+                ? <strong class={bingo.length > 1 ? 'varios' : ''}>¡Bingo de {nombres({ ...vista, yo: '' }, bingo)}!</strong>
+                : faltan.length === 1 ? `Te falta el ${faltan[0]}` : faltan.length ? `Te faltan ${faltan.length}` : '¡Bingo!'}
             </p>
-            <div class={`numeros n${carton.numeros.length}`}>
+            <ul class={`numeros n${carton.numeros.length}`}>
               {carton.numeros.map((n) => {
-                /* Con ayudas se marcan solos: lo recién cantado espera a que acabe la animación. */
-                const si = carton.marcados.indexOf(n) >= 0 && !(anima && yo.ayudas && tab.ultimo.indexOf(n) >= 0 && !(ve && ve.marcados.indexOf(n) >= 0));
-                return (
-                  <button type="button" key={n} class={si ? 'si' : ''} aria-pressed={si} onClick={() => { if (!si) enviar({ t: 'marcar', numero: n }); }}>{n}</button>
-                );
+                const si = marcados.indexOf(n) >= 0;
+                return <li key={n} class={`${si ? 'si' : ''}${si && quieto && tab.ultimo.indexOf(n) >= 0 ? ' nuevo' : ''}`} aria-label={si ? `${n}, marcado` : `${n}`}>{n}</li>;
               })}
-            </div>
-            <button type="button" class="bingo" disabled={carton.bloqueado} onClick={() => enviar({ t: 'bingo' })}>¡Bingo!</button>
+            </ul>
           </div>
         )}
         <div class="jugada">
           {mio || anima ? (
             <>
               {!mio && <p class="quien">Tira {quien}</p>}
-              <Dados a={dados?.t === 'dados' ? dados.a : 5} b={dados?.t === 'dados' ? dados.b : 3} ruedan={ruedan} />
-              {dados?.t === 'dados' && !ruedan && <p class="suma">{dados.a + dados.b}</p>}
+              <div style={sinDados}><Dados a={dados?.t === 'dados' ? dados.a : 5} b={dados?.t === 'dados' ? dados.b : 3} ruedan={ruedan} /></div>
+              {sinDados ? <p class="suma" style={sinDados}>0</p> : dados?.t === 'dados' && !ruedan && <p class="suma">{dados.a + dados.b}</p>}
             </>
           ) : (
             <>

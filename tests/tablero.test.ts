@@ -4,9 +4,15 @@ import { clasificar, jugadasDuelo, nueva, reducir, vistaPara, type Accion } from
 import type { Partida } from '../src/partida/tipos.ts';
 import { PUEBLO } from '../src/tablero/pueblo.ts';
 import type { Paso, Sorpresa } from '../src/tablero/tipos.ts';
-import { completo, SORPRESAS } from '../src/tablero/reglas.ts';
+import { SORPRESAS } from '../src/tablero/reglas.ts';
 import { DUELOS } from '../src/juegos/catalogo.ts';
-import { enPunto } from '../src/juegos/en-punto-reglas.ts';
+import { enPunto as deEnPunto, segundos } from '../src/juegos/en-punto-reglas.ts';
+
+/* Aquí se prueba el motor: sin las nulas del juego de verdad. */
+const enPunto = {
+  ...deEnPunto, nula: undefined, texto: (ms: number) => `${segundos(ms)} segundos`,
+  valida: (j: unknown): j is number => typeof j === 'number' && j > 0,
+};
 
 const personaje = { tipo: 'hecho', nombre: 'Reina' } as const;
 const catalogo = ['en-punto', 'mitad', 'mecha', 'garabatos'];
@@ -441,51 +447,79 @@ test('fin de ronda: monedas por puesto, orden siguiente y juegos sin repetir', (
   salidos.forEach((x, i) => assert.notEqual(x, salidos[i - 1]));
 });
 
-test('bingo: marcar solo lo cantado; bien, mal y dos a la vez', () => {
+/* Cartón a falta de que salga el número de la casilla 2, y los demás sin posibilidad. */
+function aPunto(m: ReturnType<typeof mesa>, ...ids: string[]) {
+  m.t.numeros = m.t.numeros.map((_, c) => (c === 0 ? 0 : c === 2 ? 7 : 1));
+  for (const j of m.p.jugadores) m.ficha(j.id).carton = { numeros: ids.includes(j.id) ? [7] : [8, 9], marcados: [] };
+}
+
+test('bingo: se marca solo en todos los cartones que lo tienen', () => {
   const m = mesa();
-  const carton = (id: string) => m.ficha(id).carton;
-  let antes = m.p;
-  m.de('a', { t: 'marcar', numero: carton('a').numeros[0] });
-  m.de('a', { t: 'bingo' });
-  assert.equal(m.p, antes, 'sin números cantados');
-  m.tira();
-  m.t.cantados = carton('a').numeros.concat(carton('b').numeros);
-  m.de('b', { t: 'bingo' });
-  assert.equal(carton('b').bloqueado, true);
-  for (const n of carton('b').numeros) m.de('b', { t: 'marcar', numero: n });
-  antes = m.p;
-  m.de('b', { t: 'bingo' });
-  assert.equal(m.p, antes, 'bloqueado hasta la siguiente tirada');
-  m.fin(); m.tira();
-  assert.equal(carton('b').bloqueado, false);
-  for (const id of ['a', 'b']) {
-    m.t.cantados = m.t.cantados.concat(carton(id).numeros);
-    for (const n of carton(id).numeros) m.de(id, { t: 'marcar', numero: n });
-    assert.ok(completo(carton(id)));
-  }
-  const monedas = m.yo('a').puntos;
-  m.de('a', { t: 'bingo' });
-  assert.equal(m.yo('a').puntos, monedas + 10);
-  assert.deepEqual([m.t.cantados, m.t.bingo], [[], { id: 'a', tirada: 2 }]);
-  assert.ok(m.p.jugadores.every((j) => !carton(j.id).marcados.length));
-  antes = m.p;
-  m.de('b', { t: 'bingo' });
-  assert.equal(m.p, antes, 'el segundo a la vez no gana ni se bloquea');
+  aPunto(m);
+  m.ficha('b').carton.numeros = [7, 9];
+  m.ficha('c').carton.numeros = [7, 8];
+  m.cae(2, 0);
+  assert.deepEqual(m.p.jugadores.map((j) => m.ficha(j.id).carton.marcados), [[], [7], [7]]);
+  assert.equal(m.t.bingo, null);
 });
 
-test('bingo con ayudas: se marca solo y lo canta la pantalla', () => {
+test('bingo: quien llega tarde no tiene marcado lo que salió antes', () => {
+  const m = mesa();
+  aPunto(m);
+  m.cae(2, 0);
+  m.entra('d');
+  m.ficha('d').carton = { numeros: [1, 7], marcados: [] };
+  m.t.numeros = m.t.numeros.map((_, c) => (c ? 1 : 0));
+  m.fin(); m.aJugar();
+  for (const j of m.p.jugadores) if (!j.espera) m.juega(j.id, 10000);
+  if (m.p.fase === 'resultado') m.seguir();
+  assert.equal(m.p.fase, 'tirada');
+  m.tira();
+  assert.deepEqual(m.ficha('d').carton.marcados, [1]);
+});
+
+test('bingo: se cobra en el primer finMueve, a todos a la vez, y el segundo sigue', () => {
+  const m = mesa();
+  aPunto(m, 'b', 'c');
+  m.cae(2);
+  const antes = m.p.jugadores.map((j) => j.puntos);
+  m.fin();
+  assert.equal(m.p.fase, 'mueve');
+  assert.deepEqual(m.t.pasos, []);
+  assert.deepEqual(m.t.bingo, { ids: ['b', 'c'], tirada: m.t.tirada });
+  assert.deepEqual(m.p.jugadores.map((j, i) => j.puntos - antes[i]!), [0, 10, 10]);
+  assert.deepEqual(m.t.ultimo, []);
+  assert.ok(m.p.jugadores.every((j) => !m.ficha(j.id).carton.marcados.length && m.ficha(j.id).carton.numeros.length === 3));
+  /* Recargar durante el anuncio no paga otra vez ni lo deja colgado. */
+  const vuelven = m.recargar(); vuelven();
+  assert.equal(m.p.fase, 'mueve');
+  assert.deepEqual(m.t.bingo!.ids, ['b', 'c']);
+  m.fin();
+  /* La casilla 2 es de batalla: va después del anuncio. */
+  assert.equal(m.p.fase, 'prueba');
+  assert.deepEqual(m.p.jugadores.map((j, i) => j.puntos - antes[i]!), [0, 10, 10]);
+});
+
+test('bingo: quien acaba de ganar la partida no deja cantar', () => {
+  const m = mesa();
+  aPunto(m, 'b');
+  m.t.copa = 2;
+  m.yo('a').puntos = 30;
+  m.cae(2);
+  m.fin();
+  assert.equal(m.p.fase, 'final');
+  assert.equal(m.t.bingo, null);
+});
+
+test('bingo: una partida guardada con el de antes se abre sin él', () => {
   const m = mesa();
   m.tira();
-  m.t.cantados = m.ficha('b').carton.numeros.slice();
-  m.de('a', { t: 'ayudas', id: 'b', si: true });
-  assert.ok(completo(m.ficha('b').carton));
-  const antes = m.p;
-  m.hacer({ t: 'bingoSolo', id: 'a' });
-  assert.equal(m.p, antes);
-  m.hacer({ t: 'bingoSolo', id: 'b' });
-  assert.equal(m.t.bingo!.id, 'b');
-  m.fin(); m.tira();
-  assert.deepEqual(m.ficha('b').carton.marcados, m.ficha('b').carton.numeros.filter((n) => m.t.cantados.includes(n)));
+  (m.t as any).bingo = { id: 'a', tirada: m.t.tirada };
+  (m.ficha('a').carton as any).bloqueado = true;
+  m.recargar()();
+  assert.equal(m.t.bingo, null);
+  m.fin();
+  assert.equal(m.p.fase, 'tirada');
 });
 
 test('terminar y otra partida: a la sala, sin tablero, con el mismo modo', () => {

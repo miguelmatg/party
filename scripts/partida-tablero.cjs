@@ -3,9 +3,10 @@
  * tocando solo lo que se ve. Por el camino: la pantalla se recarga mientras alguien mueve, se
  * recarga el móvil de quien tiene el turno, Eva se va y Noa entra a mitad.
  *
- *   node scripts/partida-tablero.cjs [--sin-compilar] [--duelo penaltis|escondite|soga]
+ *   node scripts/partida-tablero.cjs [--sin-compilar] [--duelo penaltis|escondite|soga] [--bingo]
  *
  * Con `--duelo`, las batallas son de ese y la partida acaba en cuanto se ha jugado una (un minuto).
+ * Con `--bingo`, se deja un cartón a punto en la partida guardada y se comprueba el bingo (menos de un minuto).
  * Para probar los tres a la vez: compilar antes (`npx vite build`) y lanzarlos con `--sin-compilar`.
  *
  * Como partida-entera.cjs. El tablero va con una semilla y deprisa (src/tablero/ensayo.ts).
@@ -15,7 +16,8 @@ const { JUGAR, asentar, boton, comprueba, correr, espera, montar, ve } = require
 
 const DUELOS = { penaltis: 'Penaltis', escondite: 'Escondite', soga: 'La soga' };
 const DUELO = process.argv.includes('--duelo') ? process.argv[process.argv.indexOf('--duelo') + 1] : undefined;
-const CAPTURAS = `/tmp/party-capturas-tablero${DUELO ? `-${DUELO}` : ''}`;
+const BINGO = process.argv.includes('--bingo');
+const CAPTURAS = `/tmp/party-capturas-tablero${DUELO ? `-${DUELO}` : BINGO ? '-bingo' : ''}`;
 /* Con la 15 y un duelo, la primera tirada es batalla y alguien mira. */
 const ENSAYO = { semilla: Number(process.env.SEMILLA) || (DUELO ? 15 : 81), ritmo: DUELO ? 3 : 2, duelo: DUELO };
 const TOPE = 4 * 60 * 1000;
@@ -46,16 +48,16 @@ async function main() {
   const codigo = (await tele.locator('.codigo').textContent()).trim();
   await tele.locator('.aviso').waitFor({ state: 'detached' });
 
-  /* Cada móvil, con los números que ha visto cantar. */
   let moviles = [];
   async function nuevo(nombre, personaje) {
     const p = await entrar(codigo, nombre, personaje);
     await tele.getByText(nombre, { exact: true }).first().waitFor({ state: 'attached' });
-    moviles.push({ nombre, p, cantados: new Set() });
+    moviles.push({ nombre, p });
     return p;
   }
   const ana = await nuevo('Ana', 'Pirata');
   await nuevo('Luis', 'Mago');
+  if (BINGO) return bingo();
   const mar = await nuevo('Mar', 'Reina');
   await nuevo('Eva', 'Al azar');
   await boton(ana, 'Tablero').click();
@@ -71,33 +73,68 @@ async function main() {
   await tele.locator('.tira-t').waitFor();
   paso('cuatro dentro, empieza el tablero');
 
+  /* Quien tiene el turno, a falta de un número que sale caiga donde caiga. */
+  async function bingo() {
+    await boton(ana, 'Tablero').click();
+    await boton(ana, '1').click();
+    await asentar();
+    await boton(ana, 'Empezar').click();
+    await tele.locator('.tira-t').waitFor();
+    const guardada = () => tele.evaluate(() => JSON.parse(localStorage.getItem('party-pantalla')).partida);
+    /* Los dados que sacará la semilla recién recargada: así cae en la 10, que está vacía. */
+    let s = ENSAYO.semilla;
+    const dado = () => 1 + Math.floor(((s = (s * 48271) % 2147483647) / 2147483647) * 6);
+    const salida = (40 - dado() - dado()) % 30;
+    const quien = await tele.evaluate((casilla) => {
+      const g = JSON.parse(localStorage.getItem('party-pantalla'));
+      const t = g.partida.tab;
+      const id = t.orden[t.turnoDe];
+      t.numeros = t.numeros.map((_, c) => (c ? 7 : 0));
+      for (const k of Object.keys(t.fichas)) t.fichas[k].carton = { numeros: k === id ? [7] : [8, 9], marcados: [] };
+      t.fichas[id].casilla = casilla;
+      localStorage.setItem('party-pantalla', JSON.stringify(g));
+      location.reload();
+      return id;
+    }, salida);
+    await espera(500);
+    await tele.locator('.tira-t').waitFor();
+    await tele.waitForFunction(() => document.querySelector('.tanteo') && !document.querySelector('.tanteo li.fuera'), null, { timeout: 30000 });
+    const nombre = (await guardada()).jugadores.find((j) => j.id === quien).nombre;
+    const turno = moviles.find((m) => m.nombre === nombre);
+    await turno.p.locator('button.tirar').waitFor();
+    await asentar();
+    await turno.p.locator('button.tirar').click();
+    await tele.locator('.tira-t').waitFor({ state: 'detached' });
+    const monedas = async () => (await guardada()).jugadores.map((j) => j.puntos);
+    const antes = await guardada();
+    const esperadas = antes.jugadores.map((j) => j.puntos + (j.id === quien ? 10 : 0));
+    comprueba(antes.fase === 'mueve' && !antes.tab.bingo, 'El bingo se ha cobrado antes de acabar de mover');
+
+    await tele.locator('.anuncio').waitFor({ timeout: 30000 });
+    await espera(700);
+    await foto(tele, 'bingo');
+    await turno.p.locator('.carton .canto strong').waitFor();
+    comprueba(!(await turno.p.locator('.dados').isVisible()), 'El móvil enseña dados durante el anuncio');
+    await foto(turno.p, 'movil-bingo');
+    comprueba(String(await monedas()) === String(esperadas), 'No se han cobrado 10');
+    await tele.reload();
+    await tele.locator('.anuncio').waitFor();
+    paso(`bingo de ${nombre}, y la pantalla recargada en pleno anuncio`);
+
+    await tele.locator('.anuncio').waitFor({ state: 'detached', timeout: 15000 });
+    await tele.locator('.tira-t').waitFor();
+    const luego = await guardada();
+    comprueba(String(await monedas()) === String(esperadas), 'Los 10 no se han cobrado una sola vez');
+    comprueba(luego.fase === 'tirada' && luego.tab.orden[luego.tab.turnoDe] !== quien, 'No sigue el turno siguiente');
+    await foto(tele, 'despues');
+    paso(`cobrado una vez (${esperadas.join(' y ')} monedas) y tira el siguiente`);
+    await cerrar();
+  }
+
   const vistas = new Set();
   const cuenta = { tiradas: 0, juegos: 0, batallas: 0, duelos: 0, bingos: 0, votos: 0 };
   /* Una captura de cada cosa, la primera vez. */
   const una = async (clave, hacer) => { if (!vistas.has(clave)) { vistas.add(clave); await hacer(); } };
-
-  /* Cada uno marca en su cartón lo que ha visto salir, y canta si lo tiene todo. */
-  async function cartones() {
-    for (const m of moviles) {
-      if (await hay(m.p, '.canto strong')) m.cantados.clear();
-      for (const n of await m.p.locator('.canto b').allTextContents()) m.cantados.add(n);
-      const numeros = m.p.locator('.carton .numeros button');
-      if (m.nombre !== 'Mar') {
-        for (const b of await numeros.all()) {
-          if (await b.getAttribute('aria-pressed') !== 'true' && m.cantados.has(await b.textContent())) await b.click();
-        }
-      }
-      const bingo = m.p.locator('.carton .bingo');
-      if (m.nombre !== 'Mar' && await numeros.count() && !(await m.p.locator('.carton .numeros button[aria-pressed=false]').count()) && await bingo.isEnabled()) {
-        await bingo.click();
-        await tele.locator('.anuncio').waitFor();
-        await foto(tele, 'bingo');
-        m.cantados.clear();
-        cuenta.bingos++;
-        paso(`bingo de ${m.nombre}`);
-      }
-    }
-  }
 
   async function tirada() {
     let turno;
@@ -133,7 +170,6 @@ async function main() {
     }
     /* El mapa ya cerca de quien tira. */
     await una('tirada', async () => { await espera(2000); await tamanos('tirada'); await foto(turno.p, 'movil-tirada'); });
-    await cartones();
     await asentar();
     await turno.p.locator('button.tirar').click();
     await tele.locator('.tira-t').waitFor({ state: 'detached' });
@@ -227,6 +263,15 @@ async function main() {
     else {
       /* Moviendo: el cartel de batalla se ve un momento. */
       if (await hay(tele, '.cartelon.batalla')) await una('cartel', () => tamanos('batalla-cartel'));
+      /* El bingo va solo: se cuenta cada anuncio y cada móvil lo dice, con el cartón sin botones. */
+      if (await hay(tele, '.anuncio')) {
+        cuenta.bingos++;
+        await foto(tele, 'bingo');
+        await moviles[0].p.locator('.carton .canto strong').waitFor();
+        comprueba(await moviles[0].p.locator('.carton .numeros li').count() && !(await moviles[0].p.locator('.carton button').count()), 'El cartón lleva botones');
+        await tele.locator('.anuncio').waitFor({ state: 'detached' });
+        paso('bingo');
+      }
       if (await hay(tele, '.gran-copa')) await una('copa', () => foto(tele, 'copa'));
       if (await hay(tele, '.ruleta')) await una('ruleta', () => foto(tele, 'sorpresa'));
       await espera(150);
@@ -240,7 +285,7 @@ async function main() {
   await tamanos('final');
   for (const m of moviles) await m.p.getByRole('heading', { name: /¡Has ganado!|Quedas \d/ }).waitFor();
   await foto(ana, 'movil-final');
-  paso(`final: ${cuenta.tiradas} tiradas, ${cuenta.juegos} juegos, ${cuenta.batallas} batallas (${cuenta.duelos} con juego propio), ${cuenta.votos} votos, ${cuenta.bingos} bingos cantados a mano`);
+  paso(`final: ${cuenta.tiradas} tiradas, ${cuenta.juegos} juegos, ${cuenta.batallas} batallas (${cuenta.duelos} con juego propio), ${cuenta.votos} votos, ${cuenta.bingos} bingos`);
   comprueba(cuenta.tiradas >= 5 && cuenta.batallas && cuenta.duelos && cuenta.votos && cuenta.juegos, 'Con esta semilla no se ha pasado por todo');
   await cerrar();
 }

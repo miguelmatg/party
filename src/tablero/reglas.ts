@@ -38,7 +38,7 @@ const DEL_1_AL_10 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 export function cartonNuevo(jugadores: number, azar: Azar): Carton {
   const cuantos = jugadores >= 6 ? 6 : jugadores >= 4 ? 4 : 3;
-  return { numeros: barajar(DEL_1_AL_10, azar).slice(0, cuantos).sort((a, b) => a - b), marcados: [], bloqueado: false };
+  return { numeros: barajar(DEL_1_AL_10, azar).slice(0, cuantos).sort((a, b) => a - b), marcados: [] };
 }
 
 export const fichaNueva = (jugadores: number, azar: Azar): Ficha => ({ casilla: 0, copas: 0, carton: cartonNuevo(jugadores, azar) });
@@ -65,7 +65,7 @@ export function empezar(p: Partida, azar: Azar) {
   }
   p.tab = {
     meta: p.copas, ronda: 1, orden: barajar(p.jugadores.map((j) => j.id), azar), turnoDe: 0, tirada: 0,
-    copa: sitioCopa(0, 0, azar), numeros: [0].concat(repartidos), cantados: [], ultimo: [], fichas, pasos: [], batalla: null, bingo: null,
+    copa: sitioCopa(0, 0, azar), numeros: [0].concat(repartidos), ultimo: [], fichas, pasos: [], batalla: null, bingo: null,
   };
 }
 
@@ -174,48 +174,37 @@ export function tirar(p: Partida, azar: Azar, formatos?: readonly Formato[]) {
   t.tirada++;
   t.pasos = [{ t: 'dados', a, b }];
   t.batalla = null;
-  for (const k of Object.keys(t.fichas)) t.fichas[k]!.carton.bloqueado = false;
   const m: Movimiento = { p, id, azar, comprada: false, formatos };
   const cantar: number[] = [];
   if (!andar(m, a + b)) caer(m, true, cantar);
   cantar.push(t.fichas[id]!.casilla);
   /* La Salida no tiene número. */
   t.ultimo = cantar.map((c) => t.numeros[c]!).filter((n, i, l) => n > 0 && l.indexOf(n) === i);
-  t.cantados = t.cantados.concat(t.ultimo.filter((n) => t.cantados.indexOf(n) < 0));
-  for (const j of p.jugadores) if (j.ayudas) marcarSolo(t, j.id);
+  marcarCartones(t);
 }
 
 /* ---- Bingo ---- */
 
-/** Con ayudas: se marca todo lo cantado. */
-export function marcarSolo(t: Tablero, id: string) {
-  const c = t.fichas[id]?.carton;
-  if (c) c.marcados = c.numeros.filter((n) => t.cantados.indexOf(n) >= 0);
-}
-
-export function marcar(t: Tablero, id: string, numero: unknown): boolean {
-  const c = t.fichas[id]?.carton;
-  if (!c || typeof numero !== 'number' || c.numeros.indexOf(numero) < 0 || t.cantados.indexOf(numero) < 0 || c.marcados.indexOf(numero) >= 0) return false;
-  c.marcados.push(numero);
-  return true;
+/* Va solo: lo de esta tirada se marca en todos los cartones que lo tengan. Lo de antes no: quien
+   ha llegado tarde no lo tiene. */
+function marcarCartones(t: Tablero) {
+  for (const k of Object.keys(t.fichas)) {
+    const c = t.fichas[k]!.carton;
+    c.marcados = c.numeros.filter((n) => c.marcados.indexOf(n) >= 0 || t.ultimo.indexOf(n) >= 0);
+  }
 }
 
 export const completo = (c: Carton) => c.numeros.every((n) => c.marcados.indexOf(n) >= 0);
 
-export function bingo(p: Partida, id: string, azar: Azar): boolean {
+/** Paga a todos los que han completado el cartón y reparte cartones nuevos. Dice si había alguno. */
+export function cobrarBingo(p: Partida, azar: Azar): boolean {
   const t = p.tab!;
-  const c = t.fichas[id]?.carton;
-  /* Sin números cantados (alguien acaba de cantarlo) no cuenta ni se castiga. */
-  if (!c || c.bloqueado || !t.cantados.length) return false;
-  if (!completo(c)) {
-    c.bloqueado = true;
-    return true;
-  }
-  p.jugadores.find((j) => j.id === id)!.puntos += PREMIO_BINGO;
+  const ids = p.jugadores.map((j) => j.id).filter((id) => t.fichas[id] && completo(t.fichas[id]!.carton));
+  if (!ids.length) return false;
+  for (const j of p.jugadores) if (ids.indexOf(j.id) >= 0) j.puntos += PREMIO_BINGO;
   for (const k of Object.keys(t.fichas)) t.fichas[k]!.carton = cartonNuevo(p.jugadores.length, azar);
-  t.cantados = [];
   t.ultimo = [];
-  t.bingo = { id, tirada: t.tirada };
+  t.bingo = { ids, tirada: t.tirada };
   return true;
 }
 

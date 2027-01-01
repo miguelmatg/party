@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { caducada, delTurno, elegirJuegos, limpiarNombre, limpiarPersonaje, nueva, reducir, vezDe, vistaPara, MAX_IMAGEN, type Accion } from '../src/partida/reglas.ts';
 import type { Partida } from '../src/partida/tipos.ts';
-import { enPunto } from '../src/juegos/en-punto-reglas.ts';
+import { enPunto as deEnPunto, segundos } from '../src/juegos/en-punto-reglas.ts';
+
+/* Aquí se prueba el motor: sin las nulas del juego de verdad. */
+const enPunto = { ...deEnPunto, nula: undefined, texto: (ms: number) => `${segundos(ms)} segundos` };
 
 const azar = () => 0.3;
 const catalogo = ['en-punto'];
@@ -605,4 +608,35 @@ test('protagonista: si se va en pleno juego y no vuelve, se puntúa con lo que h
     assert.equal(m.p.fase, 'resultado');
     assert.equal(m.yo('b').puntos, 10);
   }
+});
+
+/* Pasarse no puntúa. */
+const sinPasarse = { ...enPunto, nula: (ms: number, reto: number) => ms > reto * 1000 };
+
+test('jugada nula: 0 puntos, detrás de quienes puntúan, con su texto y sin perder la jugada', () => {
+  const m = tres();
+  const hacer = m.hacer;
+  m.hacer = (a) => hacer({ juego: sinPasarse, ...a });
+  m.de('a', { t: 'ayudas', id: 'b', si: true });
+  m.empezar(); m.aJugar();
+  m.juega('a', 9000); m.juega('b', 10001); m.juega('c', null);
+  assert.deepEqual(m.p.resultados.map((r) => [r.id, r.puesto, r.puntos]), [['a', 1, 10], ['b', 2, 0], ['c', 2, 0]]);
+  assert.equal(m.p.resultados[1]!.texto, enPunto.texto(10001));
+  assert.equal(m.yo('b').jugada, 10001);
+});
+
+test('solo el primero: la primera jugada buena acaba el juego', () => {
+  const m = dibujando(['a', 'b', 'c', 'd']);
+  const hacer = m.hacer;
+  const juego = { ...dibuja, ...sinPasarse, soloElPrimero: true, sinTerminar: 'Sin acertar', textoProtagonista: (si: boolean, reto: number) => `${si} ${reto}` };
+  m.hacer = (a) => hacer({ ...a, juego } as Accion);
+  m.aJugar();
+  assert.equal(m.p.turno!.protagonista, 'b');
+  m.juega('a', 12000);
+  assert.equal(m.p.fase, 'juego', 'una nula no lo acaba');
+  m.juega('c', 9000);
+  assert.equal(m.p.fase, 'resultado');
+  assert.deepEqual(m.p.resultados.map((r) => [r.id, r.puntos, r.texto]), [
+    ['c', 10, enPunto.texto(9000)], ['b', 10, 'true 10'], ['a', 0, enPunto.texto(12000)], ['d', 0, 'Sin acertar'],
+  ]);
 });

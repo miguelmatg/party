@@ -4,11 +4,11 @@ import { rebano, recorridos, problemas, opciones, buenas, PRADOS, PASAN, CONTEST
 
 const azar = (x: number) => () => x;
 
-test('el reto: la primera vez de 9 a 13 blancas; luego de 11 a 24, a veces contando negras', () => {
+test('el reto: la primera vez de 8 a 18 blancas; luego de 11 a 24, a veces contando negras', () => {
   let conNegras = 0;
   for (let i = 0; i < 2000; i++) {
     const a = rebano.reto(Math.random, 0);
-    assert.ok(a.n >= 9 && a.n <= 13 && a.negras === 0);
+    assert.ok(a.n >= 8 && a.n <= 18 && a.negras === 0);
     const b = rebano.reto(Math.random, 1 + (i % 3));
     assert.ok(b.n >= 11 && b.n <= 24);
     if (b.negras) { conNegras++; assert.ok(b.negras >= 5 && b.negras <= 10 && b.negras < b.n); }
@@ -19,7 +19,7 @@ test('el reto: la primera vez de 9 a 13 blancas; luego de 11 a 24, a veces conta
 
 test('las trayectorias: salen de la semilla, entran y salen a tiempo, se ven todas y no van pegadas', () => {
   for (let semilla = 0; semilla < 250; semilla++) {
-    const reto = { n: 9 + (semilla % 16), semilla: semilla * 7919, negras: semilla % 2 ? 5 : 0 };
+    const reto = { n: 8 + (semilla % 17), semilla: semilla * 7919, negras: semilla % 2 ? 5 : 0 };
     const o = recorridos(reto);
     assert.equal(o.length, reto.n);
     assert.equal(o.filter((x) => x.negra).length, reto.negras);

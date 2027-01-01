@@ -64,3 +64,5 @@ Para añadir un juego basta con su archivo y una línea en el catálogo.
 - **Protagonista** (`conProtagonista`): a uno le toca otro papel. Lo elige la pantalla al preparar el turno, entre los conectados que menos veces lo hayan sido; si se va antes de jugar, elige a otro. No manda jugada: recibe la mejor de los demás (mismo puesto y mismos puntos, con su ayuda) y, si no hay ninguna, 0. El juego acaba cuando han terminado todos los demás, o 6 segundos después de que el protagonista se vaya si no vuelve.
 - **Mínimo** (`minimo` en el catálogo): si al empezar hay menos gente conectada, ese juego no sale, salvo que no quede otro.
 - **Miniatura**: lo que ha hecho cada uno, en su tarjeta del resultado de la pantalla.
+- **Jugada nula** (`nula(jugada, reto)`): ha jugado pero no puntúa (en «En punto», pasarse). Va detrás de quienes sí, con 0 y su `texto`, y en una batalla cuenta como no haber terminado.
+- **Solo el primero** (`soloElPrimero`): con la primera jugada buena se acaba el juego. Los demás, 0 y `sinTerminar`.

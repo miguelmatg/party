@@ -27,9 +27,11 @@ export interface ReglasDeJuego {
   nota(jugada: any, reto: any): number;
   texto(jugada: any, reto: any): string;
   valida(jugada: unknown): boolean;
+  nula?(jugada: any, reto: any): boolean;
+  soloElPrimero?: boolean;
   sinTerminar?: string;
   conProtagonista?: boolean;
-  textoProtagonista?(acierto: boolean): string;
+  textoProtagonista?(acierto: boolean, reto: any): string;
   resolver?(jugadas: JugadaDuelo<any>[], reto: any): Desenlace;
   revelado?(jugadas: JugadaDuelo<any>[], reto: any): number;
 }
@@ -70,8 +72,6 @@ export type Accion = Entorno & (
   | { t: 'tirarSolo'; tirada: number }
   /** La pantalla ha acabado de animar. */
   | { t: 'finMueve'; tirada: number }
-  /** Con ayudas, el bingo se canta solo. */
-  | { t: 'bingoSolo'; id: string }
   /** La pantalla ha acabado el revelado. */
   | { t: 'revelado'; n: number }
 );
@@ -154,6 +154,10 @@ export function jugadasDuelo(p: Partida): JugadaDuelo<any>[] {
   });
 }
 
+/* Ha mandado algo que puntúa. */
+const vale = (j: Jugador, juego: ReglasDeJuego, reto: unknown) =>
+  j.jugada !== undefined && j.jugada !== null && !juego.nula?.(j.jugada, reto);
+
 /* Los duelos no usan nota: gana el equipo que dice `resolver`, y sin ninguna jugada, nadie. */
 function resolverDuelo(p: Partida, juego: ReglasDeJuego) {
   const turno = p.turno!;
@@ -182,7 +186,7 @@ function puntuar(p: Partida, juego: ReglasDeJuego) {
   const juegan = p.jugadores.filter((j) => !j.espera && j.id !== protagonista);
   const ayuda = (j: Jugador) => (j.ayudas && !j.sinAyudaAhora ? PUNTOS_AYUDA : 0);
   const hechos = juegan
-    .filter((j) => j.jugada !== undefined && j.jugada !== null)
+    .filter((j) => vale(j, juego, reto))
     .map((j) => ({ j, nota: juego.nota(j.jugada, reto) }))
     .sort((a, b) => a.nota - b.nota);
   const resultados: Resultado[] = hechos.map(({ j, nota }) => {
@@ -191,9 +195,10 @@ function puntuar(p: Partida, juego: ReglasDeJuego) {
     return { id: j.id, puesto, puntos, texto: juego.texto(j.jugada, reto) };
   });
   for (const j of juegan) {
-    /* null: lo ha mandado su móvil. undefined: se ha ido o no ha llegado nada. */
-    if (j.jugada === undefined || j.jugada === null) {
-      const texto = (j.jugada === null && juego.sinTerminar) || 'No ha terminado';
+    /* null: lo ha mandado su móvil. undefined: se ha ido, no ha llegado nada u otro ha sido antes. */
+    if (!vale(j, juego, reto)) {
+      const texto = j.jugada !== undefined && j.jugada !== null ? juego.texto(j.jugada, reto)
+        : ((j.jugada === null || juego.soloElPrimero) && juego.sinTerminar) || 'No ha terminado';
       resultados.push({ id: j.id, puesto: hechos.length + 1, puntos: 0, texto });
     }
   }
@@ -201,7 +206,7 @@ function puntuar(p: Partida, juego: ReglasDeJuego) {
   const suyo = protagonista ? buscar(p, protagonista) : undefined;
   if (suyo && !suyo.espera) {
     const acierto = hechos.length > 0;
-    const r = { id: suyo.id, puesto: 1, puntos: acierto ? PUNTOS[0]! + ayuda(suyo) : 0, texto: juego.textoProtagonista?.(acierto) ?? '' };
+    const r = { id: suyo.id, puesto: 1, puntos: acierto ? PUNTOS[0]! + ayuda(suyo) : 0, texto: juego.textoProtagonista?.(acierto, reto) ?? '' };
     resultados.splice(acierto ? hechos.filter((h) => h.nota === hechos[0]!.nota).length : resultados.length, 0, r);
   }
   if (p.tab?.batalla) {
@@ -223,8 +228,9 @@ function avanzar(p: Partida, juego?: ReglasDeJuego) {
     if (p.fase !== 'juego' || !juego || !p.jugadores.some((j) => j.conectado)) return false;
     puntuar(p, juego);
   } else if (p.fase === 'prueba' && !p.esperando && quienes.every((j) => j.listo)) p.fase = 'cuenta';
-  /* El protagonista no manda jugada. Si no queda nadie más, se acaba ya. */
-  else if (p.fase === 'juego' && juego && quienes.every((j) => j.id === p.turno!.protagonista || j.jugada !== undefined)) puntuar(p, juego);
+  /* El protagonista no manda jugada. Si no queda nadie más, o solo cuenta el primero y ya está, se acaba. */
+  else if (p.fase === 'juego' && juego && (quienes.every((j) => j.id === p.turno!.protagonista || j.jugada !== undefined)
+    || (juego.soloElPrimero && p.jugadores.some((j) => !j.espera && vale(j, juego, p.turno!.reto))))) puntuar(p, juego);
   else return false;
   return true;
 }
@@ -284,7 +290,9 @@ function empezarBatalla(p: Partida, a: Accion) {
 
 function finMueve(p: Partida, a: Accion) {
   const t = p.tab!;
-  if (tablero.ganador(t)) {
+  /* Con bingo se queda en `mueve`, sin pasos, mientras la pantalla lo anuncia. */
+  if (!tablero.ganador(t) && a.azar && tablero.cobrarBingo(p, a.azar)) t.pasos = [];
+  else if (tablero.ganador(t)) {
     p.fase = 'final';
     t.batalla = null;
   } else if (t.batalla && t.batalla.equipos[0].length && t.batalla.equipos[1].length && a.azar && a.catalogo?.length) empezarBatalla(p, a);
@@ -396,10 +404,6 @@ function deMovil(p: Partida, de: string, m: any, a: Accion): boolean {
       b.votos[de] = m.equipo;
       return true;
     }
-    case 'marcar':
-      return !!p.tab && p.fase !== 'final' && tablero.marcar(p.tab, de, m.numero);
-    case 'bingo':
-      return !!p.tab && (p.fase === 'tirada' || p.fase === 'mueve') && !!a.azar && tablero.bingo(p, de, a.azar);
     case 'modo':
       if (!manda || p.fase !== 'sala' || (m.modo !== 'party' && m.modo !== 'tablero') || m.modo === p.modo) return false;
       p.modo = m.modo;
@@ -424,7 +428,6 @@ function deMovil(p: Partida, de: string, m: any, a: Accion): boolean {
       const otro = buscar(p, m.id);
       if (!manda || !otro || typeof m.si !== 'boolean' || p.fase === 'cuenta' || p.fase === 'juego') return false;
       otro.ayudas = m.si;
-      if (m.si && p.tab) tablero.marcarSolo(p.tab, otro.id);
       return true;
     }
     case 'echar':
@@ -558,6 +561,8 @@ function aplicar(p: Partida, a: Accion): boolean {
         const { revela: _, ...turno } = p.turno;
         p.turno = turno;
       }
+      /* Partidas guardadas con el bingo de antes, que se cantaba a mano. */
+      if (p.tab?.bingo && !p.tab.bingo.ids) p.tab.bingo = null;
       /* No se repite la animación: sin pasos, la pantalla sigue enseguida. */
       if (p.fase === 'mueve' && p.tab) p.tab.pasos = [];
       return true;
@@ -590,11 +595,6 @@ function aplicar(p: Partida, a: Accion): boolean {
       if (p.fase !== 'mueve' || !p.tab || a.tirada !== p.tab.tirada) return false;
       finMueve(p, a);
       return true;
-    case 'bingoSolo': {
-      const c = p.tab?.fichas[a.id]?.carton;
-      if ((p.fase !== 'tirada' && p.fase !== 'mueve') || !c || !a.azar || !buscar(p, a.id)?.ayudas || !tablero.completo(c)) return false;
-      return tablero.bingo(p, a.id, a.azar);
-    }
   }
 }
 

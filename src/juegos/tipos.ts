@@ -53,6 +53,10 @@ export interface Juego<Reto = unknown, Jugada = unknown> {
   nota(jugada: Jugada, reto: Reto): number;
   /** Lo que ha hecho, en pocas palabras: «9,82 segundos». */
   texto(jugada: Jugada, reto: Reto): string;
+  /** Ha jugado, pero no puntúa (pasarse): va detrás, con 0 y su `texto`. */
+  nula?(jugada: Jugada, reto: Reto): boolean;
+  /** Con la primera jugada buena se acaba el juego. */
+  soloElPrimero?: boolean;
   /** Lo que se dice de quien acaba sin jugada, si no es «no ha terminado». */
   sinTerminar?: string;
   /** Comprueba lo que llega por la red antes de guardarlo. */
@@ -72,7 +76,7 @@ export interface Juego<Reto = unknown, Jugada = unknown> {
   /** La jugada que sale de lo último enviado en vivo, para quien no llega a mandarla (solo duelos). */
   deVivo?(d: unknown): Jugada;
   /** Lo que se dice del protagonista, según si alguien ha puntuado. */
-  textoProtagonista?(acierto: boolean): string;
+  textoProtagonista?(acierto: boolean, reto: Reto): string;
   /** La pantalla la llama al llegar cada jugada válida, para adelantar y guardar cuentas caras. */
   prepara?(jugada: Jugada, reto: Reto): void;
   /** Lo que ha hecho cada uno, en su tarjeta del resultado. */

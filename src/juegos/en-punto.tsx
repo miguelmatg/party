@@ -27,7 +27,7 @@ type Estado = { fase: 'quieto' } | { fase: 'corre'; desde: number } | { fase: 'p
 function comentario(ms: number, reto: number) {
   const d = Math.round(ms / 10) - reto * 100;
   if (!d) return '¡Clavado!';
-  return d < 0 ? `Te faltaron ${segundos(-d * 10)} segundos` : `Te pasaste ${segundos(d * 10)} segundos`;
+  return d < 0 ? `Te faltaron ${segundos(-d * 10)} segundos` : `Te has pasado ${segundos(d * 10)}: no vale`;
 }
 
 function Movil({ reto, ayuda, practica, partida, alTerminar }: PropsMovil<number, number>) {

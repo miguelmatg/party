@@ -8,14 +8,14 @@
 .datos span { width: 100%; font-size: 13px; font-weight: 700; color: #6f6753; }
 
 .carton { margin-top: 10px; padding: 6px 8px 12px; border: 3px solid #17324d; border-radius: 20px; background: #ffe9a8; }
-.movil .canto { display: flex; align-items: center; justify-content: center; height: 32px; margin: 0 0 4px; overflow: hidden; white-space: nowrap; font: 400 18px "Titan One", sans-serif; }
-.canto b { width: 32px; height: 32px; margin-left: 8px; border-radius: 50%; background: #17324d; color: #fff; font-weight: 400; line-height: 32px; }
+.movil .canto { display: flex; align-items: center; justify-content: center; height: 32px; margin: 0 0 4px; overflow: hidden; white-space: nowrap; font: 400 20px "Titan One", sans-serif; }
 .canto strong { overflow: hidden; text-overflow: ellipsis; color: #c4254c; font-weight: 400; }
-.numeros { display: flex; justify-content: center; }
-.movil .numeros button { flex: 1; max-width: 66px; min-width: 0; height: 52px; min-height: 0; margin: 0 3px; padding: 0; border: 2px solid #17324d; border-radius: 12px; background: #fff; box-shadow: none; color: #17324d; font-size: 26px; }
-.movil .numeros button.si { background: #c4254c; color: #fff; box-shadow: inset 0 0 0 4px #ffcf3f; }
-.movil .bingo { display: block; width: 100%; min-height: 48px; margin-top: 10px; background: #8b4fd0; box-shadow: 0 4px 0 #5f2f9c; color: #fff; font-size: 22px; }
-.movil .bingo:disabled { background: #d9ccab; box-shadow: 0 4px 0 #b9ab86; color: #fff; }
+.canto strong.varios { max-height: 32px; font-size: 14px; line-height: 16px; white-space: normal; text-align: center; }
+.numeros { display: flex; justify-content: center; margin: 0; padding: 0; list-style: none; }
+.numeros li { flex: 1; max-width: 66px; min-width: 0; height: 60px; margin: 0 2px; border: 3px solid #17324d; border-radius: 14px; background: #fff8e6; color: #17324d; font: 400 30px/54px "Titan One", sans-serif; text-align: center; }
+.numeros li.si { background: #c4254c; color: #fff; box-shadow: inset 0 0 0 4px #ffcf3f; }
+.numeros li.nuevo { animation: marca .5s ease-out .15s both; }
+@keyframes marca { 0% { transform: scale(1); opacity: .35; } 55% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
 
 .movil .cuerpo > .jugada { display: flex; flex: 1 0 auto; flex-direction: column; align-items: center; justify-content: center; padding-top: 8px; }
 .dados { display: flex; }
@@ -42,8 +42,7 @@
   .movil.tablero .cuerpo { padding-bottom: 4px; }
   .datos > div { min-height: 50px; }
   .carton { margin-top: 6px; padding-bottom: 10px; }
-  .movil .numeros button { height: 46px; }
-  .movil .bingo { min-height: 44px; margin-top: 8px; }
+  .numeros li { height: 52px; font-size: 28px; line-height: 46px; }
   .dado { width: 60px; height: 60px; }
   .inicial { width: 56px; height: 56px; font-size: 28px; line-height: 48px; }
   .movil .quien { margin: 2px 0 4px; font-size: 20px; }
@@ -51,6 +50,6 @@
   .movil .pie { padding-bottom: 14px; }
   .movil .pie .tirar { min-height: 80px; }
 }
-@media (prefers-reduced-motion: reduce) { .ruedan .dado { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ruedan .dado, .numeros li.nuevo { animation: none; } }
 .movil .premio .puesto-batalla { font-size: 28px; overflow-wrap: break-word; word-wrap: break-word; }
 .movil .modos button { min-width: 0; padding: 0 6px; }

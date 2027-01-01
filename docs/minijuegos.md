@@ -14,6 +14,15 @@ Todos tienen la forma de `src/juegos/tipos.ts` y dos archivos: `<id>-reglas.ts` 
 - Rendimiento: solo `transform` y `opacity`, en px, nada de `filter` ni sombras animadas, ningún repintado de toda la pantalla por cuadro. Funciona en Chromium 63 (sin `gap` en flex, `inset`, `aspect-ratio`, `.at()`, `clamp()` ni `import.meta`).
 - Móvil desde 320×568 sin desplazarse; pantalla grande de 960×540 a 1920×1080, y vertical (800×1280).
 
+## En punto (`en-punto`)
+
+Parar el reloj justo en los segundos pedidos.
+
+- **Reto**: un número de segundos: la primera vez, 10; después, de 5 a 15 sin repetir el anterior.
+- **Móvil**: el reloj corre y al rato se esconde (con ayuda, más tarde). Un botón, «¡Para!». Sin pararlo, se acaba solo 3 s después de la hora.
+- **Jugada**: los milisegundos. **Nota**: la distancia a lo pedido, en centésimas. **Texto**: «9,82 segundos».
+- **Pasarse es nulo** (`nula`): «Se pasa: 10,34 segundos». En el móvil, «Te has pasado 0,34: no vale». La frase lo avisa: «Si te pasas, no vale».
+
 ## Mitad y mitad (`mitad`, #2f6fed)
 
 Cortar tres cosas por la mitad con un trazo del dedo. Gana quien reparte mejor.
@@ -31,7 +40,7 @@ Cortar tres cosas por la mitad con un trazo del dedo. Gana quien reparte mejor.
 
 Pasan ovejas por la pantalla grande. Hay que decir cuántas eran.
 
-- **Reto**: `{ n, semilla, negras }`. `n` de 11 a 24; la primera vez, de 9 a 13. Desde la segunda vez, `negras` puede ser mayor que 0: esas son las que hay que contar (de 5 a 10) entre las blancas, y la frase lo dice antes de empezar.
+- **Reto**: `{ n, semilla, negras }`. `n` de 11 a 24; la primera vez, de 8 a 18. Desde la segunda vez, `negras` puede ser mayor que 0: esas son las que hay que contar (de 5 a 10) entre las blancas, y la frase lo dice antes de empezar.
 - **Animación**: 11 s en total, las ovejas entran escalonadas, a distintas alturas, tamaños y velocidades y desde los dos lados, y se tapan un poco entre ellas. Ninguna queda tapada del todo todo el rato. Todas han salido al acabar.
 - **Móvil**: mientras pasan, «Mira la pantalla». Después, un teclado de números grande. Se confirma con «Eso es». No se puede ir contando a toques mientras pasan.
 - **Jugada**: `{ n, ms }`, lo dicho y lo que ha tardado en contestar desde que sale el teclado.
@@ -93,12 +102,13 @@ Ver un dibujo tres segundos y repetirlo de memoria. Gana el más parecido.
 Uno dibuja en su móvil y sale en la pantalla grande. Los demás aciertan qué es.
 
 - **Quién dibuja**: el protagonista del turno, quien menos veces lo haya sido en la partida. Se dice en la prueba. Hacen falta 3 jugadores.
-- **Reto**: `{ palabra, opciones }`: 12 palabras del mismo grupo (animales, comida, cosas que se mueven, cosas de casa, cuentos), con la buena entre ellas.
+- **Reto**: `{ palabra, opciones }`: la palabra y 6 opciones del mismo grupo para la ayuda. Unas 180 palabras en total, todas fáciles de dibujar y de reconocer.
 - **Dibujante**: el papel, 6 colores, 2 grosores, «Deshacer» y «Borrar todo», y arriba qué tiene que dibujar. Lo que dibuja sale en la pantalla mientras lo hace.
-- **Los demás**: las 12 palabras en botones, en otro orden en cada móvil. Si fallan, esa se apaga y no pueden tocar en 4 s; cada fallo, 2 s más (6, 8…). Si aciertan, esperan.
-- **Jugada** de quien adivina: `{ ms }` desde el «¡Ya!». Si no acierta, `null`, «No lo ha acertado». **Nota**: los milisegundos, en décimas. **Texto**: «Acierta en 12,3 s».
-- **Dibujante**: se lleva lo mismo que el primero que acierte («Dibujaba»). Si no acierta nadie, nada («Nadie lo ha acertado»).
-- **Ayuda**: 6 palabras en vez de 12. Si dibuja, le toca una palabra fácil igual que a todos: todas lo son.
-- **Límite**: 45 s, más 3 s de margen. Acaba antes si han acertado todos.
+- **Los demás** escriben: con la primera letra sale debajo una lista, de toda la lista de palabras, que se filtra con cada letra (por el principio de cualquier palabra, sin tildes ni mayúsculas ni artículo, hasta 6). Se toca la que sea; Intro elige si solo queda una. Sin escribir no hay lista. Si fallan, esa se quita y no pueden tocar en 4 s; cada fallo, 2 s más (6, 8…). Los alias llevan a su palabra («bicicleta» → bici, «platillo volante» → ovni). Con el teclado abierto se quita lo de alrededor y, en la práctica, la muestra se encoge o se oculta (`visualViewport`; en `index.html`, `interactive-widget=resizes-content`).
+- **Solo puntúa el primero que acierta** (`soloElPrimero`): ahí se acaba. Los demás, 0: «No lo ha acertado».
+- **Jugada** de quien adivina: `{ ms }` desde el «¡Ya!». Si no acierta, `null`. **Nota**: los milisegundos, en décimas. **Texto**: «Acierta en 12,3 s».
+- **Dibujante**: se lleva lo mismo que quien acierte («Dibujaba un pez»). Si no acierta nadie, nada («Nadie ha acertado: un pez»).
+- **Ayuda**: en vez de escribir, 6 palabras en botones, que se abren a los 6 s para que no valga tocar a ciegas. Fallar cuesta el doble: 8 s, 12, 16… Si dibuja, igual que todos.
+- **Límite**: 45 s, más 3 s de margen.
 - **Práctica**: quien dibuja prueba el papel con otra palabra; los demás adivinan un dibujo que se traza solo en su móvil.
 - **Pantalla**: el papel en grande sobre un marco de madera, y quién dibuja.

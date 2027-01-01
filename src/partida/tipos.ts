@@ -93,8 +93,6 @@ export type DelMovil =
   /* Del Tablero. `tirada`: la que se veía al tocar. */
   | { t: 'tirar'; tirada: number }
   | { t: 'voto'; equipo: 0 | 1; tirada: number }
-  | { t: 'marcar'; numero: number }
-  | { t: 'bingo' }
   /* Solo del máster */
   /** El volumen de la pantalla: lo guarda ella, no las reglas. */
   | { t: 'sonido'; musica: Nivel; efectos: Nivel }
