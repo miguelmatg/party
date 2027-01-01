@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/miguelmatg/party/compare/v0.3.0...v0.4.0) (2027-01-01)
+
+
+### Novedades
+
+* menú del móvil para salir, elegir qué juegos salen y nuevo aspecto ([54818c5](https://github.com/miguelmatg/party/commit/54818c5389e89710311a93ae45a2ad4c437aa3cb))
+
 ## [0.3.0](https://github.com/miguelmatg/party/compare/v0.2.0...v0.3.0) (2027-01-01)
 
 
