@@ -1,23 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { enPunto, seEsconde, segundos, topeMs } from './en-punto-reglas.ts';
 import type { Juego, PropsMovil, PropsPantalla } from './tipos.ts';
-import { guardar, leer } from '../comun.ts';
+import { recordado } from './guardado.ts';
 import './en-punto.css';
-
-const RELOJ = 'party-reloj-';
-
-/* Cuándo arrancó el reloj de esta partida: ahora, o antes si se ha recargado la página. */
-function arrancado(partida: string): number {
-  try {
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const k = localStorage.key(i);
-      if (k && k.indexOf(RELOJ) === 0 && k !== RELOJ + partida) localStorage.removeItem(k);
-    }
-  } catch { /* sin almacenamiento */ }
-  let t = leer<number>(RELOJ + partida);
-  if (typeof t !== 'number') guardar(RELOJ + partida, (t = Date.now()));
-  return t;
-}
 
 /* El reloj que se ve: cambia solo su texto, y solo hasta que se esconde. */
 function useReloj(texto: { current: HTMLElement | null }, desde: number | null, esconde: number) {
@@ -68,7 +53,10 @@ function Movil({ reto, ayuda, practica, partida, alTerminar }: PropsMovil<number
   };
 
   /* En el juego de verdad el reloj arranca con el «¡Ya!». */
-  useEffect(() => { if (!practica) arrancar(partida ? Math.max(0, Date.now() - arrancado(partida)) : 0); }, []);
+  useEffect(() => {
+    /* Si se ha recargado la página, el reloj sigue desde cuando arrancó. */
+    if (!practica) arrancar(Math.max(0, Date.now() - recordado(partida, Date.now).valor));
+  }, []);
   useReloj(reloj, estado.fase === 'corre' ? estado.desde : null, seEsconde(reto, ayuda));
   /* Si no se para, se acaba solo. */
   useEffect(() => {
@@ -96,7 +84,8 @@ function Movil({ reto, ayuda, practica, partida, alTerminar }: PropsMovil<number
         {estado.fase === 'parado' && (estado.ms === null ? 'Se ha acabado el tiempo' : comentario(estado.ms, reto))}
       </p>
       <button type="button" class="ep-boton" disabled={!puede} onPointerDown={toque}
-        onClick={(e) => { if (e.detail === 0) toque(); /* con teclado */ }}>
+        onClick={(e) => { if (e.detail === 0) toque(); /* con teclado */ }}
+        {...(!('PointerEvent' in window) && { onTouchStart: toque }) /* iOS 12 */}>
         {estado.fase === 'corre' || !practica ? '¡Para!' : estado.fase === 'quieto' ? 'Probar' : 'Otra vez'}
       </button>
     </div>

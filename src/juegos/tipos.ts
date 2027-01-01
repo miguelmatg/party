@@ -23,6 +23,8 @@ export interface Juego<Reto = unknown, Jugada = unknown> {
   nota(jugada: Jugada, reto: Reto): number;
   /** Lo que ha hecho, en pocas palabras: «9,82 segundos». */
   texto(jugada: Jugada, reto: Reto): string;
+  /** Lo que se dice de quien acaba sin jugada, si no es «no ha terminado». */
+  sinTerminar?: string;
   /** Comprueba lo que llega por la red antes de guardarlo. */
   valida(jugada: unknown): jugada is Jugada;
   frase(reto: Reto): string;

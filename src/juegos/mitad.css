@@ -1,0 +1,76 @@
+/* «Mitad y mitad»: el móvil en píxeles y la pantalla grande en unidades de pantalla. */
+
+/* La tabla de cortar: madera con sus vetas. Lo de dentro es siempre un cuadrado. */
+.mm-tabla { position: relative; overflow: hidden; border: 3px solid #17324d; border-radius: 22px; background-color: #d99a55; background-image: repeating-linear-gradient(93deg, rgba(255, 233, 190, .3) 0, rgba(255, 233, 190, .3) 9px, rgba(255, 233, 190, 0) 9px, rgba(255, 233, 190, 0) 31px, rgba(122, 66, 20, .18) 31px, rgba(122, 66, 20, .18) 34px, rgba(122, 66, 20, 0) 34px, rgba(122, 66, 20, 0) 57px); box-shadow: inset 0 0 0 3px #f2c27e, 0 7px 0 #8a5426; }
+.mm-cosa { position: relative; width: 100%; padding-top: 100%; pointer-events: none; }
+.mm-cosa > svg { position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+
+.mm-movil { width: 100%; padding-bottom: 2px; text-align: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.mm-marcas { display: flex; justify-content: center; }
+.mm-marcas span { width: 72px; margin: 0 4px; border: 2px solid #d9ccab; border-radius: 12px; background: #fff; color: #9a8d6c; font: 400 18px/28px "Titan One", sans-serif; font-variant-numeric: tabular-nums; }
+.mm-marcas .mm-toca { border-color: #2f6fed; color: #2f6fed; }
+.mm-marcas .mm-hecho { border-color: #17324d; background: #2f6fed; color: #fff; }
+.mm-hueco { height: 8px; margin: 6px auto 0; max-width: 240px; }
+.mm-barra { height: 100%; overflow: hidden; border-radius: 4px; background: #ecdcb4; }
+.mm-barra i { display: block; height: 100%; background: #2f6fed; transform-origin: 0 50%; animation: mm-barra linear both; }
+@keyframes mm-barra { to { transform: scaleX(0); } }
+.mm-movil .mm-tabla { max-width: 440px; max-width: calc(100vh - 230px); min-width: 200px; margin: 8px auto 0; }
+.mm-movil.mm-practica .mm-tabla { max-width: calc(100vh - 396px); min-width: 188px; }
+.mm-movil .mm-nota { height: 32px; margin: 12px 0 0; font-weight: 700; line-height: 32px; white-space: nowrap; }
+.mm-movil .mm-juicio { font: 400 26px/32px "Titan One", sans-serif; }
+.mm-trazo, .mm-largo { position: absolute; top: 0; left: 0; opacity: 0; transform-origin: 0 50%; pointer-events: none; }
+.mm-trazo { width: 100px; height: 6px; margin-top: -3px; background: #fff; box-shadow: 0 -2px 0 #17324d, 0 2px 0 #17324d; }
+/* La prolongación: de borde a borde, a rayas. */
+.mm-largo { width: 1200px; height: 2px; margin-top: -1px; background: repeating-linear-gradient(90deg, #17324d 0, #17324d 8px, rgba(23, 50, 77, 0) 8px, rgba(23, 50, 77, 0) 15px); }
+
+@media (max-height: 640px) {
+  .mm-marcas span { font-size: 16px; line-height: 22px; }
+  .mm-movil .mm-nota { height: 28px; margin-top: 9px; font-size: 16px; line-height: 28px; }
+  .mm-movil .mm-juicio { font-size: 24px; }
+}
+
+.mm-pantalla { margin: auto 0; text-align: center; }
+.mm-pantalla p { margin: 0 0 2vmin; font: 700 4.4vmin/1.25 "Sofia Sans", sans-serif; }
+.mm-fila { display: flex; justify-content: center; }
+.mm-fila .mm-tabla { width: 45vmin; margin: 0 1vmin; border-radius: 4vmin; }
+.mm-guia { position: absolute; top: 5%; left: 50%; width: 2.4vmin; height: 90%; margin-left: -1.2vmin; opacity: 0; animation: mm-guia 6s linear infinite; }
+@keyframes mm-guia {
+  0% { opacity: 0; transform: translate(-8vmin, 0) rotate(20deg) scale(1, 0); }
+  4% { opacity: 1; transform: translate(-8vmin, 0) rotate(20deg) scale(1, .2); }
+  20%, 28% { opacity: 1; transform: translate(-8vmin, 0) rotate(20deg) scale(1, 1); }
+  32% { opacity: 0; transform: translate(-8vmin, 0) rotate(20deg) scale(1, 1); }
+  33% { opacity: 0; transform: translate(0, 7vmin) rotate(-76deg) scale(1, 0); }
+  37% { opacity: 1; transform: translate(0, 7vmin) rotate(-76deg) scale(1, .2); }
+  53%, 61% { opacity: 1; transform: translate(0, 7vmin) rotate(-76deg) scale(1, 1); }
+  65% { opacity: 0; transform: translate(0, 7vmin) rotate(-76deg) scale(1, 1); }
+  66% { opacity: 0; transform: translate(8vmin, 0) rotate(-24deg) scale(1, 0); }
+  70% { opacity: 1; transform: translate(8vmin, 0) rotate(-24deg) scale(1, .2); }
+  86%, 94% { opacity: 1; transform: translate(8vmin, 0) rotate(-24deg) scale(1, 1); }
+  98% { opacity: 0; transform: translate(8vmin, 0) rotate(-24deg) scale(1, 1); }
+  100% { opacity: 0; transform: translate(8vmin, 0) rotate(-24deg) scale(1, 1); }
+}
+/* Pantallas casi cuadradas (tablet tumbada): que quepan las tres. */
+@media (max-aspect-ratio: 3/2) {
+  .mm-fila .mm-tabla { width: 30vw; }
+}
+/* De pie, dos arriba y una debajo. */
+@media (orientation: portrait) {
+  .mm-fila { flex-wrap: wrap; max-width: 76vmin; margin: 0 auto; }
+  .mm-fila .mm-tabla { width: 34vmin; margin: 0 1.5vmin 2vmin; }
+}
+
+.mm-demo .mm-tabla { width: 30vmin; border-radius: 4vmin; }
+.mm-demo .mm-partida { position: absolute; top: 0; right: 0; left: 0; }
+.mm-demo .mm-entera { animation: mm-entera 4s linear infinite; }
+.mm-demo .mm-partida { opacity: 0; animation: mm-partida 4s linear infinite; }
+.mm-demo .mm-partida svg:first-child { animation: mm-izquierda 4s ease-out infinite; }
+.mm-demo .mm-partida svg:last-child { animation: mm-derecha 4s ease-out infinite; }
+.mm-corte { position: absolute; top: 1vmin; left: 50%; width: 1vmin; height: 28vmin; margin-left: -.5vmin; border-radius: 1vmin; background: #fff; box-shadow: 0 0 0 .3vmin #17324d; opacity: 0; transform-origin: 50% 0; animation: mm-corte 4s linear infinite; }
+.mm-mano { position: absolute; top: 1vmin; left: 13.6vmin; width: 9vmin; height: 12vmin; opacity: 0; animation: mm-mano 4s linear infinite; }
+@keyframes mm-entera { 0%, 47% { opacity: 1; } 48%, 94% { opacity: 0; } 95%, 100% { opacity: 1; } }
+@keyframes mm-partida { 0%, 47% { opacity: 0; } 48%, 94% { opacity: 1; } 95%, 100% { opacity: 0; } }
+/* La normal del corte vertical de arriba abajo apunta a la izquierda. */
+@keyframes mm-izquierda { 0%, 48% { transform: translateX(0); } 58%, 100% { transform: translateX(-2.2vmin); } }
+@keyframes mm-derecha { 0%, 48% { transform: translateX(0); } 58%, 100% { transform: translateX(2.2vmin); } }
+@keyframes mm-corte { 0%, 10% { opacity: 1; transform: scaleY(0); } 42%, 47% { opacity: 1; transform: scaleY(1); } 48%, 100% { opacity: 0; transform: scaleY(1); } }
+@keyframes mm-mano { 0% { opacity: 0; transform: translate(0, 0); } 8%, 10% { opacity: 1; transform: translate(0, 0); } 42% { opacity: 1; transform: translate(0, 27vmin); } 52%, 100% { opacity: 0; transform: translate(0, 27vmin); } }

@@ -89,7 +89,7 @@ export function Juego({ p, juego }: { p: Partida; juego: UnJuego<any, any> | nul
   return (
     <div class="escena juego" style={{ background: color(p) }}>
       {juego && p.turno && <juego.Pantalla reto={p.turno.reto} />}
-      <Gente quienes={p.jugadores.filter((j) => !j.espera)} estado={(j) => (j.jugada !== undefined ? ['¡Parado!', true] : ['Jugando', false])} />
+      <Gente quienes={p.jugadores.filter((j) => !j.espera)} estado={(j) => (j.jugada !== undefined ? ['¡Hecho!', true] : ['Jugando', false])} />
     </div>
   );
 }
@@ -100,6 +100,8 @@ export function Resultados({ p }: { p: Partida }) {
     const t = window.setTimeout(() => setSumados(true), 1800);
     return () => clearTimeout(t);
   }, []);
+  /* Con más de seis no se leerían de pie: en una tabla. */
+  if (p.resultados.length > 6) return <Tabla p={p} sumados={sumados} />;
   return (
     <div class="escena resultado" style={{ background: color(p) }}>
       <h1>{ficha(p.juegos[p.n])?.nombre}</h1>
@@ -121,6 +123,30 @@ export function Resultados({ p }: { p: Partida }) {
           );
         })}
       </div>
+    </div>
+  );
+}
+
+function Tabla({ p, sumados }: { p: Partida; sumados: boolean }) {
+  return (
+    <div class="escena resultado" style={{ background: color(p) }}>
+      <h1>{ficha(p.juegos[p.n])?.nombre}</h1>
+      <ol class="tabla" style={{ '--filas': Math.ceil(p.resultados.length / 2) }}>
+        {p.resultados.map((r, i) => {
+          const j = p.jugadores.find((x) => x.id === r.id);
+          if (!j) return null;
+          const gana = r.puesto === 1 && r.puntos > 0;
+          return (
+            <li key={r.id} class={gana ? 'gana' : ''} style={{ animationDelay: `${i * 0.08}s` }}>
+              <i>{r.puntos ? `${r.puesto}.º` : '–'}</i>
+              <span class="cara"><Figura j={j} salto={gana} /></span>
+              <span class="quien"><b>{j.nombre}</b><small>{r.texto}</small></span>
+              <em style={{ animationDelay: `${0.7 + i * 0.08}s` }}>+{r.puntos}</em>
+              <strong key={String(sumados)} class={sumados ? 'suma' : ''}>{sumados ? j.puntos : j.puntos - r.puntos}</strong>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

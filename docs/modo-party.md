@@ -34,7 +34,7 @@ Cada entrada es un trozo aparte que se descarga solo cuando hace falta. También
 - «Cambiar» (en la sala) abre nombre y personaje sin salir: no se pierde el sitio ni el mando.
 - «Empezar» y «Seguir» dicen qué pantalla se estaba viendo, y los botones de abajo del móvil no hacen nada los primeros 800 ms tras un cambio de fase: un doble toque no se salta nada.
 - Recargar el móvil a mitad de «En punto» no reinicia el reloj.
-- La pantalla guarda la partida: si se recarga, sigue donde estaba con el mismo código. Si estaba en `cuenta` o `juego`, vuelve a la `prueba` de ese juego. Durante 5 segundos (o hasta que vuelvan todos los que estaban) no arranca sola por «todos listos». Pasadas 6 horas, empieza una sala nueva.
+- La pantalla guarda la partida: si se recarga, sigue donde estaba con el mismo código. Si estaba en `cuenta` o `juego`, vuelve a la `prueba` de ese juego; desde `juego`, con otro reto, porque el anterior ya se ha visto. Durante 5 segundos (o hasta que vuelvan todos los que estaban) no arranca sola por «todos listos». Pasadas 6 horas, empieza una sala nueva.
 - En la sala ya se descargan los juegos. Si aun así falta un trozo porque se ha publicado otra versión, la página se recarga sola una vez.
 
 ## Código

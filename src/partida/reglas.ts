@@ -22,6 +22,7 @@ export interface ReglasDeJuego {
   nota(jugada: any, reto: any): number;
   texto(jugada: any, reto: any): string;
   valida(jugada: unknown): boolean;
+  sinTerminar?: string;
 }
 
 interface Entorno {
@@ -132,7 +133,11 @@ function puntuar(p: Partida, juego: ReglasDeJuego) {
     return { id: j.id, puesto, puntos, texto: juego.texto(j.jugada, reto) };
   });
   for (const j of juegan) {
-    if (j.jugada === undefined || j.jugada === null) resultados.push({ id: j.id, puesto: hechos.length + 1, puntos: 0, texto: 'No ha terminado' });
+    /* null: lo ha mandado su móvil. undefined: se ha ido o no ha llegado nada. */
+    if (j.jugada === undefined || j.jugada === null) {
+      const texto = (j.jugada === null && juego.sinTerminar) || 'No ha terminado';
+      resultados.push({ id: j.id, puesto: hechos.length + 1, puntos: 0, texto });
+    }
   }
   for (const r of resultados) buscar(p, r.id)!.puntos += r.puntos;
   p.resultados = resultados;
@@ -275,13 +280,14 @@ function aplicar(p: Partida, a: Accion): boolean {
       return true;
     case 'tiempo':
       if (p.fase !== 'juego' || a.n !== p.n || !a.juego) return false;
-      for (const j of p.jugadores) if (!j.espera && j.jugada === undefined) j.jugada = null;
       puntuar(p, a.juego);
       return true;
     case 'recargada': {
       const estaban = p.jugadores.filter((j) => j.conectado || p.esperando?.includes(j.id)).map((j) => j.id);
       if (estaban.length) p.esperando = estaban;
       if (p.fase === 'cuenta' || p.fase === 'juego') {
+        /* Si ya se estaba jugando, el reto se ha visto: se sortea otro. */
+        if (p.fase === 'juego') p.turno = null;
         p.fase = 'prueba';
         for (const j of p.jugadores) delete j.jugada;
       }
