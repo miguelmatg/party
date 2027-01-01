@@ -15,9 +15,14 @@
 .me-tres small { display: block; color: #5f2f9c; font: 900 12px/1 "Sofia Sans", sans-serif; }
 .me-tres b { display: block; font-weight: 400; }
 .me-tres .me-ahora { background: #ffcf3f; }
+.me-falta { display: block; margin: 0 auto; }
 
-.me-movil { width: 100%; text-align: center; }
+/* La bomba, centrada en lo que sobra; el botón, abajo, donde llega el pulgar. */
+.me-movil { display: flex; flex-direction: column; width: 100%; text-align: center; }
+.me-movil > * { flex: none; }
+.me-movil .me-centro { margin: auto 0; }
 .me-movil .me-tres li { width: 64px; margin: 0 4px; padding: 4px 0 2px; border-radius: 12px; font-size: 22px; line-height: 1.2; }
+.me-movil .me-falta { width: 18px; height: 18px; margin: 4px auto; }
 .me-movil .me-total { margin: 6px 0 0; font-weight: 700; }
 .me-total b { font: 400 22px "Titan One", sans-serif; }
 .me-movil .me-bomba { width: 190px; height: 190px; margin: 0 auto; }
@@ -25,7 +30,7 @@
 .me-bien { color: #1f7a35; }
 .me-mal { color: #d3313f; }
 .me-movil .me-nota { min-height: 24px; margin: 0 0 12px; font-weight: 700; line-height: 24px; white-space: nowrap; font-size: 16px; }
-.me-movil .me-boton { display: block; width: 100%; max-width: 300px; height: 124px; margin: 0 auto 12px; padding: 0; border: 4px solid #17324d; border-radius: 40px; background: #e2572b; box-shadow: 0 10px 0 #17324d; color: #fff; font-size: 36px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.me-movil .me-boton { display: block; width: 100%; max-width: 300px; height: 124px; margin: 0 auto 16px; padding: 0; border: 4px solid #17324d; border-radius: 40px; background: #e2572b; box-shadow: 0 10px 0 #17324d; color: #fff; font-size: 36px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .me-movil .me-boton:active { transform: translateY(7px); box-shadow: 0 3px 0 #17324d; }
 .me-movil .me-boton.me-apagado { background: #b9ad92; transform: translateY(7px); box-shadow: 0 3px 0 #17324d; }
 
@@ -49,7 +54,16 @@
 }
 
 .me-pantalla { display: flex; align-items: center; justify-content: center; }
-.me-pantalla .me-bomba { width: 48vmin; height: 48vmin; margin-right: 6vmin; }
+.me-pantalla .me-falta { width: 3.5vmin; height: 3.5vmin; margin: .65vmin auto; }
+.me-puesto { position: relative; margin-right: 6vmin; }
+.me-pantalla .me-bomba { z-index: 1; width: 44vmin; height: 44vmin; }
+/* El cajón sobre el que se apoya la bomba. */
+.me-cajon { width: 34vmin; height: 9vmin; margin: -3vmin auto 0; border: .6vmin solid #17324d; border-radius: 1.2vmin; background: #d99a55; box-shadow: inset 0 3.2vmin 0 #d99a55, inset 0 3.7vmin 0 #8a5426, inset 1.8vmin 0 0 #b87a3a, inset -1.8vmin 0 0 #b87a3a, 0 1.2vmin 0 rgba(23, 50, 77, .3); }
+.me-nubes { position: absolute; z-index: 2; top: 18vmin; left: 50%; margin-left: -4vmin; pointer-events: none; }
+.me-nubes i { position: absolute; top: 0; left: 0; display: block; width: 8vmin; height: 8vmin; }
+.me-nubes b { display: block; width: 100%; height: 100%; border-radius: 50%; background: #fff8e6; opacity: 0; animation: me-nube .6s ease-out; }
+@keyframes me-nube { from { transform: translateY(-9vmin) scale(.4); opacity: 1; } to { transform: translateY(-22vmin) scale(1.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .me-nubes { display: none; } }
 .me-cartel { width: 56vmin; padding: 1.5vmin 0 2vmin; border: .8vmin solid #17324d; border-radius: 5vmin; background: #fff8e6; box-shadow: 0 1.4vmin 0 rgba(23, 50, 77, .35); color: #17324d; }
 .me-cartel p { margin: 0; font-size: 4vmin; }
 .me-cartel .me-premio { height: 27vmin; font: 400 25vmin/27vmin "Titan One", sans-serif; font-variant-numeric: tabular-nums; }
@@ -79,7 +93,10 @@
 /* De pie no cabe todo con la gente a su tamaño normal: la bomba al lado del cartel y personajes
    más pequeños, en una fila hasta cuatro y en dos a partir de ahí. */
 @media (orientation: portrait) {
-  .me-pantalla .me-bomba { width: 36vmin; height: 36vmin; margin-right: 3vmin; }
+  .me-puesto { margin-right: 3vmin; }
+  .me-pantalla .me-bomba { width: 34vmin; height: 34vmin; }
+  .me-cajon { width: 28vmin; height: 7vmin; margin-top: -2.4vmin; }
+  .me-nubes { top: 13vmin; }
   .me-cartel { width: 54vmin; }
   .prueba .me-demo { margin: auto 0; transform: scale(1.2); }
   .escena .me-pantalla ~ .gente.suelo, .escena .me-demo ~ .gente.suelo { --c: 31vmin; --f: 20vmin; }

@@ -1,0 +1,15 @@
+/* Sin gap en flex ni inset: ver estilos.css. */
+.feria { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; overflow: hidden; pointer-events: none; background: radial-gradient(circle at 50% 40%, rgba(23, 50, 77, 0) 45%, rgba(23, 50, 77, .24) 100%); }
+.guirnalda { position: absolute; top: 0; width: 50vmin; height: 9vmin; }
+.guirnalda.izq { left: 0; }
+.guirnalda.der { right: 0; transform: scaleX(-1); }
+
+.confeti { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 4; overflow: hidden; pointer-events: none; }
+.confeti i { position: absolute; top: 0; width: 1.6vmin; height: 2.4vmin; opacity: 0; animation: confeti 2.5s linear; }
+/* Cae lo que mide la pantalla de alto: en vertical, con vmin se quedaría a medias. */
+@keyframes confeti {
+  0% { transform: translateY(-10vh) rotate(0); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(110vh) rotate(540deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .confeti { display: none; } }

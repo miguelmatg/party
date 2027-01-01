@@ -1,8 +1,9 @@
 /*
  * Una partida entera de cinco juegos (salen los cuatro que hay) con una pantalla y tres móviles, con
  * lo que suele pasar: un máster que cambia de nombre, dobles toques, un móvil que recarga a mitad del
- * juego, la pantalla que se recarga y un máster que se va. Los juegos salen barajados: se juega al que
- * diga el título.
+ * juego, la pantalla que se recarga y un máster que se va. Después, en otra partida, uno sale desde
+ * el menú a mitad de un juego, el máster la termina y al final cierra la sala desde el móvil. Los
+ * juegos salen barajados: se juega al que diga el título.
  *
  *   node scripts/partida-entera.cjs
  *
@@ -220,7 +221,7 @@ async function main() {
   await tamanos('04-sala');
   await foto(ana, '05-movil-master');
   await foto(luis, '06-movil-espera');
-  await ana.locator('.lista li', { hasText: 'Mar' }).getByRole('button', { name: 'Sin ayudas' }).click();
+  await ana.locator('.lista li', { hasText: 'Mar' }).getByRole('switch', { name: 'Ayudas' }).click();
   await ve(mar, 'Juegas con ayudas.');
   paso('tres dentro');
 
@@ -351,15 +352,59 @@ async function main() {
   await boton(mar, 'Cambiar').waitFor();
   paso('final y otra partida');
 
+  /* Otra partida con alguien nuevo: uno sale a mitad del juego y el máster la termina desde el menú. */
+  const menu = async (p, opcion, si) => {
+    await boton(p, 'Menú').click();
+    await boton(p, opcion).click();
+    await boton(p, si).click();
+  };
+  const noa = await abrir('Noa', { width: 320, height: 568 }, true);
+  await noa.goto(`${WEB}?sala=${codigo}`);
+  await noa.getByPlaceholder('Tu nombre').fill('Noa');
+  await boton(noa, 'Elegir personaje').click();
+  await noa.getByRole('button', { name: 'Elegir uno hecho' }).click();
+  await noa.getByRole('button', { name: 'Mago' }).click();
+  await boton(noa, 'Entrar').click();
+  await tele.locator('.persona b', { hasText: 'Noa' }).waitFor();
+  await asentar();
+  await boton(luis, 'Empezar').click();
+  await enPrueba();
+  await asentar();
+  await listos([luis, mar, noa]);
+  await tele.locator('.juego').waitFor();
+
+  await boton(mar, 'Menú').click();
+  await foto(mar, '19-menu');
+  await boton(mar, 'Salir de la sala').click();
+  await foto(mar, '19-menu-confirma');
+  await boton(mar, 'Sí, salir').click();
+  await mar.getByRole('button', { name: 'Esta es la pantalla' }).waitFor();
+  comprueba(!new URL(mar.url()).search, `Al salir se queda en ${mar.url()}`);
+  await tele.waitForFunction(() => [...document.querySelectorAll('.juego .persona b')].map((b) => b.textContent).join() === 'Ana Mari,Luis,Noa');
+  paso('uno ha salido a mitad del juego y la partida sigue');
+
+  await boton(luis, 'Menú').click();
+  await foto(luis, '20-menu-master');
+  await boton(luis, 'Seguir jugando').click();
+  await menu(luis, 'Terminar la partida', 'Sí, terminar');
+  await tele.locator('.sala').waitFor();
+  await boton(luis, 'Empezar').waitFor();
+  comprueba(await tele.locator('.persona:not(.fuera)').count() === 2, 'Al terminar no está la misma gente');
+  paso('partida terminada desde el móvil');
+
+  /* Con el mando de la tele se abre la confirmación y se dice que no. */
   await tele.keyboard.press('ArrowRight');
   await tele.keyboard.press('Enter');
   await tele.locator('.confirma').waitFor();
-  await foto(tele, '19-cerrar');
-  await tele.keyboard.press('ArrowRight');
+  await foto(tele, '21-cerrar');
   await tele.keyboard.press('Enter');
-  await ve(mar, 'Se ha cerrado la sala');
-  await foto(mar, '20-movil-cerrada');
-  paso('sala cerrada con el teclado');
+  await tele.locator('.confirma').waitFor({ state: 'detached' });
+
+  await menu(luis, 'Cerrar la sala', 'Sí, cerrar');
+  await ve(noa, 'Se ha cerrado la sala');
+  await foto(noa, '22-movil-cerrada');
+  await tele.getByRole('button', { name: 'Esta es la pantalla' }).waitFor();
+  paso('sala cerrada desde el móvil');
 
   await navegador.close();
   if (errores.length) console.log(`Errores de página:\n${errores.join('\n')}`);

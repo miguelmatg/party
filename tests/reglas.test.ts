@@ -387,3 +387,120 @@ test('la vista del móvil no lleva las imágenes ni las jugadas', () => {
   assert.deepEqual(v.jugadores.map((j) => j.jugado), [true, false, false]);
   assert.ok(!('juegos' in v));
 });
+
+test('apagar juegos: solo el máster, en la sala, con ids del catálogo y sin quedarse sin ninguno', () => {
+  const juegos = ['en-punto', 'mitad', 'mecha'];
+  const m = tres();
+  const pon = (de: string, id: string, si: boolean) => m.hacer({ t: 'movil', de, m: { t: 'juego', id, si }, catalogo: juegos });
+  const antes = m.p;
+  pon('b', 'mitad', false);
+  pon('a', 'nada', false);
+  pon('a', 'mitad', true);
+  assert.equal(m.p, antes);
+  pon('a', 'mitad', false);
+  pon('a', 'mecha', false);
+  pon('a', 'en-punto', false);
+  assert.deepEqual(m.p.quitados, ['mitad', 'mecha']);
+  assert.deepEqual(vistaPara(m.p, 'b').quitados, ['mitad', 'mecha']);
+  pon('a', 'mecha', true);
+  assert.deepEqual(m.p.quitados, ['mitad']);
+  m.hacer({ t: 'movil', de: 'a', m: { t: 'empezar', fase: 'sala', n: 0 }, catalogo: juegos });
+  assert.deepEqual([...new Set(m.p.juegos)].sort(), ['en-punto', 'mecha']);
+  const jugando = m.p;
+  pon('a', 'mecha', false);
+  assert.equal(m.p, jugando);
+});
+
+test('con un solo juego encendido se repite, sube `vez` y se conserva para otra partida', () => {
+  const m = tres();
+  m.de('a', { t: 'largo', largo: 3 });
+  m.hacer({ t: 'movil', de: 'a', m: { t: 'juego', id: 'mecha', si: false }, catalogo: ['en-punto', 'mecha'] });
+  m.hacer({ t: 'movil', de: 'a', m: { t: 'empezar', fase: 'sala', n: 0 }, catalogo: ['en-punto', 'mecha'] });
+  assert.deepEqual(m.p.juegos, ['en-punto', 'en-punto', 'en-punto']);
+  for (let n = 0; n < 3; n++) {
+    m.hacer({ t: 'preparar', reto: enPunto.reto(azar, vezDe(m.p)) });
+    assert.equal(m.p.turno!.vez, n);
+    m.aJugar();
+    ['a', 'b', 'c'].forEach((id) => m.juega(id, 10000));
+    m.toca('seguir');
+  }
+  m.toca('seguir');
+  assert.equal(m.p.fase, 'sala');
+  assert.deepEqual(m.p.quitados, ['mecha']);
+});
+
+test('una partida guardada sin `quitados` sigue valiendo', () => {
+  const m = tres();
+  delete (m.p as Partial<Partida>).quitados;
+  m.hacer({ t: 'recargada' });
+  assert.deepEqual(m.p.quitados, []);
+});
+
+test('salir: quita al jugador en cualquier fase, pasa el mando enseguida y la fase avanza', () => {
+  const m = tres();
+  m.empezar();
+  m.de('b', { t: 'listo', si: true });
+  m.de('c', { t: 'listo', si: true });
+  m.de('a', { t: 'salir' });
+  assert.deepEqual(m.p.jugadores.map((j) => j.id), ['b', 'c']);
+  assert.equal(m.p.master, 'b');
+  assert.equal(m.p.fase, 'cuenta');
+  m.hacer({ t: 'finCuenta', id: 'x' });
+  m.juega('b', 10000);
+  m.de('c', { t: 'salir' });
+  assert.equal(m.p.fase, 'resultado');
+  assert.deepEqual(m.p.resultados.map((r) => r.id), ['b']);
+  /* Vuelve a entrar como nuevo. */
+  m.entra('c');
+  assert.equal(m.yo('c').puntos, 0);
+  assert.equal(m.yo('c').espera, true);
+});
+
+test('salir: si no queda nadie, vuelve a la sala', () => {
+  const m = tres();
+  m.empezar(); m.aJugar();
+  for (const id of ['a', 'b', 'c']) m.de(id, { t: 'salir' });
+  assert.equal(m.p.fase, 'sala');
+  assert.equal(m.p.master, null);
+  assert.deepEqual([m.p.jugadores, m.p.juegos, m.p.turno], [[], [], null]);
+});
+
+test('terminar: solo el máster, fuera de la sala y con lo que está viendo', () => {
+  const m = tres();
+  const antes = m.p;
+  m.de('a', { t: 'terminar', fase: 'sala', n: 0 });
+  assert.equal(m.p, antes);
+  m.empezar(); m.aJugar();
+  ['a', 'b', 'c'].forEach((id) => m.juega(id, 10000));
+  m.toca('seguir');
+  const jugando = m.p;
+  m.de('b', { t: 'terminar', fase: 'prueba', n: 1 });
+  m.de('a', { t: 'terminar', fase: 'resultado', n: 0 });
+  m.de('a', { t: 'terminar', fase: 'prueba', n: 0 });
+  assert.equal(m.p, jugando);
+  m.de('a', { t: 'terminar', fase: 'prueba', n: 1 });
+  assert.equal(m.p.fase, 'sala');
+  assert.deepEqual(m.p.jugadores.map((j) => [j.id, j.puntos]), [['a', 0], ['b', 0], ['c', 0]]);
+});
+
+test('una jugada de otro turno no vale, aunque coincida `n`', () => {
+  const m = tres();
+  m.empezar(); m.aJugar();
+  const antes = m.p;
+  m.de('a', { t: 'jugada', n: 0, id: 'otro', jugada: 10000 });
+  assert.equal(m.p, antes);
+  m.de('a', { t: 'jugada', n: 0, id: 't0', jugada: 10000 });
+  assert.equal(m.yo('a').jugada, 10000);
+});
+
+test('en pleno juego, si solo quedan conectados los que esperan, el juego acaba', () => {
+  const m = tres();
+  m.empezar(); m.aJugar();
+  m.entra('d');
+  m.juega('a', 10000);
+  for (const id of ['a', 'b']) m.hacer({ t: 'desconectar', id });
+  assert.equal(m.p.fase, 'juego');
+  m.de('c', { t: 'salir' });
+  assert.equal(m.p.fase, 'resultado');
+  assert.deepEqual(m.p.resultados.map((r) => [r.id, r.puntos]), [['a', 10], ['b', 0]]);
+});

@@ -5,9 +5,26 @@ import type { Jugador, Partida } from '../partida/tipos.ts';
 import { imagenDe } from '../personaje/hechos.ts';
 import { imagen } from '../version.ts';
 import { ficha, useCuenta } from '../comun.ts';
+import { Confeti, Feria } from '../feria.tsx';
 
+/* El mejor puesto que queda con puntos: quien iba primero puede haber salido. */
+const primero = (p: Partida) => Math.min(...p.resultados.filter((r) => r.puntos > 0).map((r) => r.puesto));
 const color = (p: Partida) => ficha(p.juegos[p.n])?.color ?? '#8b4fd0';
-const cuantos = (n: number) => (n > 8 ? ' muchos' : n > 5 ? ' varios' : '');
+/* El color de cada juego, más oscuro, para el suelo. */
+const SUELOS: Record<string, string> = { 'en-punto': '#6a3aa8', mitad: '#2456b8', rebano: '#3d7a2f', mecha: '#b0401c' };
+const fondo = (p: Partida) => ({ background: color(p), '--suelo': SUELOS[p.juegos[p.n]!] ?? '#6a3aa8' });
+
+/** Pasa a true cuando ha pasado ese rato. */
+function useTras(ms: number) {
+  const [ya, setYa] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setYa(true), ms);
+    return () => clearTimeout(t);
+  }, []);
+  return ya;
+}
+
+const Visto = () => <svg class="visto" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11l5 5 9-11" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /></svg>;
 
 function Figura({ j, salto }: { j: Jugador; salto?: boolean }) {
   return <img class="figura" src={imagenDe(j.personaje, salto ? 'salto' : 'quieto')} alt="" />;
@@ -31,7 +48,7 @@ function Gente({ quienes, estado }: { quienes: Jugador[]; estado(j: Jugador): [s
           <div key={j.id} class={`persona${hecho ? ' hecho' : ''}${j.conectado ? '' : ' fuera'}`}>
             <Plantado j={j} salto={hecho} />
             <b>{j.nombre}</b>
-            <span>{j.conectado ? texto : 'Se ha ido'}</span>
+            <span>{j.conectado ? <>{hecho && <Visto />}{texto}</> : 'Se ha ido'}</span>
           </div>
         );
       })}
@@ -41,8 +58,9 @@ function Gente({ quienes, estado }: { quienes: Jugador[]; estado(j: Jugador): [s
 
 export function Sala({ p, codigo, qr }: { p: Partida; codigo: string; qr: string }) {
   const master = p.jugadores.find((j) => j.id === p.master);
+  const n = p.jugadores.length;
   return (
-    <div class={`escena sala${p.jugadores.length > 8 ? ' llena' : ''}`} style={{ backgroundImage: `url(${imagen('mapa-media')})` }}>
+    <div class={`escena sala${n > 6 ? ' llena' : ''}`} style={{ backgroundImage: `url(${imagen('mapa-media')})` }}>
       <div class="tarjeta">
         <img class="qr" src={qr} alt="Código QR para entrar" />
         <div>
@@ -52,13 +70,13 @@ export function Sala({ p, codigo, qr }: { p: Partida; codigo: string; qr: string
           <p class="manda">{master ? `${p.largo} juegos. ${master.nombre} empieza desde su móvil.` : 'Quien entre primero manda.'}</p>
         </div>
       </div>
-      <div class={`gente${cuantos(p.jugadores.length)}`}>
-        {p.jugadores.map((j) => (
+      <div class={`gente${n ? grupo(n) : ' vacia'}`}>
+        {n ? p.jugadores.map((j) => (
           <div key={j.id} class={`persona entra${j.conectado ? '' : ' fuera'}`}>
-            <Figura j={j} />
+            <Plantado j={j} />
             <b>{j.nombre}</b>
           </div>
-        ))}
+        )) : [0, 1, 2].map((i) => <div key={i} class="hueco" aria-hidden="true">?</div>)}
       </div>
     </div>
   );
@@ -66,7 +84,8 @@ export function Sala({ p, codigo, qr }: { p: Partida; codigo: string; qr: string
 
 export function PruebaDeJuego({ p, juego }: { p: Partida; juego: UnJuego<any, any> | null }) {
   return (
-    <div class="escena prueba" style={{ background: color(p) }}>
+    <div class="escena prueba" style={fondo(p)}>
+      <Feria />
       <p class="ronda">Juego {p.n + 1} de {p.juegos.length}</p>
       <h1>{ficha(p.juegos[p.n])?.nombre}</h1>
       {juego && p.turno ? (
@@ -82,15 +101,38 @@ export function PruebaDeJuego({ p, juego }: { p: Partida; juego: UnJuego<any, an
 
 export function Cuenta({ p }: { p: Partida }) {
   const n = useCuenta(true);
-  return <div class="escena cuenta" style={{ background: color(p) }}><b key={n} class="numero">{n}</b></div>;
+  return (
+    <div class={`escena cuenta c-${p.juegos[p.n]}`} style={fondo(p)}>
+      <Feria />
+      <h1>{ficha(p.juegos[p.n])?.nombre}</h1>
+      <div class="centro"><b key={n} class={`numero${n.length > 1 ? ' ya' : ''}`}>{n}</b></div>
+      {/* La misma gente que en la prueba, sin letreros: nadie se mueve del sitio. */}
+      <Gente quienes={p.jugadores.filter((j) => !j.espera)} estado={(j) => (j.listo ? ['Listo', true] : ['Probando', false])} />
+    </div>
+  );
 }
 
 export function Juego({ p, juego }: { p: Partida; juego: UnJuego<any, any> | null }) {
   return (
-    <div class="escena juego" style={{ background: color(p) }}>
+    <div class="escena juego" style={fondo(p)}>
+      <Feria />
       {juego && p.turno && <juego.Pantalla reto={p.turno.reto} />}
       <Gente quienes={p.jugadores.filter((j) => !j.espera)} estado={(j) => (j.jugada !== undefined ? ['¡Hecho!', true] : ['Jugando', false])} />
     </div>
+  );
+}
+
+/* Quién se lleva este juego, en grande. */
+function Titular({ p }: { p: Partida }) {
+  const ganan = p.resultados.filter((r) => r.puesto === primero(p) && r.puntos > 0).map((r) => p.jugadores.find((j) => j.id === r.id)?.nombre ?? '');
+  const texto = !ganan.length ? 'Nadie puntúa' : ganan.length === 1 ? `¡Gana ${ganan[0]}!` : ganan.length === 2 ? `¡Ganan ${ganan[0]} y ${ganan[1]}!` : '¡Empate!';
+  const confeti = useTras(900);
+  return (
+    <>
+      <p class="nombre-juego">{ficha(p.juegos[p.n])?.nombre}</p>
+      <h1 class={texto.length > 22 ? 'largo' : ''}>{texto}</h1>
+      {confeti && ganan.length > 0 && <Confeti />}
+    </>
   );
 }
 
@@ -103,21 +145,23 @@ export function Resultados({ p }: { p: Partida }) {
   /* Con más de seis no se leerían de pie: en una tabla. */
   if (p.resultados.length > 6) return <Tabla p={p} sumados={sumados} />;
   return (
-    <div class="escena resultado" style={{ background: color(p) }}>
-      <h1>{ficha(p.juegos[p.n])?.nombre}</h1>
+    <div class="escena resultado" style={fondo(p)}>
+      <Feria />
+      <Titular p={p} />
       <div class={`gente suelo marcas${grupo(p.resultados.length)}`}>
         {p.resultados.map((r, i) => {
           const j = p.jugadores.find((x) => x.id === r.id);
           if (!j) return null;
+          const gana = r.puesto === primero(p) && r.puntos > 0;
           return (
-            <div key={r.id} class="persona puesto" style={{ animationDelay: `${i * 0.12}s` }}>
+            <div key={r.id} class={`persona puesto${gana ? ' gana' : ''}`} style={{ animationDelay: `${i * 0.12}s` }}>
               <div class="marcador">
                 <i>{r.puntos ? `${r.puesto}.º` : '–'}</i>
                 <small>{r.texto}</small>
-                <em style={{ animationDelay: `${0.7 + i * 0.12}s` }}>+{r.puntos}</em>
+                <em class={r.puntos ? '' : 'cero'} style={{ animationDelay: `${0.7 + i * 0.12}s` }}>+{r.puntos}</em>
                 <strong key={String(sumados)} class={sumados ? 'suma' : ''}>{sumados ? j.puntos : j.puntos - r.puntos}</strong>
               </div>
-              <Plantado j={j} salto={r.puesto === 1 && r.puntos > 0} />
+              <Plantado j={j} salto={gana} />
               <b>{j.nombre}</b>
             </div>
           );
@@ -129,19 +173,20 @@ export function Resultados({ p }: { p: Partida }) {
 
 function Tabla({ p, sumados }: { p: Partida; sumados: boolean }) {
   return (
-    <div class="escena resultado" style={{ background: color(p) }}>
-      <h1>{ficha(p.juegos[p.n])?.nombre}</h1>
+    <div class="escena resultado" style={fondo(p)}>
+      <Feria />
+      <Titular p={p} />
       <ol class="tabla" style={{ '--filas': Math.ceil(p.resultados.length / 2) }}>
         {p.resultados.map((r, i) => {
           const j = p.jugadores.find((x) => x.id === r.id);
           if (!j) return null;
-          const gana = r.puesto === 1 && r.puntos > 0;
+          const gana = r.puesto === primero(p) && r.puntos > 0;
           return (
             <li key={r.id} class={gana ? 'gana' : ''} style={{ animationDelay: `${i * 0.08}s` }}>
               <i>{r.puntos ? `${r.puesto}.º` : '–'}</i>
               <span class="cara"><Figura j={j} salto={gana} /></span>
               <span class="quien"><b>{j.nombre}</b><small>{r.texto}</small></span>
-              <em style={{ animationDelay: `${0.7 + i * 0.08}s` }}>+{r.puntos}</em>
+              <em class={r.puntos ? '' : 'cero'} style={{ animationDelay: `${0.7 + i * 0.08}s` }}>+{r.puntos}</em>
               <strong key={String(sumados)} class={sumados ? 'suma' : ''}>{sumados ? j.puntos : j.puntos - r.puntos}</strong>
             </li>
           );
@@ -156,9 +201,12 @@ export function Final({ p }: { p: Partida }) {
   const puesto = (j: Jugador) => 1 + orden.filter((x) => x.puntos > j.puntos).length;
   /* En el podio, el primero en el centro. */
   const podio = [orden[1], orden[0], orden[2]];
+  /* Cuando entra el título, después de los cajones. */
+  const confeti = useTras(1700);
   return (
-    <div class="escena final" style={{ backgroundImage: `url(${imagen('mapa-media')})` }}>
+    <div class={`escena final${orden.length > 3 ? ' con-resto' : ''}`} style={{ backgroundImage: `url(${imagen('mapa-media')})` }}>
       <h1>{puesto(orden[1] ?? orden[0]!) === 1 && orden.length > 1 ? '¡Empate!' : `¡Gana ${orden[0]?.nombre ?? ''}!`}</h1>
+      {confeti && orden[0] && orden[0].puntos > 0 && <Confeti piezas={40} />}
       <div class="podio">
         {podio.map((j, i) => j && (
           <div key={j.id} class={`cajon c${puesto(j) > 3 ? 3 : puesto(j)}`} style={{ order: i }}>
