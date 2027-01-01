@@ -1,0 +1,156 @@
+/* La pantalla grande. Todo en vmin: se ve igual a 960×540, a 1920×1080 y en una tablet de pie.
+   Sin gap en flex, inset ni aspect-ratio. */
+.pantalla { position: relative; height: 100%; overflow: hidden; font-family: "Titan One", "Arial Rounded MT Bold", sans-serif; }
+.escena { display: flex; flex-direction: column; align-items: center; height: 100%; padding: 3vmin 2vmin 2vmin; text-align: center; }
+.escena h1 { margin: 0; font-size: 8vmin; line-height: 1.1; }
+
+.cerrar { position: absolute; top: 2vmin; right: 2vmin; z-index: 2; }
+.pantalla .cerrar { min-height: 0; padding: 1.2vmin 2vmin; border-radius: 2vmin; background: #fff8e6; box-shadow: 0 .6vmin 0 rgba(23, 50, 77, .3); font-size: 2.4vmin; }
+.aviso { position: absolute; top: 2vmin; left: 2vmin; z-index: 2; margin: 0; padding: 1.2vmin 2vmin; border-radius: 2vmin; background: #17324d; color: #fff; font-size: 2.6vmin; }
+.confirma { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 3; display: flex; align-items: center; justify-content: center; background: rgba(23, 50, 77, .7); }
+.confirma > div { max-width: 92vmin; padding: 5vmin; border-radius: 4vmin; background: #fff8e6; text-align: center; }
+.confirma h2 { margin: 0; font-size: 6vmin; font-weight: 400; }
+.confirma p { font: 700 3.4vmin/1.3 "Sofia Sans", sans-serif; }
+.confirma button { margin: 1vmin 2vmin; font-size: 3.6vmin; }
+.confirma button.si { background: #f0476b; box-shadow: 0 5px 0 #a82a4a; color: #fff; }
+
+/* Los personajes en fila */
+.gente { display: flex; justify-content: center; align-items: flex-end; width: 100%; margin-top: auto; }
+.persona { flex: 0 1 20vmin; min-width: 0; padding: 0 .4vmin; }
+/* El dibujo tiene aire a los lados: se sale un poco de su hueco. */
+.persona .figura { display: block; width: 130%; margin: 0 0 -1.4vmin -15%; }
+.persona b { display: block; overflow: hidden; font-weight: 400; font-size: 3.2vmin; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
+.persona span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; padding: .6vmin 1.4vmin; border-radius: 1.4vmin; background: rgba(23, 50, 77, .35); font-size: 2.8vmin; white-space: nowrap; }
+.persona.hecho span { background: #fff; color: #1f7a35; }
+.persona.fuera { opacity: .4; }
+.varios .persona b { font-size: 2.6vmin; }
+.varios .persona span { font-size: 2.2vmin; padding: .5vmin .8vmin; }
+.muchos .persona b { font-size: 2vmin; }
+.muchos .persona span { font-size: 1.7vmin; padding: .4vmin; }
+
+/* Sala */
+.sala { background-size: cover; background-position: 50% 50%; }
+.tarjeta { display: flex; align-items: center; margin-top: 4vmin; padding: 3vmin 5vmin 3vmin 3vmin; border-radius: 5vmin; background: #fff8e6; box-shadow: 0 1.4vmin 0 rgba(23, 50, 77, .25); text-align: left; }
+.qr { width: 40vmin; height: 40vmin; margin-right: 4vmin; border-radius: 2vmin; image-rendering: pixelated; }
+.tarjeta h1 { font-size: 5.4vmin; }
+.tarjeta p { margin: 1vmin 0; font: 700 3vmin/1.3 "Sofia Sans", sans-serif; }
+.tarjeta .codigo { color: #f0476b; font-size: 11vmin; line-height: 1.15; letter-spacing: .06em; }
+.tarjeta .manda { max-width: 46vmin; color: #5f2f9c; }
+.sala .persona b { display: inline-block; max-width: 100%; padding: .2vmin 1.4vmin; border-radius: 1.4vmin; background: #fff8e6; }
+.entra { animation: entra .7s cubic-bezier(.3, .6, .4, 1) backwards; }
+@keyframes entra {
+  0% { transform: translateY(-40vmin); opacity: 0; }
+  20% { opacity: 1; }
+  60% { transform: translateY(0) scale(1.12, .86); }
+  80% { transform: translateY(-5vmin) scale(.95, 1.06); }
+  100% { transform: translateY(0) scale(1, 1); }
+}
+@media (orientation: portrait) {
+  .tarjeta { flex-direction: column; margin-top: 12vmin; padding: 4vmin; text-align: center; }
+  .qr { width: 56vmin; height: 56vmin; margin: 0 0 2vmin; }
+  .tarjeta .manda { max-width: none; }
+  .escena { padding-top: 10vmin; padding-bottom: 5vmin; }
+  /* De pie sobra alto: lo de la prueba va centrado y más grande. */
+  .prueba .ep-demo { margin: auto 0; transform: scale(1.25); }
+  /* Más de ocho no caben en una fila: en dos. */
+  .gente.muchos { flex-wrap: wrap; }
+  .gente.muchos .persona { flex-basis: 16vmin; }
+  .gente.muchos .persona b { font-size: 2.6vmin; }
+  .gente.muchos .persona span { font-size: 2vmin; }
+  /* Y en la sala, la tarjeta se encoge para dejarles sitio. */
+  .sala .gente.muchos .persona { flex-basis: 14vmin; }
+  .sala.llena .tarjeta { margin-top: 7vmin; padding: 3vmin; }
+  .sala.llena .qr { width: 42vmin; height: 42vmin; }
+}
+
+/* Prueba, cuenta y juego: el color es el del juego */
+.prueba, .cuenta, .juego, .resultado { color: #fff; }
+.ronda { margin: 0; font: 900 3vmin "Sofia Sans", sans-serif; }
+.frase { margin: 1vmin 0 3vmin; font: 700 4vmin/1.25 "Sofia Sans", sans-serif; }
+.cuenta { justify-content: center; }
+.numero { font-weight: 400; font-size: 40vmin; line-height: 1; animation: numero .35s ease-out; }
+@keyframes numero { from { transform: scale(1.6); opacity: 0; } }
+.juego .ep-pantalla { margin: auto 0; }
+.juego .ep-pantalla .ep-reloj { line-height: 38vmin; }
+
+/* En la prueba, el juego y el resultado, de pie sobre un suelo. Cada grupo dice lo que mide el
+   hueco de cada uno (--c) y su dibujo (--f). El dibujo mide 380×460, con los pies a 1,03 anchos
+   del borde de arriba y aire a los lados. --m es lo que ocupa el marcador del resultado. */
+.gente.suelo { --c: 28.6vmin; --f: 30vmin; --m: 0vmin; position: relative; z-index: 0; flex: none; flex-wrap: wrap; align-items: flex-start; }
+.gente.suelo.g8 { --c: 21.5vmin; --f: 27vmin; }
+.gente.suelo.g12 { --c: 14.4vmin; --f: 20vmin; }
+/* El suelo: el color del juego más oscuro, con el borde curvo. */
+.gente.suelo::before { content: ""; position: absolute; z-index: -1; top: calc(var(--m) + var(--f) - 4vmin); right: -24vmin; bottom: -12vmin; left: -24vmin; border-radius: 50% 50% 0 0 / 7vmin 7vmin 0 0; background: rgba(23, 50, 77, .26); }
+.suelo .persona { flex: 0 0 var(--c); padding: 0; }
+.plantado { position: relative; width: var(--f); height: calc(var(--f) * 1.08); }
+.plantado::before { content: ""; position: absolute; top: calc(var(--f) * .975); right: 24%; left: 24%; height: calc(var(--f) * .1); border-radius: 50%; background: rgba(23, 50, 77, .32); }
+.plantado .figura { position: absolute; top: 0; left: 0; display: block; width: var(--f); height: calc(var(--f) * 1.2105); margin: 0; }
+.suelo .plantado { margin: 0 calc((var(--c) - var(--f)) / 2); }
+.suelo .persona b, .suelo .persona span { position: relative; }
+.suelo .persona b { padding: 0 .4vmin; color: #fff; }
+.g8.suelo .persona b { font-size: 2.8vmin; }
+.g8.suelo .persona span { font-size: 2.4vmin; }
+.g12.suelo .persona b { font-size: 2.2vmin; }
+.g12.suelo .persona span { font-size: 1.9vmin; padding: .4vmin .6vmin; }
+.suelo .persona.hecho span { color: #1f7a35; }
+
+/* Resultado */
+.gente.marcas { --m: 27vmin; }
+.gente.marcas.g12 { --m: 23vmin; }
+.gente.marcas:not(.g8):not(.g12) { --f: 33vmin; }
+.puesto { animation: sube .4s ease-out backwards; }
+.marcador { display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(var(--m) - 1vmin); margin: 0 .5vmin 1vmin; overflow: hidden; border-radius: 3vmin; background: #fff8e6; color: #17324d; }
+.marcador i { font-style: normal; font-size: 5vmin; line-height: 1.15; color: #f0476b; }
+.marcador small { font: 700 2.7vmin/1.25 "Sofia Sans", sans-serif; }
+.marcador em { margin: .6vmin 0; padding: 0 2vmin; border-radius: 2vmin; background: #37a84e; color: #fff; font-style: normal; font-size: 4vmin; line-height: 1.25; animation: salta-mas .5s ease-out backwards; }
+.marcador strong { font-weight: 400; font-size: 7vmin; line-height: 1.1; }
+.suma { animation: salta-mas .4s ease-out; }
+.g8 .marcador i { font-size: 4.4vmin; }
+.g8 .marcador small { font-size: 2.2vmin; }
+.g12 .marcador i, .g12 .marcador strong { font-size: 4.2vmin; }
+.g12 .marcador em { font-size: 2.8vmin; }
+.g12 .marcador small { font-size: 1.8vmin; }
+@keyframes sube { from { transform: translateY(8vmin); opacity: 0; } }
+@keyframes salta-mas { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.3); opacity: 1; } }
+
+/* Final: el podio sobre el mapa del pueblo. */
+.final { background-color: #35bcd6; background-size: cover; background-position: 50% 50%; }
+.final h1 { max-width: 100%; padding: .4vmin 4vmin; border-radius: 4vmin; background: #fff8e6; color: #17324d; }
+.podio { display: flex; justify-content: center; align-items: flex-end; margin-top: auto; }
+.cajon { --f: 38vmin; width: 34vmin; margin: 0 .8vmin; }
+.cajon .plantado { height: var(--f); margin: 0 -2vmin; }
+/* Los pies pisan el escalón: el dibujo va por delante de él. */
+.cajon .plantado { z-index: 1; }
+.baila { position: relative; z-index: 1; animation: baila .7s ease-in-out infinite; }
+@keyframes baila { 40% { transform: translateY(-6vmin); } 80% { transform: translateY(0) scale(1.08, .92); } }
+.peana { display: flex; flex-direction: column; justify-content: center; border-radius: 3vmin 3vmin 0 0; background: #fff8e6; box-shadow: 0 0 0 .5vmin rgba(23, 50, 77, .25); }
+.c1 .peana { height: 27vmin; background: #ffcf3f; }
+.c2 .peana { height: 21vmin; }
+.c3 .peana { height: 18vmin; }
+.peana i { font-style: normal; font-size: 4.4vmin; line-height: 1.1; color: #f0476b; }
+.peana b { overflow: hidden; padding: 0 1vmin; font-weight: 400; font-size: 3.6vmin; white-space: nowrap; text-overflow: ellipsis; }
+.peana strong { font-weight: 400; font-size: 5.4vmin; line-height: 1.1; }
+.resto { display: flex; flex-wrap: wrap; justify-content: center; margin: 1.5vmin 0 0; padding: 0; list-style: none; }
+.resto li { margin: .4vmin; padding: .5vmin 1.4vmin; border-radius: 1.6vmin; background: #fff8e6; font-size: 2.6vmin; }
+.resto i { font-style: normal; color: #f0476b; }
+.resto strong { margin-left: 1vmin; font-weight: 400; }
+
+/* De pie (800×1280) sobra alto y falta ancho: en varias filas. Al final del archivo para que mande. */
+@media (orientation: portrait) {
+  .gente.suelo { --c: 32vmin; --f: 40vmin; }
+  .gente.suelo.g4 { --c: 45vmin; --f: 34vmin; }
+  .gente.suelo.g6 { --c: 32vmin; --f: 34vmin; }
+  .gente.suelo.g8 { --c: 24vmin; --f: 30vmin; }
+  .gente.suelo.g12 { --c: 16vmin; --f: 22vmin; }
+  .gente.marcas:not(.g8):not(.g12) { --f: 36vmin; }
+  .gente.marcas.g4, .gente.marcas.g6 { --f: 30vmin; --m: 26vmin; }
+  .gente.marcas.g8, .gente.marcas.g12 { --m: 25vmin; }
+  .gente.marcas.g8 { --f: 28vmin; }
+  .gente.marcas.g12 { --f: 22vmin; }
+  .cajon { --f: 40vmin; width: 31vmin; }
+  .cajon .plantado { margin: 0 -4.5vmin; }
+  .c1 .peana { height: 40vmin; }
+  .c2 .peana { height: 31vmin; }
+  .c3 .peana { height: 25vmin; }
+  .final .podio { margin-bottom: auto; }
+}

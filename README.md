@@ -4,9 +4,20 @@ Juego de tablero con minijuegos para jugar en familia: el tablero se ve en la te
 
 ## Estado
 
-De momento solo está la **prueba de fluidez del tablero**: todavía no hay partidas, mandos ni minijuegos.
+Se puede jugar una partida entera con un minijuego, **En punto** (parar el reloj justo en los segundos pedidos): sala con QR, personajes, prueba sin puntos, juego, resultado y podio. Todavía no hay tablero dentro de la partida. Cómo está pensado: [docs/modo-party.md](docs/modo-party.md).
 
-Al abrir la página, unas fichas recorren el mapa tres veces, con la imagen en calidad alta (3840), media (2880) y ligera (1920). Al final sale una tabla, que conviene fotografiar en cada aparato:
+## Entradas
+
+| Dirección | Qué abre |
+| --- | --- |
+| `/` | Pregunta si este aparato es la pantalla o un móvil |
+| `/?pantalla` | La pantalla grande: crea la sala y, si se recarga, sigue la partida |
+| `/?sala=CODIGO` | El móvil (es lo que lleva el QR) |
+| `/?prueba` | La prueba de fluidez del tablero |
+
+## Prueba de fluidez
+
+Unas fichas recorren el mapa tres veces, con la imagen en calidad alta (3840), media (2880) y ligera (1920). Al final sale una tabla, que conviene fotografiar en cada aparato:
 
 - **Resultado**: «Va fluido» (50 imágenes por segundo o más y como mucho un 8 % de tirones), «Va justo» (28 o más) o «Va lento».
 - **Por segundo**: imágenes por segundo de media.
@@ -26,17 +37,27 @@ npm test
 npm run build && npm run preview
 ```
 
+`node scripts/partida-entera.cjs` juega una partida entera con una pantalla y tres móviles (recargas y cambio de máster incluidos) y deja las capturas en `/tmp/party-capturas/`. Necesita Playwright, como `npm run arte`, y levanta él la web y un servidor de PeerJS.
+
 `npm run arte` vuelve a dibujar el mapa y los personajes. Necesita Playwright instalado aparte (`npm install -g playwright && playwright install chromium`) y conexión para la letra. Al terminar imprime las casillas que van en `src/tablero/pueblo.ts`.
 
 ## Carpetas
 
 | Carpeta | Qué hay |
 | --- | --- |
+| `src/inicio/` | La entrada |
+| `src/pantalla/` | La pantalla grande |
+| `src/movil/` | El móvil |
+| `src/partida/` | Las reglas y lo que viaja |
+| `src/red/` | La sala por WebRTC, traída de Scoreboards |
+| `src/juegos/` | Los minijuegos y el catálogo |
+| `src/personaje/` | Los personajes y el creador |
 | `src/tablero/` | El tablero: casillas, cámara y movimiento |
 | `src/prueba/` | La prueba de fluidez |
 | `arte/` | El dibujo en 3D (three.js) del que salen las imágenes |
 | `public/img/` | Las imágenes ya dibujadas |
 | `tests/` | Pruebas |
+| `scripts/` | La partida entera automática |
 | `.github/workflows/` | Pruebas y publicación |
 
 ## Navegadores

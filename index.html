@@ -4,9 +4,24 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#35bcd6" />
-    <title>Party: prueba del tablero</title>
+    <title>Party</title>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&family=Sofia+Sans:wght@500;700;900&display=swap" />
+    <!-- Sintaxis antigua a propósito: tiene que entenderlo el navegador que no puede con lo demás. -->
+    <script>
+      (function () {
+        function viejo() {
+          if (window.partyArrancado || !document.body || document.getElementById('viejo')) return;
+          var p = document.createElement('p');
+          p.id = 'viejo';
+          p.style.cssText = 'position:fixed;top:40%;left:0;right:0;margin:0;padding:24px;background:#fff8e6;color:#17324d;font:20px/1.4 sans-serif;text-align:center';
+          p.appendChild(document.createTextNode('Este navegador es demasiado antiguo. Actualízalo o abre la página en otro aparato.'));
+          document.body.appendChild(p);
+        }
+        window.addEventListener('error', function (e) { if (/SyntaxError/.test(String(e.message))) viejo(); });
+        setTimeout(viejo, 10000);
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

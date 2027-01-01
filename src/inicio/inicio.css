@@ -1,0 +1,10 @@
+.inicio { display: flex; height: 100%; overflow: auto; padding: 16px; background-size: cover; background-position: 50% 50%; font-family: "Sofia Sans", system-ui, sans-serif; }
+.inicio-caja { width: 100%; max-width: 420px; margin: auto; padding: 24px; border-radius: 28px; background: #fff8e6; box-shadow: 0 8px 0 rgba(23, 50, 77, .25); text-align: center; }
+.inicio h1 { font: 400 52px/1 "Titan One", sans-serif; color: #f0476b; }
+.inicio .inicio-pantalla { width: 100%; min-height: 72px; font-size: 24px; }
+.inicio form { margin: 28px 0 20px; }
+.inicio label { display: block; margin-bottom: 8px; font: 400 22px "Titan One", sans-serif; }
+.inicio-fila { display: flex; }
+.inicio input { flex: 1; min-width: 0; height: 56px; margin-right: 10px; padding: 0 12px; border: 3px solid #17324d; border-radius: 16px; background: #fff; color: #17324d; font: 400 22px "Titan One", sans-serif; text-align: center; text-transform: uppercase; }
+.inicio-fila button { padding: 0 20px; background: #35bcd6; box-shadow: 0 5px 0 #1f8ea5; }
+.inicio a { color: #17324d; font-weight: 700; }
