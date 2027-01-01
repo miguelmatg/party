@@ -307,27 +307,19 @@ export function Final({ p }: { p: Partida }) {
   );
 }
 
-/** «¡Bingo de Ana! +10». Mientras `espera` (se celebra otra cosa), aguarda su turno. */
-export function AnuncioBingo({ p, espera }: { p: Partida; espera: boolean }) {
-  const b = p.tab?.bingo;
-  const clave = b ? `${b.id}-${b.tirada}` : '';
-  /* Al recargar no se repite el último. */
-  const [visto, setVisto] = useState(clave);
-  useEffect(() => {
-    if (!clave || clave === visto || espera) return;
-    const t = window.setTimeout(() => setVisto(clave), 3800);
-    return () => clearTimeout(t);
-  }, [clave, espera]);
-  const j = b && p.jugadores.find((x) => x.id === b.id);
-  const sale = !!j && clave !== visto && !espera;
-  useEffect(() => { if (sale) sonar('bingo'); }, [sale, clave]);
-  if (!j || !sale) return null;
+/** «¡Bingo de Ana y Eva! +10», con todos los que lo han hecho a la vez. */
+export function AnuncioBingo({ p }: { p: Partida }) {
+  const quienes = p.jugadores.filter((j) => p.tab!.bingo!.ids.indexOf(j.id) >= 0);
+  useEffect(() => { if (quienes.length) sonar('bingo'); }, []);
+  if (!quienes.length) return null;
+  const nombres = quienes.map((j) => j.nombre);
+  const ultimo = nombres.pop()!;
   return (
     <div class="anuncio" role="status">
       <Confeti piezas={32} />
-      <div class="cartelon">
-        <Figura j={j} salto />
-        <h2>¡Bingo de {j.nombre}!</h2>
+      <div class={`cartelon bingos${quienes.length > 2 ? ' varios' : ''}`}>
+        <div class="figuras">{quienes.map((j) => <Figura key={j.id} j={j} salto />)}</div>
+        <h2>¡Bingo de {nombres.length ? `${nombres.join(', ')} y ${ultimo}` : ultimo}!</h2>
         <b>+10 <span class="ico moneda" /></b>
       </div>
     </div>

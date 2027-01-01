@@ -32,6 +32,16 @@ test('nota, texto, validez y límite', () => {
   assert.equal(segundos(10000), '10,00');
   assert.ok(enPunto.valida(9820));
   for (const x of [null, '9', NaN, Infinity, 0, -1, 99999]) assert.ok(!enPunto.valida(x));
-  assert.equal(topeMs(10), 20000);
-  assert.ok(enPunto.limite(10) > 20000);
+  assert.equal(topeMs(10), 13000);
+  assert.ok(enPunto.limite(10) > 13000);
+  assert.ok(enPunto.valida(topeMs(15)));
+});
+
+test('pasarse es nulo; clavarlo en centésimas, no', () => {
+  assert.ok(!enPunto.nula(9999, 10));
+  assert.ok(!enPunto.nula(10004, 10));
+  assert.ok(enPunto.nula(10005, 10));
+  assert.equal(enPunto.texto(10340, 10), 'Se pasa: 10,34 segundos');
+  assert.equal(enPunto.texto(10000, 10), '10,00 segundos');
+  assert.ok(enPunto.frase(10).includes('Si te pasas, no vale'));
 });

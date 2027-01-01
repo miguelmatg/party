@@ -24,31 +24,29 @@
 .gg-punta0 { width: 8px; height: 8px; }
 .gg-punta1 { width: 22px; height: 22px; }
 
-/* Quien adivina */
-.movil .gg-dice { margin: 8px 0 4px; font: 400 21px/1.25 "Titan One", sans-serif; }
+/* Quien adivina: el campo arriba y las palabras justo debajo, que se vean con el teclado abierto. */
+.gg-movil .gg-campo { flex: none; width: 100%; max-width: 420px; height: 48px; margin: 8px 0 0; padding: 0 14px; border: 3px solid #17324d; border-radius: 16px; background: #fff; box-shadow: 0 4px 0 rgba(23, 50, 77, .3); color: #17324d; font: 700 20px "Sofia Sans", system-ui, sans-serif; text-align: center; -webkit-appearance: none; appearance: none; }
+.gg-campo:disabled { opacity: .55; }
+.movil .gg-dice { min-height: 24px; margin: 8px 0 2px; font: 400 18px/24px "Titan One", sans-serif; }
 .movil .gg-dice.gg-bien { color: #1f7a35; }
-.gg-castigo { width: 60%; height: 6px; margin-bottom: 8px; }
+.gg-castigo { flex: none; width: 60%; height: 6px; margin-bottom: 2px; }
 .gg-castigo i { display: block; height: 100%; border-radius: 3px; background: #c4254c; transform-origin: 0 50%; animation: gg-vacia linear forwards; }
-.gg-palabras { display: flex; flex-wrap: wrap; align-content: center; width: 100%; max-width: 420px; flex: 1 0 auto; }
-.gg-movil .gg-palabras button { display: flex; align-items: center; justify-content: center; width: calc(50% - 10px); min-height: 54px; margin: 5px; padding: 2px 6px; border: 3px solid #17324d; border-radius: 16px; background: #fff; box-shadow: 0 5px 0 rgba(23, 50, 77, .3); color: #17324d; font-size: 18px; line-height: 1.15; }
-.gg-movil .gg-palabras.gg-pocas button { min-height: 72px; font-size: 22px; }
+.gg-palabras { display: flex; flex-wrap: wrap; align-content: flex-start; width: 100%; max-width: 420px; }
+.gg-movil .gg-palabras button { display: flex; align-items: center; justify-content: center; width: calc(50% - 8px); min-height: 46px; margin: 4px; padding: 2px 6px; border: 3px solid #17324d; border-radius: 14px; background: #fff8e6; box-shadow: 0 4px 0 rgba(23, 50, 77, .3); color: #17324d; font-size: 17px; line-height: 1.1; }
+.gg-movil .gg-palabras.gg-pocas button { min-height: 68px; font-size: 21px; }
 .gg-movil .gg-palabras button:active { transform: translateY(3px); }
-.gg-movil .gg-palabras.gg-quieto button { opacity: .55; }
+.gg-movil .gg-palabras.gg-quieto button, .gg-movil .gg-palabras button:disabled { opacity: .55; }
 .gg-movil .gg-palabras button.gg-mala { opacity: .35; background: #e9dfc4; box-shadow: none; text-decoration: line-through; }
-.gg-movil .gg-palabras button.gg-buena { opacity: 1; background: #37a84e; color: #fff; }
 
-/* Práctica: el dibujo arriba y las palabras en tres columnas. */
+/* Práctica: además, el dibujo arriba. */
 .gg-ensayo { display: flex; flex-direction: column; align-items: center; }
 .gg-ensayo > .gg-adivina { flex: 1 0 auto; width: 100%; }
-.gg-muestra { width: 136px; height: 136px; border: 4px solid #8a5a2b; border-radius: 14px; background: #fffdf6; box-shadow: 0 0 0 2px #17324d; }
+.gg-muestra { flex: none; width: 136px; height: 136px; border: 4px solid #8a5a2b; border-radius: 14px; background: #fffdf6; box-shadow: 0 0 0 2px #17324d; }
 .gg-muestra canvas { display: block; width: 100%; height: 100%; }
-.gg-practica .gg-dice { font-size: 18px; }
-.gg-practica .gg-castigo { margin-bottom: 2px; }
-.gg-movil.gg-practica .gg-palabras button { width: calc(33.33% - 8px); min-height: 42px; margin: 4px; border-width: 2px; border-radius: 12px; font-size: 13px; }
-.gg-movil.gg-practica .gg-palabras.gg-pocas button { width: calc(50% - 10px); min-height: 42px; font-size: 17px; }
+.gg-movil.gg-practica .gg-palabras.gg-pocas button { min-height: 46px; font-size: 17px; }
 .gg-ensayo .gg-otra { min-height: 44px; margin-top: 4px; padding: 0 28px; background: #37a84e; box-shadow: 0 4px 0 #1f7a35; color: #fff; font-size: 18px; }
 @media (min-height: 680px) { .gg-muestra { width: 220px; height: 220px; } }
-/* Móvil bajo y mandando (con «Empezar ya» debajo): todo más junto para no desplazarse. */
+/* Móvil bajo y mandando (con «Empezar ya» debajo): todo más junto. */
 @media (max-height: 600px) {
   .gg-practica .gg-hoja { max-width: calc(100vh - 388px); }
   .movil .gg-practica .gg-toca { margin-bottom: 8px; }
@@ -56,10 +54,17 @@
   .gg-practica .gg-fila { margin-top: 10px; }
   .gg-practica .gg-utiles { margin-top: 6px; }
   .gg-muestra { width: 88px; height: 88px; }
-  .movil .gg-practica .gg-dice { margin-top: 4px; }
+  .gg-movil.gg-practica .gg-campo { height: 42px; margin-top: 6px; }
+  .movil .gg-practica .gg-dice { margin-top: 2px; }
   .gg-movil.gg-practica .gg-palabras button { min-height: 38px; margin-top: 3px; margin-bottom: 3px; }
-  .gg-movil.gg-practica .gg-palabras.gg-pocas button { min-height: 36px; }
 }
+/* Teclado abierto (clases que pone el juego): solo el juego, con la muestra más pequeña o sin ella. */
+.gg-teclado .movil .tira, .gg-teclado .movil .pie, .gg-teclado .menu-boton { display: none; }
+.gg-teclado .movil .cuerpo { padding-top: 8px; }
+.gg-teclado .gg-muestra { width: 100px; height: 100px; }
+.gg-teclado .gg-movil.gg-practica .gg-campo { height: 42px; margin-top: 6px; }
+.gg-teclado .gg-movil.gg-practica .gg-palabras button { min-height: 38px; margin-top: 3px; margin-bottom: 3px; }
+.gg-poco .gg-muestra { display: none; }
 
 /* Pantalla grande: el papel en un marco de madera. */
 .gg-pantalla { display: flex; flex-direction: column; align-items: center; margin: auto 0; }
@@ -107,10 +112,20 @@
   60%, 100% { transform: translate(18vmin, 16vmin); }
 }
 .gg-elige { display: flex; flex-direction: column; }
-.gg-elige b { position: relative; width: 22vmin; margin: .7vmin 0; border: .6vmin solid #17324d; border-radius: 2.4vmin; background: #fff8e6; box-shadow: 0 .9vmin 0 rgba(23, 50, 77, .35); color: #17324d; font-weight: 400; font-size: 4.4vmin; line-height: 6.4vmin; }
+.gg-elige em, .gg-elige b { display: block; width: 22vmin; border: .6vmin solid #17324d; border-radius: 2.4vmin; box-shadow: 0 .9vmin 0 rgba(23, 50, 77, .35); color: #17324d; font-style: normal; font-weight: 400; font-size: 4.4vmin; line-height: 6.4vmin; }
+.gg-elige em { margin-bottom: 2vmin; background: #fff; }
+.gg-elige em span { display: block; height: 6.4vmin; animation: gg-letra 6s linear infinite; }
+.gg-elige b { position: relative; margin: .7vmin 0; background: #fff8e6; }
+.gg-elige > div { animation: gg-lista 6s linear infinite; }
 .gg-elige .gg-esta { animation: gg-toca 6s linear infinite; }
+@keyframes gg-letra { 0%, 49% { opacity: 0; } 50%, 100% { opacity: 1; } }
+@keyframes gg-lista { 0%, 54% { opacity: 0; } 55%, 100% { opacity: 1; } }
 /* El acierto: un visto verde que aparece al tocar. */
 .gg-esta i { position: absolute; top: 1vmin; right: -3vmin; width: 5.6vmin; height: 5.6vmin; border: .6vmin solid #fff; border-radius: 50%; background: #37a84e; animation: gg-visto 6s linear infinite; }
 .gg-esta i::after { content: ""; position: absolute; top: .8vmin; left: 1.6vmin; width: 1.2vmin; height: 2.4vmin; border: solid #fff; border-width: 0 .7vmin .7vmin 0; transform: rotate(45deg); }
-@keyframes gg-toca { 0%, 65% { transform: translateY(0); } 70% { transform: translateY(.9vmin); } 75%, 100% { transform: translateY(0); } }
-@keyframes gg-visto { 0%, 72% { opacity: 0; } 73%, 100% { opacity: 1; } }
+@keyframes gg-toca { 0%, 68% { transform: translateY(0); } 73% { transform: translateY(.9vmin); } 78%, 100% { transform: translateY(0); } }
+@keyframes gg-visto { 0%, 75% { opacity: 0; } 76%, 100% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gg-p1, .gg-p2, .gg-p3, .gg-lapiz, .gg-elige em span, .gg-elige > div, .gg-esta, .gg-elige .gg-esta, .gg-esta i { animation: none; }
+}

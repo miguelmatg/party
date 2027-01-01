@@ -28,7 +28,7 @@ const entero = (x: number, de: number, a: number) => Math.min(a, de + Math.floor
 export const rebano: Puro = {
   reto(azar, vez) {
     const semilla = Math.floor(azar() * 1e9);
-    if (vez === 0) return { n: entero(azar(), 9, 13), semilla, negras: 0 };
+    if (vez === 0) return { n: entero(azar(), 8, 18), semilla, negras: 0 };
     const n = entero(azar(), 11, 24);
     /* La mitad de las veces se cuentan solo las negras; siempre quedan blancas de sobra. */
     return { n, semilla, negras: azar() < 0.5 ? entero(azar(), 5, Math.min(10, n - 5)) : 0 };

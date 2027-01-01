@@ -185,11 +185,15 @@ function Overlay({ p, g }: { p: Partida; g: Gesto }) {
   }
 }
 
-function Marcador({ p, ver, turno }: { p: Partida; ver: ReturnType<typeof mostrado>; turno: string | undefined }) {
+type Marcados = Record<string, number[]>;
+
+interface PropsMarcador { p: Partida; ver: ReturnType<typeof mostrado>; turno: string | undefined; marcados: Marcados }
+
+function Marcador({ p, ver, turno, marcados }: PropsMarcador) {
   const tab = p.tab!;
   const orden = nombres(p, tab.orden).concat(p.jugadores.filter((j) => tab.orden.indexOf(j.id) < 0));
   return (
-    <div class={`tanteo${orden.length > 6 ? ' muchos' : ''}`}>
+    <div class={`tanteo${orden.length > 6 ? ' muchos' : ''}${orden.length > 8 ? ' llenos' : ''}`}>
       <p>Ronda {tab.ronda} · a {tab.meta} {tab.meta === 1 ? 'copa' : 'copas'}</p>
       <ul>
         {orden.map((j) => (
@@ -201,6 +205,9 @@ function Marcador({ p, ver, turno }: { p: Partida; ver: ReturnType<typeof mostra
                 <span class="cuantas"><span class="ico copa-i" />{ver.copas[j.id]}</span>
                 <span class="cuantas"><span class="ico moneda" /><em key={ver.monedas[j.id]}>{ver.monedas[j.id]}</em></span>
               </div>
+              <span class="puntitos" aria-hidden="true">
+                {tab.fichas[j.id]?.carton.numeros.map((n) => <i key={n} class={marcados[j.id]!.indexOf(n) >= 0 ? 'si' : ''} />)}
+              </span>
             </div>
           </li>
         ))}
@@ -227,7 +234,18 @@ export function Escena({ p, finMueve, celebrando }: Props) {
   const copaAntes = useRef<number | null>(null);
   const hecho = !mueve ? tab.pasos.length : paso.tirada === tab.tirada ? paso.hecho : 0;
   const ver = mostrado(p, hecho, copaAntes.current);
-  if (hecho >= tab.pasos.length) copaAntes.current = tab.copa;
+  /* Lo que sale en esta tirada no se marca hasta que acaba de moverse. */
+  const antes = useRef<Marcados | null>(null);
+  const andando = hecho < tab.pasos.length;
+  const marcados: Marcados = {};
+  for (const id of Object.keys(tab.fichas)) {
+    const c = tab.fichas[id]!.carton;
+    marcados[id] = andando ? antes.current?.[id] ?? c.marcados.filter((n) => tab.ultimo.indexOf(n) < 0) : c.marcados;
+  }
+  if (!andando) {
+    copaAntes.current = tab.copa;
+    antes.current = marcados;
+  }
   const anda = mueve ? tab.pasos.find((x): x is Extract<Paso, { t: 'anda' }> => x.t === 'anda') : undefined;
   const turno = anda ? anda.id : tab.orden[tab.turnoDe];
   const quien = p.jugadores.find((j) => j.id === turno);
@@ -279,7 +297,8 @@ export function Escena({ p, finMueve, celebrando }: Props) {
   /* mueve: los pasos, en orden, y al final se avisa. */
   useEffect(() => {
     const v = vista.current;
-    if (!v || !mueve) return;
+    /* Recargada mientras se anunciaba un bingo: la pantalla sigue cuando acabe el anuncio. */
+    if (!v || !mueve || tab.bingo?.tirada === tab.tirada) return;
     let viva = true;
     const { pasos, tirada, ultimo } = tab;
     const marcar = (n: number) => setPaso({ tirada, hecho: n });
@@ -399,7 +418,7 @@ export function Escena({ p, finMueve, celebrando }: Props) {
       {!mueve && quien && (
         <div key={`${quien.id}-${tab.tirada}`} class="tira-t"><Cara j={quien} /><h1>Tira {quien.nombre}</h1></div>
       )}
-      <Marcador p={p} ver={ver} turno={turno} />
+      <Marcador p={p} ver={ver} turno={turno} marcados={marcados} />
       {gesto && <Overlay p={p} g={gesto} />}
     </div>
   );

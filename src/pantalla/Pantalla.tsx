@@ -34,8 +34,8 @@ const MAX_VIVO = 4000;
 /* Tablero: lo que se espera antes de tirar por quien tiene el turno, o de saltarle si no está. */
 const TIRAR_SOLO = 25000;
 const SALTAR = 8000;
-/* Con ayudas, el bingo se canta solo al rato de completarlo. */
-const BINGO_SOLO = 3000;
+/* Lo que dura el anuncio del bingo antes de seguir. */
+const ANUNCIO_BINGO = 3800;
 /* Si la animación se atasca (pestaña oculta, mapa que no llega), se sigue. */
 const TOPE_MUEVE = 35000;
 
@@ -289,32 +289,23 @@ export function Pantalla() {
     return () => clearTimeout(t);
   }, [p.fase, tab?.tirada, deTurno?.id, deTurno?.conectado, hayAlguien, esperando]);
 
-  /* Sin pasos (pantalla recargada a medias) no hay nada que animar. */
+  /* Sin pasos (pantalla recargada a medias) no hay nada que animar. Con bingo se espera a
+     anunciarlo, después de la copa si se está celebrando. */
   const finMueve = (tirada: number) => hacer({ t: 'finMueve', tirada });
+  const [celebrando, setCelebrando] = useState(false);
+  const hayBingo = p.fase === 'mueve' && !!tab?.bingo && tab.bingo.tirada === tab.tirada;
   useEffect(() => {
-    if (p.fase !== 'mueve' || !tab) return;
+    if (p.fase !== 'mueve' || !tab || (hayBingo && celebrando)) return;
     const { tirada } = tab;
-    const t = window.setTimeout(() => finMueve(tirada), tab.pasos.length ? TOPE_MUEVE : 0);
+    const t = window.setTimeout(() => finMueve(tirada), hayBingo ? ANUNCIO_BINGO : tab.pasos.length ? TOPE_MUEVE : 0);
     return () => clearTimeout(t);
-  }, [p.fase, tab?.tirada]);
-
-  /* Se cuenta ya sin la ficha andando: cantarlo antes destriparía el número. */
-  const cantor = p.fase === 'tirada' && tab ? p.jugadores.find((j) => {
-    const c = tab.fichas[j.id]?.carton;
-    return j.ayudas && !!c && !c.bloqueado && c.numeros.every((n) => c.marcados.indexOf(n) >= 0);
-  })?.id : undefined;
-  useEffect(() => {
-    if (!cantor) return;
-    const t = window.setTimeout(() => hacer({ t: 'bingoSolo', id: cantor }), BINGO_SOLO);
-    return () => clearTimeout(t);
-  }, [cantor]);
+  }, [p.fase, tab?.tirada, hayBingo, celebrando]);
 
   /* El mapa pesa: se pide ya en la sala. */
   useEffect(() => {
     if (p.modo === 'tablero') precargarMapa(p.jugadores).catch(() => {});
   }, [p.modo, p.jugadores.length]);
 
-  const [celebrando, setCelebrando] = useState(false);
   const botonCerrar = useRef<HTMLButtonElement>(null);
   const botonNo = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (cerrando) botonNo.current?.focus(); }, [cerrando]);
@@ -359,7 +350,7 @@ export function Pantalla() {
       {p.fase === 'resultado' && (revela ? <Revelacion key={p.n} p={p} juego={juego} /> : <Resultados key={p.n} p={p} juego={juego} />)}
       {p.fase === 'final' && <Final p={p} />}
       {enTablero && tab && <Escena p={p} finMueve={finMueve} celebrando={setCelebrando} />}
-      <AnuncioBingo p={p} espera={celebrando || p.fase === 'final'} />
+      {hayBingo && !celebrando && <AnuncioBingo key={tab!.tirada} p={p} />}
       {estado !== 'lista' && <p class="aviso" role="status">{estado === 'conectando' ? 'Abriendo la sala…' : estado === 'ocupada' ? 'La sala está abierta en otra pestaña' : 'Sin internet: no puede entrar nadie nuevo'}</p>}
       {!despierto && !apagado(ajustes) && <p class="pide-sonido" role="status">Toca para el sonido</p>}
       <button type="button" class="cerrar altavoz" aria-label={apagado(ajustes) ? 'Activar el sonido' : 'Quitar el sonido'} aria-pressed={apagado(ajustes)} onClick={silencio}>

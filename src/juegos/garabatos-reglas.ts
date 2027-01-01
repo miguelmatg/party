@@ -1,6 +1,6 @@
 /* «Mini garabatos»: uno dibuja y los demás aciertan qué es. La parte sin página, para probarla. */
 import type { Juego } from './tipos.ts';
-import { GRUPOS, MUESTRAS } from './garabatos-palabras.ts';
+import { ALIAS, GRUPOS, MUESTRAS } from './garabatos-palabras.ts';
 import { validaTrazos, type Trazo } from './papel-trazos.ts';
 
 export type { Trazo };
@@ -10,8 +10,10 @@ export interface Jugada { ms: number }
 export const COLORES = ['#17324d', '#e5484d', '#2f6fed', '#37a84e', '#ffb22e', '#8a5a2b'];
 export const GRUESOS = [16, 44];
 export const DURA = 45000;
-/** Lo que hay que esperar tras fallar: 4 s, 6, 8… */
-export const castigo = (fallos: number) => 2000 + 2000 * fallos;
+/** Con ayuda, los botones se abren a este rato: no vale tocar a ciegas. */
+export const ABREN = 6000;
+/** Lo que hay que esperar tras fallar: 4 s, 6, 8… Con ayuda, que son solo seis botones, el doble: 8, 12, 16… */
+export const castigo = (fallos: number, ayuda = false) => (2000 + 2000 * fallos) * (ayuda ? 2 : 1);
 /* Lo más que cabe en un dibujo. 45 s sin levantar el dedo a 120 puntos por segundo son 10 800. */
 export const MAX_NUMEROS = 12000;
 /* A partir de aquí, al levantar el dedo se quitan los puntos que sobran. */
@@ -28,25 +30,18 @@ export function barajar<T>(de: readonly T[], azar: () => number): T[] {
 }
 const uno = <T>(de: readonly T[], azar: () => number) => de[Math.min(de.length - 1, Math.floor(azar() * de.length))]!;
 
-/** Doce palabras de un grupo. La buena sale de un tercio distinto cada vez: nunca se repite seguida. */
+/** Seis palabras de un grupo. La buena sale de un tercio distinto cada vez: nunca se repite seguida. */
 function sacar(grupo: string[], vez: number, azar: () => number): Reto {
   const palabra = uno(grupo.filter((_, i) => i % 3 === vez % 3), azar);
-  const otras = barajar(grupo.filter((x) => x !== palabra), azar).slice(0, 11);
+  const otras = barajar(grupo.filter((x) => x !== palabra), azar).slice(0, 5);
   return { palabra, opciones: barajar([palabra, ...otras], azar) };
-}
-
-/** Lo que se elige con ayuda: seis, con la buena. */
-export function opciones(reto: Reto, ayuda: boolean): string[] {
-  if (!ayuda) return reto.opciones;
-  const otras = reto.opciones.filter((x) => x !== reto.palabra).slice(0, 5);
-  return reto.opciones.filter((x) => x === reto.palabra || otras.indexOf(x) >= 0);
 }
 
 /** En la práctica, un dibujo hecho y sus palabras; nunca la de verdad. */
 export function muestra(reto: Reto, azar: () => number): { reto: Reto; trazos: Trazo[] } {
   const m = uno(MUESTRAS.filter((x) => x.palabra !== reto.palabra), azar);
   const grupo = GRUPOS.filter((g) => g.indexOf(m.palabra) >= 0)[0]!;
-  const otras = barajar(grupo.filter((x) => x !== m.palabra && x !== reto.palabra), azar).slice(0, 11);
+  const otras = barajar(grupo.filter((x) => x !== m.palabra && x !== reto.palabra), azar).slice(0, 5);
   return { reto: { palabra: m.palabra, opciones: barajar([m.palabra, ...otras], azar) }, trazos: m.trazos };
 }
 
@@ -57,32 +52,63 @@ export function paraProbar(reto: Reto, azar: () => number): string {
 
 /** «Un huevo frito» → «Huevo frito», para los botones. */
 export function corta(palabra: string): string {
-  const s = palabra.replace(/^(Un|Una|Unos|Unas) /, '');
+  const s = palabra.replace(/^(Un|Una|Unos|Unas|El|La) /, '');
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/* Sin mayúsculas ni tildes. */
+const llano = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+/* Todas, por orden, con sus alias. Con un espacio delante para buscar por el principio de cualquier palabra. */
+const PALABRAS = ([] as string[]).concat(...GRUPOS)
+  .map((p) => ({ p, c: ` ${llano(corta(p))}`, alias: (ALIAS[p] ?? '').split('|').filter(Boolean).map((a) => ` ${llano(a)}`) }))
+  .sort((a, b) => (a.c < b.c ? -1 : 1));
+
+/* De mejor a peor: el nombre entero, un alias entero, el principio del nombre, otra de sus palabras, el principio de un alias. */
+function puesto(x: (typeof PALABRAS)[number], q: string): number {
+  if (x.c === q) return 0;
+  if (x.alias.indexOf(q) >= 0) return 1;
+  if (x.c.indexOf(q) === 0) return 2;
+  if (x.c.indexOf(q) > 0) return 3;
+  return x.alias.some((a) => a.indexOf(q) === 0) ? 4 : -1;
+}
+
+/** Lo que se ofrece al escribir: hasta 6, sin las ya falladas. */
+export function buscar(texto: string, mal: readonly string[] = []): string[] {
+  const q = ` ${llano(texto).trim().replace(/\s+/g, ' ').replace(/^(un|una|unos|unas|el|la) /, '')}`;
+  if (q === ' ') return [];
+  /* Con el mismo puesto, por orden de la lista (sort no lo respeta en los Chrome viejos). */
+  return PALABRAS.map((x, i) => ({ p: x.p, i, n: mal.indexOf(x.p) < 0 ? puesto(x, q) : -1 }))
+    .filter((x) => x.n >= 0).sort((a, b) => a.n - b.n || a.i - b.i)
+    .slice(0, 6).map((x) => x.p);
 }
 
 export const segundos = (ms: number) => (ms / 1000).toFixed(1).replace('.', ',');
 
 type Puro = Pick<Juego<Reto, Jugada>, 'reto' | 'nota' | 'texto' | 'valida' | 'frase' | 'limite' | 'sinTerminar'> & {
   conProtagonista: boolean;
-  textoProtagonista(acierto: boolean): string;
+  soloElPrimero: boolean;
+  textoProtagonista(acierto: boolean, reto: Reto): string;
   validaVivo(d: unknown): boolean;
 };
 
 export const garabatos: Puro = {
   conProtagonista: true,
+  soloElPrimero: true,
   reto: (azar, vez) => sacar(uno(GRUPOS, azar), vez, azar),
   /* En décimas, como se enseña. */
   nota: (j) => Math.round(j.ms / 100),
   texto: (j) => `Acierta en ${segundos(j.ms)} s`,
   sinTerminar: 'No lo ha acertado',
-  textoProtagonista: (acierto) => (acierto ? 'Dibujaba' : 'Nadie lo ha acertado'),
+  textoProtagonista: (acierto, reto) => {
+    const p = reto.palabra.charAt(0).toLowerCase() + reto.palabra.slice(1);
+    return acierto ? `Dibujaba ${p}` : `Nadie ha acertado: ${p}`;
+  },
   valida: (j): j is Jugada => {
     const ms = (j as Jugada | null)?.ms;
     return typeof ms === 'number' && ms > 0 && ms <= DURA + 3000;
   },
   validaVivo: (d) => validaVivo(d),
-  frase: () => 'Uno dibuja en su móvil. Los demás, ¿qué es?',
+  frase: () => 'Uno dibuja. El primero que lo acierte, puntúa.',
   limite: () => DURA + 3000,
 };
 

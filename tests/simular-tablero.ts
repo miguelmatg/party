@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { nueva, reducir, type Accion } from '../src/partida/reglas.ts';
 import type { Partida } from '../src/partida/tipos.ts';
 import { DUELOS } from '../src/juegos/catalogo.ts';
-import { completo } from '../src/tablero/reglas.ts';
 import { enPunto } from '../src/juegos/en-punto-reglas.ts';
 
 const PARTIDAS = Number(process.argv[2]) || 500;
@@ -30,7 +29,6 @@ function partida(jugadores: number, copas: number) {
   de('j0', { t: 'copas', copas });
   de('j0', { t: 'empezar', fase: 'sala', n: 0 });
   const cuenta = { turnos: 0, batallas: 0, duelos: 0, juegos: 0, bingos: 0, rondas: 0 };
-  let cantado = p.tab!.bingo;
   while (p.fase !== 'final') {
     const antes = p;
     const t = p.tab!;
@@ -61,16 +59,7 @@ function partida(jugadores: number, copas: number) {
       de('j0', { t: 'seguir', fase: p.fase, n: p.n });
     }
     assert.notEqual(p, antes, `atascada en ${p.fase}`);
-    /* Cada uno marca lo suyo y canta en cuanto puede. */
-    if (p.fase === 'tirada' || p.fase === 'mueve') {
-      for (const id of ids) {
-        const c = p.tab!.fichas[id]!.carton;
-        for (const n of c.numeros) if (p.tab!.cantados.includes(n) && !c.marcados.includes(n)) de(id, { t: 'marcar', numero: n });
-        if (completo(p.tab!.fichas[id]!.carton)) de(id, { t: 'bingo' });
-        if (p.tab!.bingo !== cantado && p.tab!.bingo?.tirada !== cantado?.tirada) cuenta.bingos++;
-        cantado = p.tab!.bingo;
-      }
-    }
+    if (p.tab!.bingo !== null && antes.tab!.bingo?.tirada !== p.tab!.bingo.tirada) cuenta.bingos++;
     for (const j of p.jugadores) assert.ok(j.puntos >= 0, 'monedas negativas');
     assert.notEqual(p.tab!.copa, 0, 'copa en la Salida');
   }

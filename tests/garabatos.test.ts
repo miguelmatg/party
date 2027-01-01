@@ -1,51 +1,80 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  garabatos, opciones, muestra, paraProbar, corta, lotesNuevos, juntar, lienzoVacio, validaVivo, validaDibujo,
+  garabatos, buscar, muestra, paraProbar, corta, lotesNuevos, juntar, lienzoVacio, validaVivo, validaDibujo,
   recortar, aligerar, castigo, MAX_NUMEROS, type Trazo, type Vivo,
 } from '../src/juegos/garabatos-reglas.ts';
-import { GRUPOS, MUESTRAS } from '../src/juegos/garabatos-palabras.ts';
+import { ALIAS, GRUPOS, MUESTRAS } from '../src/juegos/garabatos-palabras.ts';
 
 function azarDe(s: number) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 
-test('cinco grupos de 14 o más, sin palabras repetidas', () => {
-  assert.equal(GRUPOS.length, 5);
+test('unas 180 palabras en grupos, sin repetidas, y las de la práctica en la lista', () => {
   for (const g of GRUPOS) assert.ok(g.length >= 14);
   const todas = GRUPOS.flat();
+  assert.ok(todas.length >= 170 && todas.length <= 195, String(todas.length));
   assert.equal(new Set(todas.map(corta)).size, todas.length);
   for (const m of MUESTRAS) assert.ok(todas.includes(m.palabra) && validaDibujo(m.trazos), m.palabra);
 });
 
-test('reto: doce del mismo grupo con la buena; no repite la palabra seguida', () => {
+test('buscar: por el principio de cualquier palabra, sin tildes ni artículo, hasta 6', () => {
+  assert.deepEqual(buscar(''), []);
+  assert.deepEqual(buscar('  '), []);
+  assert.deepEqual(buscar('xqz'), []);
+  assert.equal(buscar('p').length, 6);
+  assert.deepEqual(buscar('ARAÑA'), ['Una araña']);
+  assert.deepEqual(buscar('leon'), ['Un león']);
+  assert.deepEqual(buscar('frito'), ['Un huevo frito']);
+  assert.deepEqual(buscar('un huevo  fr'), ['Un huevo frito']);
+  assert.deepEqual(buscar('uevo'), []);
+  assert.ok(buscar('ni').includes('Un copo de nieve'));
+  assert.ok(!buscar('pez', ['Un pez']).includes('Un pez'));
+  /* Escrita entera, cada una sale la primera. */
+  for (const p of GRUPOS.flat()) assert.equal(buscar(corta(p))[0], p, p);
+});
+
+test('buscar: cada alias encuentra su palabra', () => {
+  const todas = GRUPOS.flat();
+  for (const [p, alias] of Object.entries(ALIAS)) {
+    assert.ok(todas.includes(p), p);
+    for (const a of alias.split('|')) assert.ok(buscar(a).includes(p), `${a} → ${p}`);
+  }
+  for (const [texto, p] of [['bicicleta', 'Una bici'], ['arco iris', 'Un arcoíris'], ['arcoiris', 'Un arcoíris'], ['televisión', 'Una tele'],
+    ['puzzle', 'Un puzle'], ['puzle', 'Un puzle'], ['bus', 'Un autobús'], ['móvil', 'Un teléfono'], ['motocicleta', 'Una moto'],
+    ['platillo volante', 'Un ovni'], ['gafas de sol', 'Unas gafas']]) {
+    assert.equal(buscar(texto!)[0], p, texto);
+  }
+  assert.deepEqual(buscar('nave'), ['Un cohete', 'Un ovni']);
+});
+
+test('reto: seis del mismo grupo con la buena; no repite la palabra seguida', () => {
   for (let s = 1; s < 300; s++) {
     const azar = azarDe(s);
     let antes = '';
     for (let vez = 0; vez < 3; vez++) {
       const r = garabatos.reto(azar, vez);
-      assert.equal(new Set(r.opciones).size, 12);
+      assert.equal(new Set(r.opciones).size, 6);
       assert.ok(r.opciones.includes(r.palabra));
       assert.ok(GRUPOS.some((g) => r.opciones.every((o) => g.includes(o))));
       assert.notEqual(r.palabra, antes);
       antes = r.palabra;
-      const seis = opciones(r, true);
-      assert.equal(new Set(seis).size, 6);
-      assert.ok(seis.includes(r.palabra));
       const p = muestra(r, azar);
       assert.notEqual(p.reto.palabra, r.palabra);
       assert.ok(p.reto.opciones.includes(p.reto.palabra));
       assert.notEqual(paraProbar(r, azar), r.palabra);
     }
   }
-  assert.ok(garabatos.reto(() => 1, 0).opciones.length === 12);
+  assert.ok(garabatos.reto(() => 1, 0).opciones.length === 6);
 });
 
-test('nota, texto y validez', () => {
-  const r = garabatos.reto(azarDe(3), 0);
+test('nota, texto y validez; solo puntúa el primero', () => {
+  const r = { palabra: 'Un pez', opciones: [] };
   assert.equal(garabatos.nota({ ms: 12345 }, r), 123);
   assert.equal(garabatos.texto({ ms: 12345 }, r), 'Acierta en 12,3 s');
   assert.ok(garabatos.valida({ ms: 900 }));
   for (const x of [null, 5, {}, { ms: 0 }, { ms: '3' }, { ms: NaN }, { ms: 99999 }]) assert.ok(!garabatos.valida(x));
-  assert.equal(garabatos.textoProtagonista(false), 'Nadie lo ha acertado');
+  assert.ok(garabatos.soloElPrimero);
+  assert.equal(garabatos.textoProtagonista(true, r), 'Dibujaba un pez');
+  assert.equal(garabatos.textoProtagonista(false, r), 'Nadie ha acertado: un pez');
 });
 
 test('lo que llega en vivo se comprueba', () => {
@@ -110,7 +139,10 @@ test('el dibujo no pasa de lo que cabe', () => {
   assert.ok(validaDibujo(r));
 });
 
-test('la espera tras fallar crece', () => assert.deepEqual([1, 2, 3].map(castigo), [4000, 6000, 8000]));
+test('la espera tras fallar crece, y con ayuda es el doble', () => {
+  assert.deepEqual([1, 2, 3].map((n) => castigo(n)), [4000, 6000, 8000]);
+  assert.deepEqual([1, 2, 3].map((n) => castigo(n, true)), [8000, 12000, 16000]);
+});
 
 /* Como en el papel: un punto por muestra si se ha movido 5 o más. */
 function dibuja(muestras: number, porTrazo: number, salto: number) {

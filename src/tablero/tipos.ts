@@ -1,6 +1,6 @@
 /* Lo del modo Tablero que viaja y se guarda (docs/tablero.md). */
 export type Modo = 'party' | 'tablero';
-export interface Carton { numeros: number[]; marcados: number[]; bloqueado: boolean }
+export interface Carton { numeros: number[]; marcados: number[] }
 export interface Ficha { casilla: number; copas: number; carton: Carton }
 export type Sorpresa = 'robar' | 'lluvia' | 'copa' | 'cambio';
 /** Lo que la pantalla anima, en orden. */
@@ -23,10 +23,9 @@ export interface Tablero {
   tirada: number;            // sube con cada tirada: los mensajes viejos no valen
   copa: number;              // casilla
   numeros: number[];         // por casilla; 0 en la Salida
-  cantados: number[];
-  ultimo: number[];          // los cantados en la última tirada
+  ultimo: number[];          // los números salidos en la última tirada
   fichas: Record<string, Ficha>;
   pasos: Paso[];             // de la tirada en curso o la última
   batalla: Batalla | null;
-  bingo: { id: string; tirada: number } | null; // el último cantado, para anunciarlo
+  bingo: { ids: string[]; tirada: number } | null; // el último, para anunciarlo
 }

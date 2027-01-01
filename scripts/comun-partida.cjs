@@ -185,45 +185,76 @@ const JUGAR = {
   },
 
   'Mini garabatos': async function garabatos(p, { practica, aMedias, todos }) {
-    const dibuja = p.locator('.gg-dibuja');
-    await p.locator('.gg-dibuja, .gg-adivina').waitFor();
-    if (await dibuja.count()) {
-      await trazo(p, [0.2, 0.3], [0.8, 0.3]);
+    const juego = p.locator('.gg-dibuja, .gg-adivina');
+    await juego.waitFor();
+    const dibuja = await p.locator('.gg-dibuja').count();
+    const campo = p.locator('.gg-campo');
+    const palabras = p.locator('.gg-palabras button');
+    const abiertas = p.locator('.gg-palabras:not(.gg-quieto) button:enabled');
+    if (practica && !dibuja) {
+      if (await campo.count()) await campo.fill('p');
+      await abiertas.first().click();
+      return;
+    }
+    const jugar = async () => {
+      if (dibuja) {
+        await trazo(p, [0.2, 0.3], [0.8, 0.3]);
+        if (aMedias) {
+          await aMedias();
+          await p.locator('.papel canvas').waitFor();
+          comprueba(await boton(p, 'Deshacer').isEnabled(), 'Al recargar se ha perdido el dibujo');
+        }
+        await trazo(p, [0.8, 0.3], [0.5, 0.8]);
+        return;
+      }
+      /* La palabra está en el móvil de quien dibuja: se mira. */
+      let buena = '';
+      for (let i = 0; i < 50 && !buena; i++) {
+        for (const m of todos) {
+          const toca = m.locator('.gg-toca b');
+          if (await toca.count()) buena = (await toca.textContent()).trim().replace(/^(un|una|unos|unas|el|la) /i, '').toLowerCase();
+        }
+        if (!buena) await espera(200);
+      }
+      comprueba(buena, 'Nadie tiene la palabra');
+      /* Con ayuda no se escribe: seis botones que se abren al rato. */
+      const escribe = await campo.count();
+      if (escribe) await campo.fill('a');
+      await abiertas.first().waitFor();
+      const textos = async () => (await palabras.allTextContents()).map((t) => t.trim().toLowerCase());
+      /* Primero una mala: se quita y hay que esperar, también tras recargar. */
+      const antes = await textos();
+      const mala = antes.find((t) => t !== buena);
+      await palabras.nth(antes.indexOf(mala)).click();
       if (aMedias) {
         await aMedias();
-        await p.locator('.papel canvas').waitFor();
-        comprueba(await boton(p, 'Deshacer').isEnabled(), 'Al recargar se ha perdido el dibujo');
+        await juego.waitFor();
+        if (escribe) {
+          await campo.fill(mala);
+          comprueba(!(await textos()).includes(mala), 'Al recargar se puede volver a elegir la fallada');
+        } else comprueba(await p.locator('.gg-palabras button.gg-mala').count() === 1, 'Al recargar se puede volver a tocar la fallada');
+      } else {
+        /* Solo puntúa el primero: se deja tiempo a quien está recargando. */
+        await espera(5000);
       }
-      await trazo(p, [0.8, 0.3], [0.5, 0.8]);
-      return;
-    }
-    const palabras = p.locator('.gg-palabras button');
-    if (practica) {
-      await palabras.first().click();
-      return;
-    }
-    /* La palabra está en el móvil de quien dibuja: se mira. */
-    let buena = '';
-    for (let i = 0; i < 50 && !buena; i++) {
-      for (const m of todos) {
-        const toca = m.locator('.gg-toca b');
-        if (await toca.count()) buena = (await toca.textContent()).trim().replace(/^(un|una|unos|unas) /i, '').toLowerCase();
+      /* Parte de la palabra; si no basta para que salga, una letra más. */
+      if (escribe) {
+        for (let n = 3; ; n++) {
+          await campo.fill(buena.slice(0, n));
+          if ((await textos()).includes(buena) || n >= buena.length) break;
+        }
       }
-      if (!buena) await espera(200);
+      await p.locator('.gg-quieto').waitFor({ state: 'detached' });
+      const ahora = await textos();
+      comprueba(ahora.includes(buena), `«${buena}» no está entre las palabras`);
+      await palabras.nth(ahora.indexOf(buena)).click();
+    };
+    try {
+      await jugar();
+    } catch (e) {
+      /* En cuanto alguien acierta se acaba para todos. */
+      if (await juego.count()) throw e;
     }
-    comprueba(buena, 'Nadie tiene la palabra');
-    const textos = (await palabras.allTextContents()).map((t) => t.trim().toLowerCase());
-    comprueba(textos.includes(buena), `«${buena}» no está entre las palabras`);
-    /* Primero una mala: se apaga y hay que esperar, también tras recargar. */
-    const mala = palabras.nth(textos.findIndex((t) => t !== buena));
-    await mala.click();
-    if (aMedias) {
-      await aMedias();
-      await palabras.first().waitFor();
-      comprueba(/gg-mala/.test(await mala.getAttribute('class')), 'Al recargar se puede volver a tocar la fallada');
-    }
-    await p.locator('.gg-quieto').waitFor({ state: 'detached' });
-    await palabras.nth(textos.indexOf(buena)).click();
   },
 
   /* Los tres de las batallas (docs/batallas.md). */

@@ -31,8 +31,8 @@
 .tanteo { position: absolute; top: 10.5vmin; right: 1.5vmin; width: 29vmin; color: #17324d; }
 .tanteo p { margin: 0 0 .6vmin; padding: .4vmin 0; border-radius: 2vmin; background: #17324d; color: #fff8e6; font-size: 2.4vmin; text-align: center; }
 .tanteo ul { margin: 0; padding: 0; list-style: none; }
-.tanteo li { display: flex; align-items: center; height: 9vmin; margin-bottom: .4vmin; padding: 0 .6vmin; border: .4vmin solid #17324d; border-radius: 2vmin; background: #fff8e6; }
-.tanteo.muchos li { height: 6.6vmin; margin-bottom: .3vmin; }
+.tanteo li { display: flex; align-items: center; margin-bottom: .4vmin; padding: 0 .6vmin; border: .4vmin solid #17324d; border-radius: 2vmin; background: #fff8e6; }
+.tanteo.muchos li { margin-bottom: .3vmin; }
 .tanteo li.tira { background: #ffcf3f; transform: translateX(-2vmin); }
 .tanteo li.fuera { opacity: .5; }
 .tanteo .cara-t { width: 6vmin; height: 6vmin; margin-right: 1vmin; }
@@ -46,18 +46,33 @@
 .muchos .cuantas { font-size: 2.3vmin; }
 .muchos .cifras { line-height: 1.1; }
 .cuantas .ico { margin-right: .4vmin; }
+.puntitos { display: flex; height: 2vmin; margin-top: .3vmin; }
+.puntitos i { width: 1.4vmin; height: 1.4vmin; margin-right: .6vmin; border: .3vmin solid #17324d; border-radius: 50%; background: #fff; }
+.puntitos i.si { background: #f0476b; }
+.tanteo li { height: 10.4vmin; }
+.tanteo.muchos li { height: 8.4vmin; }
+.muchos .puntitos { height: 1.6vmin; margin-top: .1vmin; }
+.muchos .puntitos i { width: 1.1vmin; height: 1.1vmin; }
+/* Con más de ocho no caben tres líneas: los puntos, al lado de las cifras. */
+.tanteo.llenos li { height: 6.6vmin; }
+.llenos .datos { position: relative; }
+.llenos .puntitos { position: absolute; right: 0; bottom: .3vmin; margin: 0; }
+.llenos .puntitos i { width: .7vmin; height: .7vmin; margin: 0 0 0 .2vmin; border-width: .2vmin; }
+.llenos .cuantas { min-width: 5.5vmin; }
 .cuantas em { display: inline-block; font-style: normal; animation: latido .45s ease-out; }
 @keyframes latido { 40% { transform: scale(1.5); } }
 @media (orientation: portrait) {
   .tira-t { right: 0; top: 11vmin; }
   .tanteo { top: auto; right: 2vmin; bottom: 2vmin; left: 2vmin; width: auto; }
   .tanteo ul { display: flex; flex-wrap: wrap; justify-content: space-between; }
-  .tanteo li, .tanteo.muchos li { width: 49%; height: 8.4vmin; }
+  .tanteo li, .tanteo.muchos li, .tanteo.llenos li { width: 49%; height: 8.4vmin; }
   .tanteo li.tira { transform: none; }
   /* De pie hay ancho de sobra: en una línea. */
   .datos { display: flex; align-items: center; }
   .datos b, .muchos .datos b { flex: 1; min-width: 0; font-size: 3vmin; }
-  .cuantas, .muchos .cuantas { min-width: 7vmin; font-size: 3.2vmin; }
+  .cuantas, .muchos .cuantas, .llenos .cuantas { min-width: 7vmin; font-size: 3.2vmin; }
+  .puntitos, .muchos .puntitos, .llenos .puntitos { position: static; flex: none; margin: 0 0 0 1vmin; }
+  .puntitos i, .muchos .puntitos i, .llenos .puntitos i { width: 1.1vmin; height: 1.1vmin; margin: 0 0 0 .3vmin; border-width: .25vmin; }
 }
 
 /* Gestos */
@@ -121,7 +136,12 @@
 
 /* Lo del tablero en las otras escenas */
 .anuncio { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 3; display: flex; align-items: center; justify-content: center; background: rgba(23, 50, 77, .5); pointer-events: none; }
-.anuncio .figura { display: block; width: 34vmin; height: 41vmin; margin: -3vmin auto 0; }
+.anuncio .cartelon { max-width: 92%; }
+.figuras { display: flex; flex-wrap: wrap; justify-content: center; margin-top: -3vmin; }
+.anuncio .figura { display: block; width: 34vmin; height: 41vmin; }
+.anuncio .bingos.varios .figura { width: 15vmin; height: 18vmin; }
+.anuncio .bingos h2 { font-size: 7vmin; }
+.anuncio .bingos.varios h2 { font-size: 5vmin; }
 .anuncio h2 { font-size: 8vmin; color: #c4254c; }
 .anuncio b { display: inline-block; padding: 0 4vmin; border-radius: 3vmin; background: #1f7a35; color: #fff; font-size: 7vmin; font-weight: 400; }
 .lados { position: absolute; top: 11vmin; right: 2vmin; left: 2vmin; z-index: 1; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }

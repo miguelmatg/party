@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
-  garabatos as puro, barajar, opciones, muestra, paraProbar, corta, recortar, aligerar, castigo, lotesNuevos, juntar, lienzoVacio, validaVivo,
-  COLORES, GRUESOS, DURA, type Reto, type Jugada, type Trazo, type Lienzo,
+  garabatos as puro, barajar, buscar, muestra, paraProbar, corta, recortar, aligerar, castigo, lotesNuevos, juntar, lienzoVacio, validaVivo,
+  COLORES, GRUESOS, DURA, ABREN, type Reto, type Jugada, type Trazo, type Lienzo,
 } from './garabatos-reglas.ts';
 import { Papel, pintar } from './papel.tsx';
 import { recordado } from './guardado.ts';
@@ -140,14 +140,32 @@ function SeDibuja({ trazos }: { trazos: Trazo[] }) {
   return <div class="gg-muestra"><canvas ref={lienzo} width={400} height={400} /></div>;
 }
 
-/** Las palabras para elegir. Lo hecho se guarda: recargar no quita las falladas ni da más tiempo. */
+/* Con el teclado abierto se quita lo de alrededor, y con muy poco sitio también la muestra (garabatos.css).
+   Lo que queda a la vista lo dice visualViewport: en iOS el teclado no encoge la página. */
+function teclado(campo: HTMLElement | null) {
+  const alto = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const abierto = !!campo && document.activeElement === campo && alto < 450;
+  document.body.classList.toggle('gg-teclado', abierto);
+  document.body.classList.toggle('gg-poco', abierto && alto < 340);
+  if (!abierto) return;
+  /* Arriba del todo, que iOS desplaza la página para enseñar el campo. */
+  window.scrollTo(0, 0);
+  const cuerpo = campo!.closest('.cuerpo');
+  if (cuerpo) cuerpo.scrollTop = 0;
+}
+/* autocorrect no está en los tipos. */
+const SIN_AYUDAS = { autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: false } as {};
+
+/** Adivinar: escribiendo o, con ayuda, con seis botones. Lo hecho se guarda: recargar no quita las falladas, la espera ni da más tiempo. */
 function Adivina({ reto, ayuda, practica, partida, alTerminar, alMarcar, dibujo, alAcertar }: PropsMovil<Reto, Jugada> & { dibujo?: Trazo[]; alAcertar?(): void }) {
   const guardado = useMemo(() => recordado(partida, () => ({
     desde: Date.now(), orden: barajar(reto.opciones, Math.random), mal: [] as string[], hasta: 0, ms: 0,
   })), []);
   const [estado, setEstado] = useState(guardado.valor);
+  const [texto, setTexto] = useState('');
   const [fin, setFin] = useState(false);
   const [, despertar] = useState(0);
+  const campo = useRef<HTMLInputElement>(null);
   const avisado = useRef(false);
   const cambiar = (v: typeof estado) => { guardado.cambiar(v); setEstado(v); };
   const acabar = (j: Jugada | null) => {
@@ -156,6 +174,8 @@ function Adivina({ reto, ayuda, practica, partida, alTerminar, alMarcar, dibujo,
     alTerminar(j);
   };
   const acertado = estado.ms > 0;
+  const abre = practica ? 0 : estado.desde + ABREN;
+  const cerrados = ayuda && Date.now() < abre;
 
   useEffect(() => {
     if (practica) return;
@@ -167,20 +187,42 @@ function Adivina({ reto, ayuda, practica, partida, alTerminar, alMarcar, dibujo,
     }, Math.max(0, guardado.valor.desde + DURA - Date.now()));
     return () => clearTimeout(t);
   }, []);
+  useEffect(() => {
+    if (!cerrados) return;
+    const t = window.setTimeout(() => despertar((n) => n + 1), abre - Date.now());
+    return () => clearTimeout(t);
+  }, [cerrados]);
   /* Tras fallar, unos segundos sin tocar. */
-  const dura = castigo(estado.mal.length);
+  const dura = castigo(estado.mal.length, ayuda);
   const falta = Math.max(0, Math.min(dura, estado.hasta - Date.now()));
   useEffect(() => {
     if (!falta) return;
     const t = window.setTimeout(() => despertar((n) => n + 1), falta);
     return () => clearTimeout(t);
   }, [estado.hasta]);
+  const mirar = () => teclado(campo.current);
+  useEffect(() => {
+    const vista = window.visualViewport;
+    if (vista) vista.addEventListener('resize', mirar);
+    window.addEventListener('resize', mirar);
+    return () => {
+      if (vista) vista.removeEventListener('resize', mirar);
+      window.removeEventListener('resize', mirar);
+      teclado(null);
+    };
+  }, []);
+  useEffect(() => {
+    if (!acertado && !fin) return;
+    campo.current?.blur();
+    teclado(null);
+  }, [acertado, fin]);
 
   const elegir = (palabra: string) => {
     const v = guardado.valor, ahora = Date.now();
-    if (v.ms || fin || ahora < v.hasta || v.mal.indexOf(palabra) >= 0) return;
+    if (v.ms || fin || ahora < v.hasta || v.mal.indexOf(palabra) >= 0 || (ayuda && ahora < abre)) return;
+    setTexto('');
     if (palabra !== reto.palabra) {
-      cambiar({ ...v, mal: v.mal.concat(palabra), hasta: ahora + castigo(v.mal.length + 1) });
+      cambiar({ ...v, mal: v.mal.concat(palabra), hasta: ahora + castigo(v.mal.length + 1, ayuda) });
       return;
     }
     const ms = Math.max(1, Math.min(DURA, ahora - v.desde));
@@ -189,24 +231,32 @@ function Adivina({ reto, ayuda, practica, partida, alTerminar, alMarcar, dibujo,
     alAcertar?.();
     acabar({ ms });
   };
+  /* El teclado tarda un poco en salir. */
+  const escribiendo = () => { mirar(); window.setTimeout(mirar, 300); };
 
-  const validas = opciones(reto, ayuda);
-  const lista = estado.orden.filter((p) => validas.indexOf(p) >= 0);
+  const lista = ayuda ? estado.orden : buscar(texto, estado.mal);
+  const dice = acertado ? `¡Sí! ${reto.palabra}` : fin ? 'Se ha acabado el tiempo' : falta ? 'No era. Espera…'
+    : cerrados ? 'Los botones se abren enseguida' : ayuda ? '¿Qué está dibujando?'
+    : texto.trim() && !lista.length ? 'No está en la lista' : '';
   return (
     <div class={`gg-movil gg-adivina${practica ? ' gg-practica' : ''}`}>
       {!practica && <Reloj pasado={Date.now() - estado.desde} />}
       {dibujo && <SeDibuja trazos={dibujo} />}
-      <p class={`gg-dice${acertado ? ' gg-bien' : ''}`} aria-live="polite">
-        {acertado ? `¡Sí! ${reto.palabra}` : fin ? 'Se ha acabado el tiempo' : falta ? 'No era. Espera…' : '¿Qué está dibujando?'}
-      </p>
+      {!ayuda && (
+        <input ref={campo} class="gg-campo" type="text" {...SIN_AYUDAS} value={texto} maxLength={30} disabled={acertado || fin}
+          placeholder="¿Qué es? Escribe" aria-label="¿Qué está dibujando?"
+          onInput={(e) => setTexto(e.currentTarget.value)} onFocus={escribiendo} onBlur={() => teclado(null)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && lista.length === 1) elegir(lista[0]!); }} />
+      )}
+      <p class={`gg-dice${acertado ? ' gg-bien' : ''}`} aria-live="polite">{dice}</p>
       <div class="gg-castigo" aria-hidden="true">
         {falta > 0 && !acertado && <i key={estado.hasta} style={{ animationDuration: `${dura}ms`, animationDelay: `-${dura - falta}ms` }} />}
       </div>
-      <div class={`gg-palabras${lista.length <= 6 ? ' gg-pocas' : ''}${falta ? ' gg-quieto' : ''}`}>
-        {lista.map((p) => (
-          <button type="button" key={p} disabled={acertado || fin || estado.mal.indexOf(p) >= 0}
-            class={acertado && p === reto.palabra ? 'gg-buena' : estado.mal.indexOf(p) >= 0 ? 'gg-mala' : ''}
-            aria-disabled={!!falta} onClick={() => elegir(p)}>
+      {/* Sin que el campo pierda el foco: si se cierra el teclado, el botón se mueve y el toque falla. */}
+      <div class={`gg-palabras${ayuda ? ' gg-pocas' : ''}${falta ? ' gg-quieto' : ''}`} onMouseDown={(e) => e.preventDefault()}>
+        {!acertado && !fin && lista.map((p) => (
+          <button type="button" key={p} disabled={cerrados || estado.mal.indexOf(p) >= 0}
+            class={estado.mal.indexOf(p) >= 0 ? 'gg-mala' : ''} aria-disabled={!!falta} onClick={() => elegir(p)}>
             <span>{corta(p)}</span>
           </button>
         ))}
@@ -257,7 +307,7 @@ function Pantalla({ vivo, protagonista }: PropsPantalla<Reto>) {
   );
 }
 
-/* Enseña qué hacer: uno dibuja con el dedo y los demás tocan la palabra. Todo en CSS. */
+/* Enseña qué hacer: uno dibuja con el dedo y los demás escriben una letra y tocan la palabra. Todo en CSS. */
 function Demo() {
   return (
     <div class="gg-demo" aria-hidden="true">
@@ -271,7 +321,8 @@ function Demo() {
           <svg class="gg-lapiz" viewBox="0 0 40 40"><path d="M2 38l4-12L28 4l8 8-22 22z" fill="#ffb22e" stroke="#17324d" stroke-width="3" stroke-linejoin="round" /><path d="M2 38l4-12 8 8z" fill="#ffd9b3" stroke="#17324d" stroke-width="3" stroke-linejoin="round" /></svg>
         </div>
         <div class="gg-elige">
-          <b>Gato</b><b class="gg-esta">Pez<i /></b><b>Pato</b>
+          <em><span>p</span></em>
+          <div><b>Pato</b><b class="gg-esta">Pez<i /></b><b>Pizza</b></div>
         </div>
       </div>
     </div>

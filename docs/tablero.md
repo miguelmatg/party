@@ -25,19 +25,18 @@ Un circuito de 30 casillas (`src/tablero/pueblo.ts`). Por turnos, cada uno tira 
 
 ## Bingo
 
-- Al empezar, cada casilla menos la Salida recibe un número del 1 al 10, repartidos por igual.
-- Cada jugador tiene un cartón de números distintos: 3 con 2 o 3 jugadores, 4 con 4 o 5, 6 desde 6.
-- Al acabar cada movimiento se canta el número de la casilla donde se ha quedado (y el de la casilla de paso, si fue Avanza o Retrocede).
-- Cada uno toca en su móvil los números cantados que tiene. Los no cantados no se pueden marcar.
-- «¡Bingo!» con todo marcado: +10 y cartones nuevos para todos, sin números cantados. Sin tenerlo: no puede cantar hasta que alguien vuelva a tirar. Solo en `tirada` y `mueve`.
-- Con ayudas: se marca solo, y canta solo a los 3 s de completarlo, contados cuando ya no anda ninguna ficha (en `tirada`).
+- Va solo: nadie marca ni canta. Cada casilla (menos la Salida) tiene un número del 1 al 10 y cada jugador un cartón de números distintos: 3 con 2 o 3 jugadores, 4 con 4 o 5, 6 desde 6.
+- Al caer alguien en una casilla sale su número y se marca en todos los cartones que lo tengan. Se ve al acabar el movimiento, no antes.
+- Quien completa el cartón se lleva +10; si son varios a la vez, todos. Después, cartones nuevos para todos.
+- Se cobra en el primer `finMueve` de la tirada, que entonces se queda en `mueve` sin pasos: la pantalla lo anuncia 3,8 s y manda otro `finMueve`, que sigue como siempre (batalla, turno o ronda). Si alguien acaba de ganar la partida, no hay bingo.
+- En la tele, el marcador enseña los puntos de cada cartón, llenos los marcados. En el móvil, el cartón sin botones y «Te falta el 7» o «Te faltan 2».
 
 ## Lo que viaja y se guarda
 
 ```ts
 // src/tablero/tipos.ts
 export type Modo = 'party' | 'tablero';
-export interface Carton { numeros: number[]; marcados: number[]; bloqueado: boolean }
+export interface Carton { numeros: number[]; marcados: number[] }
 export interface Ficha { casilla: number; copas: number; carton: Carton }
 export type Sorpresa = 'robar' | 'lluvia' | 'copa' | 'cambio';
 /** Lo que la pantalla anima, en orden. */
@@ -60,18 +59,17 @@ export interface Tablero {
   tirada: number;            // sube con cada tirada: los mensajes viejos no valen
   copa: number;              // casilla
   numeros: number[];         // por casilla; 0 en la Salida
-  cantados: number[];
-  ultimo: number[];          // los cantados en la última tirada
+  ultimo: number[];          // los números salidos en la última tirada
   fichas: Record<string, Ficha>;
   pasos: Paso[];             // de la tirada en curso o la última
   batalla: Batalla | null;
-  bingo: { id: string; tirada: number } | null; // el último cantado, para anunciarlo
+  bingo: { ids: string[]; tirada: number } | null; // el último, para anunciarlo
 }
 ```
 
 - `Partida` y `Vista` llevan `modo`, `copas` (1, 2 o 3, elegidas en la sala) y `tab: Tablero | null` (null fuera del tablero). A cada móvil le llega `tab` entero.
-- Del móvil: `{t:'modo', modo}`, `{t:'copas', copas}` (máster, en la sala), `{t:'tirar', tirada}`, `{t:'voto', equipo, tirada}`, `{t:'marcar', numero}`, `{t:'bingo'}`.
-- De la pantalla: `{t:'tirarSolo', tirada}`, `{t:'finMueve', tirada}`, `{t:'bingoSolo', id}`.
+- Del móvil: `{t:'modo', modo}`, `{t:'copas', copas}` (máster, en la sala), `{t:'tirar', tirada}`, `{t:'voto', equipo, tirada}`.
+- De la pantalla: `{t:'tirarSolo', tirada}`, `{t:'finMueve', tirada}`.
 - En `resultado`, el máster toca «Seguir» y se vuelve a `tirada`.
 
 ## Pantalla
@@ -90,5 +88,5 @@ export interface Tablero {
 
 - **Sala (máster)**: primero «Tablero» o «Party». Con Tablero, copas 1, 2 o 3 en lugar del número de juegos.
 - **tirada, me toca**: dados y «¡Tira!» enorme en la zona del pulgar. **No me toca**: «Tira Ana».
-- Siempre en `tirada` y `mueve`: mis monedas y copas, a cuántas casillas está la copa, y el cartón con el botón «¡Bingo!».
+- Siempre en `tirada` y `mueve`: mis monedas y copas, a cuántas casillas está la copa, y el cartón.
 - **batalla sin mí**: «¿Quién gana?» con los dos equipos en dos botones grandes.
