@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- La página donde arte/dibujar.cjs pinta las imágenes. La letra es la del letrero de la casilla de salida. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&display=block">
+<script type="importmap">
+{ "imports": { "three": "../node_modules/three/build/three.module.js", "three/addons/": "../node_modules/three/examples/jsm/" } }
+</script>
+<script type="module">
+import * as W from './mundo.js';
+import { estudio, PRE } from './pers.js';
+const { T } = W;
+
+if (!(await document.fonts.load('40px "Titan One"')).length) window.sinLetra = true;
+
+const webp = (lienzo, calidad) => lienzo.toDataURL('image/webp', calidad).split(',')[1];
+
+/** El mapa en sus tres medidas y dónde cae cada casilla en él. */
+window.mapa = () => {
+  const ancho = 3840, alto = 2160;
+  const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setSize(ancho, alto);
+  r.shadowMap.enabled = true;
+  r.shadowMap.type = T.PCFSoftShadowMap;
+  r.toneMapping = T.NoToneMapping;
+  r.setClearColor('#35bcd6', 1);
+  const escena = new T.Scene();
+  escena.add(W.pueblo());
+  W.luces(escena, 24);
+  const camara = new T.PerspectiveCamera(20.5, ancho / alto, 0.5, 300);
+  camara.position.set(3, 49, 56);
+  camara.lookAt(0, 0, 0.3);
+  camara.updateMatrixWorld();
+
+  const casillas = W.ORDEN.map((tipo, i) => {
+    const p = W.sitio(i).p;
+    const a = new T.Vector3(p.x, 0.9, p.z).project(camara);
+    const cerca = +(1 / camara.position.distanceTo(p)).toFixed(5);
+    return { tipo, x: +((a.x + 1) / 2).toFixed(4), y: +((1 - a.y) / 2).toFixed(4), tam: +(cerca / 0.0145).toFixed(3) };
+  });
+
+  r.render(escena, camara);
+  const imagenes = {};
+  for (const [nombre, w] of [['alta', 3840], ['media', 2880], ['ligera', 1920]]) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = (w * 9) / 16;
+    const x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(r.domElement, 0, 0, c.width, c.height);
+    imagenes[`mapa-${nombre}`] = webp(c, 0.84);
+  }
+  r.dispose();
+  r.forceContextLoss();
+  return { imagenes, casillas };
+};
+
+window.personajes = (nombres) => {
+  const e = estudio();
+  const imagenes = {};
+  for (const nombre of nombres) {
+    const p = PRE.find((x) => x.n.toLowerCase() === nombre);
+    imagenes[`p-${nombre}`] = webp(e.pinta(p.a), 0.88);
+  }
+  e.cierra();
+  return imagenes;
+};
+
+window.listo = true;
+</script>

@@ -1,0 +1,23 @@
+name: tests
+
+# En main los tests los pasa el workflow «publicar» antes de publicar.
+# El PR de release se fusiona solo en segundos: en él se salta el trabajo, porque si no
+# quedaría siempre una comprobación fallida.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
