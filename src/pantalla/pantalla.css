@@ -8,6 +8,16 @@
 .pantalla .cerrar { display: flex; align-items: center; justify-content: center; width: 7vmin; height: 7vmin; min-width: 44px; min-height: 44px; padding: 0; border-radius: 2vmin; background: rgba(255, 248, 230, .85); box-shadow: none; }
 .cerrar svg { width: 3vmin; height: 3vmin; min-width: 16px; min-height: 16px; }
 .pantalla .cerrar:focus { outline: none; box-shadow: 0 0 0 .8vmin #ffcf3f, 0 0 0 1.4vmin #17324d; }
+.pantalla .cerrar.altavoz { right: 11vmin; }
+.cerrar.altavoz svg { width: 4vmin; height: 4vmin; min-width: 24px; min-height: 24px; }
+.pide-sonido { position: absolute; top: 3vmin; right: 20vmin; z-index: 2; margin: 0; padding: 1vmin 2vmin; border: .4vmin solid #17324d; border-radius: 3vmin; background: #ffcf3f; color: #17324d; font-size: 2.4vmin; pointer-events: none; animation: pide-sonido .3s 1s both; }
+@keyframes pide-sonido { from { opacity: 0; } }
+/* Con menos de 629 px de lado, los botones ya no bajan de 44 px. */
+@media (orientation: landscape) and (max-height: 628px), (orientation: portrait) and (max-width: 628px) {
+  .pantalla .cerrar.altavoz { right: calc(4vmin + 44px); }
+  /* Abajo: arriba taparía el aviso de la sala. */
+  .pide-sonido { top: auto; right: 2vmin; bottom: 2vmin; }
+}
 .aviso { position: absolute; top: 2vmin; left: 2vmin; z-index: 2; margin: 0; padding: 1.2vmin 2vmin; border-radius: 2vmin; background: #17324d; color: #fff; font-size: 2.6vmin; }
 .confirma { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 3; display: flex; align-items: center; justify-content: center; background: rgba(23, 50, 77, .7); }
 .confirma > div { max-width: 92vmin; padding: 5vmin; border-radius: 4vmin; background: #fff8e6; text-align: center; }

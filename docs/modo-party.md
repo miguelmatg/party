@@ -30,6 +30,7 @@ Cada entrada es un trozo aparte que se descarga solo cuando hace falta. También
 Arriba a la derecha, en cualquier fase. Abrirlo no para el juego.
 
 - **Salir de la sala** (todos): se quita de la partida y vuelve al inicio; si vuelve a entrar, es alguien nuevo. Si mandaba, el mando pasa enseguida. No bloquea a los demás y, si no queda nadie, se vuelve a la sala. Sin conexión, sale igual, pero la pantalla lo sigue teniendo como desconectado.
+- **Sonido** (máster): volumen de música y efectos de la pantalla ([sonido](sonido.md)).
 - **Terminar la partida** (máster, fuera de la sala): todos a la sala, con la misma gente y los puntos a cero.
 - **Cerrar la sala** (máster): para todos, como el botón de la pantalla.
 

@@ -1,0 +1,176 @@
+/* «Penaltis»: el móvil en píxeles y la pantalla grande en unidades de pantalla. */
+.pe-porteria, .pe-balon, .pe-guante, .pe-flecha { display: block; }
+.pe-balon, .pe-guante, .pe-flecha { width: 100%; height: 100%; }
+
+/* ---------- Móvil ---------- */
+.pe-movil { display: flex; flex-direction: column; width: 100%; text-align: center; }
+.pe-movil > * { flex: none; }
+.movil .pe-que { display: flex; align-items: center; justify-content: center; min-height: 40px; margin: 4px 0; font: 400 22px/1.2 "Titan One", sans-serif; }
+.pe-que svg { width: 32px; height: 32px; margin-right: 8px; }
+.pe-que b { min-width: 36px; margin-left: 10px; border: 3px solid #17324d; border-radius: 12px; background: #ffcf3f; font-weight: 400; }
+.pe-que .pe-prisa { background: #f0476b; color: #fff; }
+.pe-arco { position: relative; height: 180px; margin: auto 0; border-bottom: 8px solid #17324d; background: linear-gradient(#a9dcf5 72%, #4f9a3d 72%); }
+.pe-arco .pe-porteria { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.pe-huecos { position: absolute; top: 14px; right: 14px; bottom: 6px; left: 14px; display: flex; }
+.movil .pe-huecos button { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; min-width: 0; margin: 0 3px; padding: 0; border: 3px solid #17324d; border-radius: 14px; background: rgba(255, 248, 230, .88); box-shadow: 0 4px 0 #17324d; -webkit-tap-highlight-color: transparent; }
+.movil .pe-huecos button:active { transform: translateY(3px); box-shadow: 0 1px 0 #17324d; }
+.movil .pe-huecos button:disabled { opacity: .45; }
+.pe-huecos .pe-flecha { width: 48px; height: 48px; margin-bottom: 10px; }
+.pe-huecos .pe-balon, .pe-huecos .pe-guante { width: 44px; height: 44px; }
+.pe-lista { display: flex; justify-content: center; margin: 14px 0 0; padding: 0; list-style: none; }
+.pe-lista li { width: 50px; height: 60px; margin: 0 4px; border: 3px solid #17324d; border-radius: 12px; background: #fff; }
+.pe-lista small { display: block; font: 900 13px/18px "Sofia Sans", sans-serif; }
+.pe-lista i { display: block; font: 400 22px/32px "Titan One", sans-serif; font-style: normal; }
+.pe-lista .pe-flecha { width: 32px; height: 32px; margin: 0 auto; }
+.pe-lista .pe-ahora { background: #ffcf3f; transform: translateY(-4px); }
+.pe-lista .pe-puesto { background: #a9dcf5; }
+.movil .pe-nota { min-height: 24px; margin: 8px 0 auto; font-weight: 700; }
+.pe-botones { display: flex; min-height: 58px; margin: 8px 0 10px; }
+.movil .pe-botones button { flex: 1; height: 58px; margin: 0 6px; border: 3px solid #17324d; border-radius: 20px; font-size: 22px; }
+.pe-botones .pe-borrar { background: #fff; box-shadow: 0 5px 0 #17324d; color: #17324d; }
+.pe-botones .pe-listo { background: #37a84e; box-shadow: 0 5px 0 #17324d; color: #fff; }
+.movil .pe-botones button:disabled { opacity: .4; }
+@media (max-height: 640px) {
+  .movil .pe-que { min-height: 34px; margin: 0 0 4px; font-size: 18px; }
+  .pe-arco { height: 138px; }
+  .pe-huecos .pe-flecha { width: 36px; height: 36px; margin-bottom: 6px; }
+  .pe-huecos .pe-balon, .pe-huecos .pe-guante { width: 34px; height: 34px; }
+  .pe-lista { margin-top: 8px; }
+  .movil .pe-nota { margin-top: 4px; font-size: 16px; }
+  .pe-botones { min-height: 48px; margin: 4px 0 6px; }
+  .movil .pe-botones button { height: 48px; font-size: 20px; }
+}
+
+/* ---------- Pantalla y demostración ---------- */
+.pe-pantalla, .pe-demo { display: flex; align-items: center; justify-content: center; }
+.juego .pe-pantalla { margin: auto 0; }
+/* No más de 28 de alto: debajo tienen que caber los personajes con su letrero. */
+.pe-campo { position: relative; flex: none; width: 48vmin; height: 28vmin; }
+.pe-campo .pe-porteria { width: 48vmin; height: 22vmin; }
+.pe-punto { position: absolute; bottom: 0; left: 50%; width: 6vmin; height: 6vmin; margin-left: -3vmin; }
+.pe-duda { position: absolute; top: 5vmin; right: 0; left: 0; color: #ffcf3f; font: 400 12vmin/14vmin "Titan One", sans-serif; text-shadow: 0 1vmin 0 #17324d; animation: pe-duda 1.2s ease-in-out infinite; }
+@keyframes pe-duda { 50% { transform: translateY(-1.4vmin); } }
+.pe-cartel { flex: none; min-width: 17vmin; margin: 0 1vmin; padding: 1vmin 0 1.4vmin; border: .6vmin solid #17324d; border-radius: 3vmin; background: #fff8e6; box-shadow: 0 1.2vmin 0 rgba(23, 50, 77, .35); color: #17324d; text-align: center; }
+.pe-cartel p { display: flex; align-items: center; justify-content: center; margin: 0; font: 400 3.6vmin/5vmin "Titan One", sans-serif; }
+.pe-cartel p svg { width: 4vmin; height: 4vmin; margin-right: 1vmin; }
+.pe-cartel div { display: flex; justify-content: center; }
+.pe-cartel figure { width: 9.6vmin; margin: 0; }
+.pe-cartel img { display: block; width: 9vmin; height: 10.9vmin; margin: 0 auto -1.4vmin; }
+.pe-cartel figcaption { position: relative; overflow: hidden; font: 900 2.2vmin/3.2vmin "Sofia Sans", sans-serif; white-space: nowrap; text-overflow: ellipsis; }
+/* Con uno solo, más grande. */
+.pe-cartel figure:only-of-type { width: 16vmin; }
+.pe-cartel figure:only-of-type img { width: 14vmin; height: 17vmin; margin-bottom: -2.2vmin; }
+
+.pe-d-flechas { position: absolute; top: 2vmin; left: 0; display: flex; width: 100%; justify-content: space-around; }
+.pe-d-flechas svg { width: 8vmin; height: 8vmin; }
+.pe-d-guante { position: absolute; top: 12vmin; left: 50%; width: 9vmin; height: 9vmin; margin-left: -4.5vmin; animation: pe-d-guante 4s ease-in-out infinite; transform: translateX(14vmin); }
+.pe-d-balon { animation: pe-d-balon 4s ease-in infinite; transform: translate(-15vmin, -15vmin); }
+.pe-d-dedo { position: absolute; top: 10vmin; left: 7vmin; width: 7vmin; height: 9vmin; animation: pe-d-dedo 4s ease-in-out infinite; opacity: 0; }
+@keyframes pe-d-dedo { 0% { opacity: 1; transform: translate(6vmin, 8vmin); } 15%, 22% { opacity: 1; transform: translate(0, 0); } 19% { opacity: 1; transform: translate(0, -2vmin) scale(.9); } 35%, 100% { opacity: 0; transform: translate(4vmin, 6vmin); } }
+@keyframes pe-d-balon { 0%, 40% { transform: none; } 55%, 92% { transform: translate(-15vmin, -15vmin); } 100% { transform: none; } }
+@keyframes pe-d-guante { 0%, 40% { transform: none; } 55%, 92% { transform: translateX(14vmin); } 100% { transform: none; } }
+
+/* ---------- Revelado ---------- */
+/* Ocupa toda la pantalla; lo que pasa va en un cuadro de 100 × 100 vmin en el centro. */
+.pe-rev { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 3; overflow: hidden; background: #7cc4ea; color: #17324d; text-align: center; }
+.pe-rev .feria { z-index: 1; background: none; }
+.pe-escenario { position: absolute; top: 50%; left: 50%; width: 100vmin; height: 100vmin; margin: -50vmin 0 0 -50vmin; }
+.pe-escenario > * { position: absolute; }
+.pe-cesped { top: 62vmin; right: -100vmin; left: -100vmin; height: 150vmin; border-top: .8vmin solid #17324d; background: repeating-linear-gradient(#4f9a3d, #4f9a3d 7vmin, #5aab45 7vmin, #5aab45 14vmin); }
+.pe-gradas { top: 36vmin; right: -60vmin; left: -60vmin; height: 30vmin; }
+/* Lejos: un velo del color del cielo, quieto, por encima de las filas. */
+.pe-gradas::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: rgba(124, 196, 234, .4); }
+.pe-marco { top: 30vmin; left: 12vmin; }
+.pe-marco .pe-porteria { width: 76vmin; height: 33vmin; }
+.pe-marco .pe-porteria path:first-child { fill: rgba(23, 50, 77, .5); }
+
+.pe-marcador { z-index: 2; top: 5vmin; left: 18vmin; width: 64vmin; padding: 1vmin 0; border: .7vmin solid #17324d; border-radius: 3vmin; background: #fff8e6; box-shadow: 0 1.2vmin 0 rgba(23, 50, 77, .35); }
+.pe-marcador ol { display: flex; justify-content: center; margin: 0; padding: 0; list-style: none; }
+.pe-marcador li { width: 7vmin; height: 7vmin; margin: 0 .8vmin; border: .5vmin solid #17324d; border-radius: 50%; background: #fff; font: 400 3.6vmin/6vmin "Titan One", sans-serif; }
+.pe-marcador li svg { width: 5vmin; height: 5vmin; margin: .5vmin; }
+.pe-marcador .pe-toca { background: #ffcf3f; }
+.pe-marcador .pe-fue-gol { background: #f0476b; }
+.pe-marcador .pe-fue-parada { background: #37a84e; }
+.pe-cuenta { display: flex; align-items: center; justify-content: center; margin: .8vmin 0 0; }
+.pe-cuenta svg { width: 5vmin; height: 5vmin; margin-right: 1.5vmin; }
+.pe-cuenta i { width: 3.6vmin; height: 3.6vmin; margin: 0 .6vmin; border: .5vmin solid #17324d; border-radius: 50%; background: #d9ccab; }
+.pe-cuenta .pe-llena { background: #37a84e; animation: pe-pum .45s cubic-bezier(.3, 1.8, .5, 1); }
+
+.pe-rotulo { z-index: 5; top: 19vmin; left: 0; width: 100vmin; margin: 0; color: #fff; font: 400 6vmin/10vmin "Titan One", sans-serif; text-shadow: 0 .8vmin 0 #17324d, .4vmin 0 0 #17324d, -.4vmin 0 0 #17324d, 0 -.4vmin 0 #17324d; white-space: nowrap; animation: pe-pum .35s cubic-bezier(.3, 1.6, .5, 1); }
+.pe-rotulo.pe-grande { font-size: 13vmin; }
+.pe-rotulo.pe-largo { font-size: 7vmin; }
+.pe-rotulo.pe-rojo { color: #ffcf3f; }
+.pe-rotulo.pe-verde { color: #b6ff9e; }
+.pe-puntos { display: inline-block; margin-left: 1vmin; }
+.pe-puntos i { display: inline-block; width: 1.8vmin; height: 1.8vmin; margin: 0 .4vmin; border: .4vmin solid #17324d; border-radius: 50%; background: #fff; animation: pe-punto .6s ease-in-out infinite; }
+.pe-puntos i:nth-child(2) { animation-delay: .2s; }
+.pe-puntos i:nth-child(3) { animation-delay: .4s; }
+@keyframes pe-punto { 50% { transform: translateY(-1.6vmin); } }
+@keyframes pe-pum { from { transform: scale(.3); opacity: 0; } }
+
+.pe-nombre { top: 63.5vmin; left: 34vmin; width: 32vmin; margin: 0; overflow: hidden; color: #fff; font: 900 3.2vmin/4.4vmin "Sofia Sans", sans-serif; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 .4vmin 0 #17324d; }
+
+/* El portero: 32 de ancho, con los pies en la línea. */
+.pe-portero { z-index: 2; top: 30vmin; left: 34vmin; width: 32vmin; height: 38.7vmin; }
+.pe-portero img { display: block; width: 100%; height: 100%; }
+.pe-espera .pe-portero, .pe-corre .pe-portero { animation: pe-vaiven .7s ease-in-out infinite; }
+.pe-entra .pe-portero { animation: pe-llega .7s ease-out; }
+@keyframes pe-vaiven { 25% { transform: translateX(-2.5vmin) rotate(-4deg); } 75% { transform: translateX(2.5vmin) rotate(4deg); } }
+@keyframes pe-llega { from { transform: translateY(-20vmin); opacity: 0; } }
+.pe-volando .pe-portero { animation: pe-estira .42s cubic-bezier(.2, .7, .4, 1); }
+.pe-volando.pe-k0 .pe-portero { transform: translate(-17vmin, -3vmin) rotate(-68deg); }
+.pe-volando.pe-k1 .pe-portero { transform: translate(0, -6vmin) scale(1.08); }
+.pe-volando.pe-k2 .pe-portero { transform: translate(17vmin, -3vmin) rotate(68deg); }
+@keyframes pe-estira { from { transform: none; } }
+
+/* Quien tira: 40 de ancho, sale de la izquierda y corre hasta el balón. */
+.pe-tirador { z-index: 3; top: 56vmin; left: 0; width: 40vmin; height: 48.4vmin; animation: pe-sale .3s ease-out; }
+.pe-tirador img { position: relative; display: block; width: 100%; height: 100%; }
+.pe-pies { position: absolute; top: 39.6vmin; left: 10vmin; width: 20vmin; height: 3.6vmin; border-radius: 50%; background: rgba(23, 50, 77, .35); }
+.pe-trote { position: absolute; top: 0; right: 0; bottom: 0; left: 0; transform-origin: 50% 85%; }
+@keyframes pe-sale { from { transform: translateX(-16vmin); opacity: 0; } }
+.pe-espera .pe-trote { animation: pe-respira .8s ease-in-out infinite; }
+@keyframes pe-respira { 50% { transform: scale(1.03, .96); } }
+.pe-ya .pe-tirador { transform: translate(15vmin, -6vmin); animation: pe-carrera .5s linear; }
+.pe-corre .pe-trote, .pe-vuela .pe-trote { animation: pe-zancada .25s ease-in-out 3; }
+@keyframes pe-carrera { from { transform: none; } }
+@keyframes pe-zancada { 50% { transform: translateY(-3.5vmin) rotate(9deg); } }
+.pe-marcado.pe-gol .pe-trote { animation: pe-salta .5s ease-in-out infinite; }
+.pe-marcado.pe-parada .pe-trote { transform: rotate(-8deg) scale(1.03, .93); }
+@keyframes pe-salta { 50% { transform: translateY(-6vmin); } }
+
+/* El balón: de 9 de ancho, en el punto. Una capa lo lleva a lo ancho, otra a lo hondo. */
+.pe-lanzado { z-index: 4; top: 83.5vmin; left: 45.5vmin; width: 9vmin; height: 9vmin; }
+.pe-sombra, .pe-bx, .pe-by, .pe-rebote { position: absolute; top: 0; left: 0; width: 9vmin; height: 9vmin; }
+.pe-sombra i { position: absolute; bottom: -1.2vmin; left: .5vmin; width: 8vmin; height: 2.4vmin; border-radius: 50%; background: rgba(23, 50, 77, .4); }
+.pe-volando .pe-bx { animation: pe-desde .45s linear; }
+.pe-volando .pe-by, .pe-volando .pe-sombra { animation: pe-desde .45s cubic-bezier(.2, .6, .5, 1); }
+.pe-volando .pe-balon { animation: pe-gira .45s linear; }
+.pe-volando.pe-t0 .pe-bx { transform: translateX(-25vmin); }
+.pe-volando.pe-t2 .pe-bx { transform: translateX(25vmin); }
+.pe-volando .pe-by { transform: translateY(-42vmin) scale(.75); }
+.pe-volando .pe-sombra { transform: translateY(-28vmin) scale(.55); }
+.pe-volando.pe-t0 .pe-sombra { transform: translate(-25vmin, -28vmin) scale(.55); }
+.pe-volando.pe-t2 .pe-sombra { transform: translate(25vmin, -28vmin) scale(.55); }
+@keyframes pe-desde { from { transform: none; } }
+@keyframes pe-gira { from { transform: rotate(-540deg); } }
+/* Después: al fondo de la red o rechazado. */
+.pe-marcado .pe-rebote { animation: pe-desde .45s ease-in; }
+.pe-marcado.pe-gol .pe-rebote { transform: translateY(14vmin); }
+.pe-marcado.pe-parada .pe-rebote { transform: translate(6vmin, 44vmin) scale(1.2); }
+.pe-marcado.pe-parada.pe-t0 .pe-rebote { transform: translate(-14vmin, 44vmin) scale(1.2); }
+.pe-marcado.pe-parada.pe-t2 .pe-rebote { transform: translate(14vmin, 44vmin) scale(1.2); }
+
+/* La red tiembla con el gol y el público salta. */
+.pe-marcado.pe-gol .pe-marco { animation: pe-red .35s ease-in-out 2; }
+@keyframes pe-red { 25% { transform: translateX(-1vmin); } 75% { transform: translateX(1vmin); } }
+.pe-espera .gradas-fila { animation: pe-ola 1.4s ease-in-out infinite; }
+.pe-marcado .gradas-fila, .pe-final .gradas-fila { animation: pe-bote .45s ease-in-out infinite; }
+.pe-espera .gradas-fila1, .pe-marcado .gradas-fila1 { animation-delay: .22s; }
+@keyframes pe-ola { 50% { transform: translateY(-.6vmin); } }
+@keyframes pe-bote { 50% { transform: translateY(-3vmin); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pe-rev *, .pe-pantalla *, .pe-demo * { animation: none !important; }
+  .pe-d-dedo { opacity: 1; }
+}

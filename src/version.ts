@@ -5,6 +5,9 @@ declare const __BUILD__: string;
 export const VERSION = __VERSION__;
 
 /** Dirección de una imagen de public/img. Cambia en cada publicación para no usar una vieja guardada. */
+/** La dirección de un archivo de public, con la publicación. */
+export const conVersion = (ruta: string) => `${ruta}?v=${__BUILD__}`;
+
 export const imagen = (nombre: string) => `img/${nombre}.webp?v=${__BUILD__}`;
 
 /** Con la página ya abierta se ha publicado otra y sus trozos nuevos no están: se recarga, una sola vez. */

@@ -225,6 +225,32 @@ const JUGAR = {
     await p.locator('.gg-quieto').waitFor({ state: 'detached' });
     await palabras.nth(textos.indexOf(buena)).click();
   },
+
+  /* Los tres de las batallas (docs/batallas.md). */
+  'Penaltis': async function penaltis(p) {
+    const listo = boton(p, '¡Listo!');
+    const huecos = p.locator('.pe-huecos button');
+    await listo.waitFor();
+    for (let i = 0; i < 5 && !(await listo.isEnabled()); i++) await huecos.nth(i % 3).click();
+    await listo.click();
+  },
+
+  'Escondite': async function escondite(p) {
+    const aqui = p.locator('.es-boton');
+    const sitios = p.locator('.es-tocable button');
+    await sitios.first().waitFor();
+    for (let i = 0; i < 4 && !(await aqui.isEnabled()); i++) await sitios.nth(i * 2).click();
+    await aqui.click();
+  },
+
+  'La soga': async function soga(p, { practica }) {
+    const tira = p.locator('.so-boton');
+    await tira.waitFor();
+    for (let i = 0; i < (practica ? 3 : 10); i++) {
+      await tira.dispatchEvent('pointerdown');
+      await espera(550);
+    }
+  },
 };
 
 /* Recarga el móvil a mitad del juego: lo guardado de la partida no cambia (salvo la versión del dibujo). */

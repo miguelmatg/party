@@ -1,9 +1,32 @@
-/* El sonido de «Eco»: osciladores flojos. Sin Web Audio no suena y se juega igual. */
+/* El sonido del móvil: osciladores flojos. Sin Web Audio no suena y se juega igual. */
+import { despertar as abrir, hayContexto, tono as sintetizar } from '../sonido/contexto.ts';
+
+/* El móvil deja el audio suspendido cuando no suena nada. */
+const REPOSO = 1500;
+/* Si tarda más en despertar (nadie lo ha tocado aún), el sonido ya no viene a cuento. */
+const TARDE = 500;
+let reposo = 0;
+let durmiendo = false;
+
+function dormir(tras: number) {
+  clearTimeout(reposo);
+  reposo = window.setTimeout(() => {
+    const c = hayContexto();
+    if (!c || c.state !== 'running') return;
+    durmiendo = true;
+    (c.suspend() as Promise<void> | undefined)?.catch(() => {});
+  }, tras + REPOSO);
+}
+
+/** Hay que llamarlo desde un toque. */
+export function despertar() {
+  durmiendo = false;
+  abrir();
+  dormir(0);
+}
 const CLAVE = 'party-eco-mudo';
 /* Una nota por color: mi, do, sol y do agudo. */
 const NOTAS = [329.6, 261.6, 392, 523.3];
-
-let ctx: AudioContext | null = null;
 
 export function estaMudo(): boolean {
   try { return localStorage.getItem(CLAVE) === '1'; } catch { return false; }
@@ -14,41 +37,20 @@ export function silenciar(si: boolean) {
   try { localStorage.setItem(CLAVE, si ? '1' : '0'); } catch { /* sin almacenamiento */ }
 }
 
-/** Hay que llamarlo desde un toque: iOS no deja sonar nada antes. */
-export function despertar() {
-  try {
-    if (!ctx) {
-      const Hay = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Hay) return;
-      ctx = new Hay();
-    }
-    if (ctx.state !== 'running') {
-      void ctx.resume();
-      /* Un sonido vacío dentro del toque termina de abrir el audio en los iOS viejos. */
-      const s = ctx.createBufferSource();
-      s.buffer = ctx.createBuffer(1, 1, 22050);
-      s.connect(ctx.destination);
-      s.start(0);
-    }
-  } catch { ctx = null; }
-}
-
-function tono(hz: number, ms: number, tipo: OscillatorType, fuerza: number) {
-  if (mudo || !ctx || ctx.state !== 'running') return;
-  try {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    const ya = ctx.currentTime, fin = ya + ms / 1000;
-    o.type = tipo;
-    o.frequency.value = hz;
-    g.gain.setValueAtTime(0.0001, ya);
-    g.gain.linearRampToValueAtTime(fuerza, ya + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, fin);
-    o.connect(g);
-    g.connect(ctx.destination);
-    o.start(ya);
-    o.stop(fin + 0.02);
-  } catch { /* sin sonido */ }
+function tono(hz: number, ms: number, tipo: OscillatorType, fuerza: number, tras = 0) {
+  const c = hayContexto();
+  if (mudo || !c) return;
+  const suena = () => sintetizar(hz, ms, tipo, fuerza, undefined, tras);
+  if (c.state === 'running' && !durmiendo) suena();
+  else {
+    durmiendo = false;
+    const desde = Date.now();
+    (c.resume() as Promise<void> | undefined)?.then(() => { if (Date.now() - desde < TARDE) suena(); }, () => {});
+  }
+  dormir(tras + ms);
 }
 
 export const tocarNota = (color: number, ms: number) => tono(NOTAS[color]!, ms, 'triangle', 0.18);
 export const tocarFallo = () => tono(110, 500, 'sawtooth', 0.1);
+/** «Te toca tirar»: dos notas, si el audio ya se había despertado alguna vez. */
+export const tocarAviso = () => { tono(NOTAS[2]!, 140, 'triangle', 0.2); tono(NOTAS[3]!, 220, 'triangle', 0.2, 130); };

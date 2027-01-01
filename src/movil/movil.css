@@ -117,6 +117,9 @@ body { background: #fff8e6; }
 .hoja .segundo { background: #fff; box-shadow: 0 5px 0 #d9ccab; }
 .hoja .peligro { background: #c4254c; box-shadow: 0 5px 0 #8a1a36; color: #fff; }
 .hoja .seguir { margin-top: 20px; }
+.niveles { display: flex; align-items: center; margin-top: 10px; }
+.niveles b { width: 70px; text-align: left; }
+.hoja .niveles button { flex: 1; min-width: 0; min-height: 44px; margin: 0 0 0 6px; padding: 0 2px; font-size: 14px; }
 @keyframes velo-menu { from { opacity: 0; } }
 @keyframes hoja-menu { from { transform: translateY(320px); } }
 @media (max-width: 360px) {

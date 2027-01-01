@@ -1,19 +1,20 @@
 /* Lo que se ve en la pantalla grande en cada fase. */
 import { useEffect, useState } from 'preact/hooks';
-import type { Juego as UnJuego, PropsPantalla } from '../juegos/tipos.ts';
+import type { DelEquipo, Juego as UnJuego, PropsPantalla } from '../juegos/tipos.ts';
 import type { Jugador, Partida, Resultado } from '../partida/tipos.ts';
-import { clasificar } from '../partida/reglas.ts';
+import { clasificar, jugadasDuelo } from '../partida/reglas.ts';
 import { Equipo } from '../tablero/Escena.tsx';
 import { imagenDe } from '../personaje/hechos.ts';
 import { imagen } from '../version.ts';
 import { ficha, useCuenta } from '../comun.ts';
 import { Confeti, Feria } from '../feria.tsx';
+import { sonar } from '../sonido/sonido.ts';
 
 /* El mejor puesto que queda con puntos: quien iba primero puede haber salido. */
 const primero = (p: Partida) => Math.min(...p.resultados.filter((r) => r.puntos > 0).map((r) => r.puesto));
 const color = (p: Partida) => ficha(p.juegos[p.n])?.color ?? '#8b4fd0';
 /* El color de cada juego, más oscuro, para el suelo. */
-const SUELOS: Record<string, string> = { 'en-punto': '#6a3aa8', mitad: '#2456b8', rebano: '#3d7a2f', mecha: '#b0401c', eco: '#0a5b5a', calcado: '#962360', garabatos: '#68421e' };
+const SUELOS: Record<string, string> = { 'en-punto': '#6a3aa8', mitad: '#2456b8', rebano: '#3d7a2f', mecha: '#b0401c', eco: '#0a5b5a', calcado: '#962360', garabatos: '#68421e', penaltis: '#226b42', escondite: '#5c438c', soga: '#9c4a1f' };
 /* A quién le ha tocado el otro papel en este turno. */
 const protagonista = (p: Partida) => p.jugadores.find((j) => j.id === p.turno?.protagonista);
 const fondo = (p: Partida) => ({ background: color(p), '--suelo': SUELOS[p.juegos[p.n]!] ?? '#6a3aa8' });
@@ -100,6 +101,16 @@ function Lados({ p }: { p: Partida }) {
   return <div class="lados"><Equipo p={p} lado={0} votos /><Equipo p={p} lado={1} votos /></div>;
 }
 
+/* Quiénes forman cada equipo, para los juegos que los pintan. */
+function equipos(p: Partida): [DelEquipo[], DelEquipo[]] | undefined {
+  const b = p.tab?.batalla;
+  if (!b) return;
+  const de = (ids: string[]) => p.jugadores.filter((j) => ids.indexOf(j.id) >= 0)
+    .sort((x, y) => ids.indexOf(x.id) - ids.indexOf(y.id))
+    .map((j) => ({ id: j.id, nombre: j.nombre, imagen: imagenDe(j.personaje, 'quieto') }));
+  return [de(b.equipos[0]), de(b.equipos[1])];
+}
+
 /* Quienes juegan; en batalla, en el orden de los equipos. */
 function jugando(p: Partida) {
   const quienes = p.jugadores.filter((j) => !j.espera);
@@ -120,7 +131,7 @@ export function PruebaDeJuego({ p, juego }: { p: Partida; juego: UnJuego<any, an
       {juego && p.turno ? (
         <>
           <p class="frase">{juego.frase(p.turno.reto)}{suyo && <b class="letrero">Dibuja {suyo.nombre}</b>}</p>
-          <juego.Demo reto={p.turno.reto} vivo={callado} protagonista={suyo && { nombre: suyo.nombre }} />
+          <juego.Demo reto={p.turno.reto} vivo={callado} protagonista={suyo && { nombre: suyo.nombre }} equipos={equipos(p)} />
         </>
       ) : <p class="frase">Cargando</p>}
       <Gente quienes={jugando(p)} senalado={suyo?.id} estado={(j) => (j.listo ? ['Listo', true] : ['Probando', false])} />
@@ -130,6 +141,7 @@ export function PruebaDeJuego({ p, juego }: { p: Partida; juego: UnJuego<any, an
 
 export function Cuenta({ p }: { p: Partida }) {
   const n = useCuenta(true);
+  useEffect(() => sonar(n === '¡Ya!' ? 'ya' : 'cuenta'), [n]);
   return (
     <div class={`escena cuenta c-${p.juegos[p.n]}`} style={fondo(p)}>
       <Feria />
@@ -148,9 +160,25 @@ export function Juego({ p, juego, vivo, marcas }: { p: Partida; juego: UnJuego<a
     <div class="escena juego" style={fondo(p)}>
       <Feria />
       <Lados p={p} />
-      {juego && p.turno && <juego.Pantalla reto={p.turno.reto} vivo={vivo} protagonista={suyo && { nombre: suyo.nombre }} />}
+      {juego && p.turno && <juego.Pantalla reto={p.turno.reto} vivo={vivo} protagonista={suyo && { nombre: suyo.nombre }} equipos={equipos(p)} />}
       <Gente quienes={jugando(p)} senalado={suyo?.id}
         estado={(j) => (j.jugada !== undefined ? ['¡Hecho!', true] : [marcas[j.id] || (j === suyo ? 'Dibuja' : 'Jugando'), false])} />
+    </div>
+  );
+}
+
+/** El desenlace de un duelo, antes de las tarjetas: así no se sabe quién gana hasta que acaba. */
+export function Revelacion({ p, juego }: { p: Partida; juego: UnJuego<any, any> | null }) {
+  const turno = p.turno!;
+  /* Quien se ha ido sigue en las jugadas, sin jugada ni dibujo. */
+  const jugadas = jugadasDuelo(p).map((x) => {
+    const j = p.jugadores.find((z) => z.id === x.id);
+    return { ...x, nombre: j?.nombre ?? '?', imagen: imagenDe(j?.personaje ?? { tipo: 'hecho', nombre: 'Reina' }, 'quieto') };
+  });
+  return (
+    <div class="escena juego revelado" style={fondo(p)}>
+      <Feria />
+      {juego?.Revelado && <juego.Revelado reto={turno.reto} jugadas={jugadas} desenlace={turno.desenlace!} />}
     </div>
   );
 }
@@ -187,6 +215,7 @@ function Titular({ p }: { p: Partida }) {
 
 export function Resultados({ p, juego }: { p: Partida; juego: UnJuego<any, any> | null }) {
   const [sumados, setSumados] = useState(false);
+  useEffect(() => sonar('resultado'), []);
   useEffect(() => {
     const t = window.setTimeout(() => setSumados(true), 1800);
     return () => clearTimeout(t);
@@ -258,6 +287,7 @@ export function Final({ p }: { p: Partida }) {
   const podio = [orden[1], orden[0], orden[2]];
   /* Cuando entra el título, después de los cajones. */
   const confeti = useTras(1700);
+  useEffect(() => { if (confeti) sonar('victoria'); }, [confeti]);
   return (
     <div class={`escena final${orden.length > 3 ? ' con-resto' : ''}${p.tab ? ' con-copas' : ''}`} style={{ backgroundImage: `url(${imagen('mapa-media')})` }}>
       <h1>{orden.length > 1 && puesto(orden[1]!) === 1 ? '¡Empate!' : `¡Gana ${orden[0]?.nombre ?? ''}!`}</h1>
@@ -289,7 +319,9 @@ export function AnuncioBingo({ p, espera }: { p: Partida; espera: boolean }) {
     return () => clearTimeout(t);
   }, [clave, espera]);
   const j = b && p.jugadores.find((x) => x.id === b.id);
-  if (!j || clave === visto || espera) return null;
+  const sale = !!j && clave !== visto && !espera;
+  useEffect(() => { if (sale) sonar('bingo'); }, [sale, clave]);
+  if (!j || !sale) return null;
   return (
     <div class="anuncio" role="status">
       <Confeti piezas={32} />

@@ -1,0 +1,93 @@
+/* «Escondite»: el móvil en píxeles y la pantalla grande en unidades de pantalla. */
+.es-plaza { display: flex; flex-wrap: wrap; justify-content: center; margin: 0 auto; }
+.es-casilla { position: relative; flex: none; }
+.es-sitio { display: block; width: 100%; height: 100%; }
+.es-ojos { position: absolute; width: 40%; height: 24%; pointer-events: none; animation: es-asoma .25s ease-out; }
+.es-pupilas { animation: es-mira 1.2s ease-in-out .5s; }
+.es-bicho { position: absolute; top: 14%; left: 22%; width: 56%; height: 56%; animation: es-salta .4s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+@keyframes es-asoma { from { transform: scale(.2); opacity: 0; } }
+@keyframes es-salta { from { transform: scale(.2); opacity: 0; } }
+@keyframes es-mira { 25%, 45% { transform: translate(-2px, 0); } 65%, 85% { transform: translate(2px, 0); } }
+
+/* Móvil */
+.es-movil { display: flex; flex-direction: column; width: 100%; text-align: center; }
+.es-movil > * { flex: none; }
+.es-movil .es-titulo { margin: 0 0 4px; font: 400 24px/32px "Titan One", sans-serif; }
+.es-titulo b { display: inline-block; min-width: 34px; margin-left: 8px; border-radius: 16px; background: #17324d; color: #fff; font-weight: 400; font-size: 20px; }
+.es-titulo b.es-prisa { background: #d3313f; }
+.es-tocable { width: 288px; margin: auto; }
+.es-tocable .es-casilla { width: 90px; height: 90px; margin: 3px; }
+.movil .es-tocable button.es-casilla { display: block; min-height: 0; padding: 2px; border: 3px solid #e6d5ac; border-radius: 16px; background: #fff; box-shadow: 0 4px 0 #d9ccab; -webkit-tap-highlight-color: transparent; }
+.es-tocable div.es-casilla { padding: 5px; }
+.movil .es-tocable button.es-si, .es-tocable div.es-si { border: 3px solid #17324d; border-radius: 16px; background: #ffcf3f; }
+.es-tocable div.es-si { padding: 2px; }
+.es-lupa { position: absolute; top: -4px; right: -4px; width: 28px; height: 28px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M36 36l17 17' stroke='%2317324d' stroke-width='13' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='24' r='19' fill='%23bfeaff' stroke='%2317324d' stroke-width='7'/%3E%3C/svg%3E") no-repeat; background-size: contain; animation: es-salta .25s ease-out; }
+.movil .es-movil .es-boton { display: block; width: 100%; max-width: 288px; min-height: 60px; margin: 10px auto 8px; border-radius: 22px; background: #37a84e; box-shadow: 0 6px 0 #1f7a35; color: #fff; font-size: 26px; }
+.movil .es-movil .es-boton:disabled { background: #b9ad92; box-shadow: 0 3px 0 #8f8570; opacity: 1; }
+@media (min-height: 660px) and (min-width: 360px) {
+  .es-tocable { width: 336px; }
+  .es-tocable .es-casilla { width: 104px; height: 104px; margin: 4px; }
+}
+@media (max-height: 600px) {
+  .es-movil .es-titulo { font-size: 20px; line-height: 26px; }
+  .es-tocable { width: 258px; }
+  .es-tocable .es-casilla { width: 80px; height: 80px; }
+  .movil .es-movil .es-boton { min-height: 50px; margin-top: 6px; font-size: 22px; }
+}
+
+/* En la práctica comparte sitio con «Ayudas» y «Listo». */
+@media (max-height: 640px) {
+  .es-practica .es-tocable { width: 234px; }
+  .es-practica .es-tocable .es-casilla { width: 72px; height: 72px; }
+  .movil .es-movil.es-practica .es-boton { min-height: 44px; margin: 4px auto 0; font-size: 20px; }
+}
+
+/* Pantalla grande: la plaza, sobre su empedrado. */
+.es-grande { width: 64vmin; padding: 1vmin 0; border: .7vmin solid #17324d; border-radius: 4vmin; background: #f2d9a0; box-shadow: inset 0 0 0 1.2vmin #e6c27c, 0 1.2vmin 0 rgba(23, 50, 77, .35); }
+.es-grande .es-casilla { width: 17vmin; height: 16vmin; margin: 0 1.5vmin; }
+.es-pantalla { margin: auto 0; }
+
+/* El revelado tapa la escena entera. */
+.es-revelado { position: absolute; z-index: 10; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #7a5bb5; color: #fff; text-align: center; }
+.es-revelado h1 { margin: 0 2vmin 3vmin; font-size: 7vmin; line-height: 1.2; text-shadow: 0 .8vmin 0 #17324d; animation: es-salta .35s ease-out; }
+.es-revelado .es-plaza { width: 84vmin; padding: 2vmin 0; }
+.es-revelado .es-casilla { width: 23vmin; height: 23vmin; margin: .6vmin 2vmin; }
+.es-cuerpo { width: 100%; height: 100%; transform-origin: 50% 92%; }
+.es-foco { z-index: 2; }
+.es-tiembla .es-cuerpo { animation: es-tiembla .3s linear infinite; }
+.es-foco .es-quien { animation: es-salta .3s ease-out; }
+.es-quien { position: absolute; top: -1vmin; right: -2vmin; display: flex; }
+.es-quien img { width: 7vmin; height: 7vmin; margin-left: -1.5vmin; border: .5vmin solid #17324d; border-radius: 50%; background: #fff8e6; object-fit: cover; object-position: 50% 20%; }
+.es-sale { position: absolute; bottom: 12%; left: 12%; width: 76%; animation: es-sale .6s cubic-bezier(.3, 1.7, .5, 1) backwards; }
+.es-nombre { position: absolute; right: -2vmin; bottom: 0; left: -2vmin; margin: 0 auto; border: .5vmin solid #17324d; border-radius: 3vmin; background: #ffcf3f; color: #17324d; font-weight: 400; font-size: 4vmin; line-height: 5vmin; white-space: nowrap; }
+@keyframes es-tiembla { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+@keyframes es-sale { from { transform: translateY(8vmin) scale(.2); opacity: 0; } }
+
+/* Demostración */
+.es-demo { position: relative; display: flex; justify-content: center; }
+.es-demo .es-casilla { width: 22vmin; height: 22vmin; margin: 0 1.5vmin; }
+.es-demo .es-casilla > div { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.es-d-antes { animation: es-d-antes 6s linear infinite; }
+.es-d-despues { animation: es-d-despues 6s linear infinite; }
+.es-demo .es-bicho, .es-demo .es-ojos { animation: none; }
+.es-d-ojos { animation: es-d-ojos 6s linear infinite; }
+.es-d-dedo { position: absolute; top: 13vmin; left: 50%; width: 9vmin; height: 12vmin; margin-left: 24vmin; animation: es-d-dedo 6s ease-in-out infinite; }
+.es-d-lupa { position: absolute; top: 5vmin; left: 50%; width: 12vmin; height: 12vmin; margin-left: -2vmin; animation: es-d-lupa 6s ease-in-out infinite; }
+@keyframes es-d-dedo { 0% { transform: translate(6vmin, 6vmin); opacity: 1; } 18%, 26% { transform: translate(0, 0); opacity: 1; } 22% { transform: translate(-1vmin, -2vmin); opacity: 1; } 40%, 100% { transform: translate(6vmin, 6vmin); opacity: 0; } }
+@keyframes es-d-ojos { 0%, 21% { opacity: 0; } 22%, 95% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes es-d-lupa { 0%, 35% { transform: translate(-25vmin, 4vmin); opacity: 0; } 50%, 65% { transform: translate(0, 0); opacity: 1; } 80%, 100% { transform: translate(14vmin, 4vmin); opacity: 0; } }
+@keyframes es-d-antes { 0%, 59.9% { opacity: 1; } 60%, 95% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes es-d-despues { 0%, 59.9% { opacity: 0; } 60%, 95% { opacity: 1; } 100% { opacity: 0; } }
+
+@media (orientation: portrait) {
+  .es-grande:not(.es-tocable) { width: 72vmin; }
+  .es-pantalla .es-casilla { width: 20vmin; height: 19vmin; }
+  .es-revelado .es-plaza { width: 93vmin; }
+  .es-revelado .es-casilla { width: 26vmin; height: 28vmin; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .es-ojos, .es-pupilas, .es-bicho, .es-sale, .es-lupa, .es-tiembla .es-cuerpo, .es-foco .es-quien, .es-revelado h1, .es-d-dedo, .es-d-lupa, .es-d-antes, .es-d-despues, .es-d-ojos { animation: none; }
+  /* Quieto, se marca con un fondo; la demostración se queda en un fotograma. */
+  .es-tiembla .es-cuerpo { border-radius: 3vmin; background: #ffcf3f; }
+  .es-d-despues, .es-d-dedo { display: none; }
+}

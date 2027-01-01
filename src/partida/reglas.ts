@@ -3,6 +3,7 @@
  * reto y las reglas del juego cargado llegan con cada acción. Lo del Tablero, en
  * tablero/reglas.ts: aquí solo sus fases.
  */
+import type { Desenlace, Formato, JugadaDuelo } from '../juegos/tipos.ts';
 import type { Personaje, Rasgos } from '../personaje/tipos.ts';
 import { COPAS, LARGOS, type Jugador, type Partida, type Resultado, type Vista } from './tipos.ts';
 import * as tablero from '../tablero/reglas.ts';
@@ -29,6 +30,8 @@ export interface ReglasDeJuego {
   sinTerminar?: string;
   conProtagonista?: boolean;
   textoProtagonista?(acierto: boolean): string;
+  resolver?(jugadas: JugadaDuelo<any>[], reto: any): Desenlace;
+  revelado?(jugadas: JugadaDuelo<any>[], reto: any): number;
 }
 
 interface Entorno {
@@ -38,6 +41,10 @@ interface Entorno {
   catalogo?: readonly string[];
   /** Con cuánta gente conectada sale cada juego, si pide un mínimo. */
   minimos?: Readonly<Record<string, number>>;
+  /** Los juegos propios de las batallas. */
+  duelos?: readonly { id: string; formatos: readonly Formato[] }[];
+  /** Solo para los guiones: el duelo que sale siempre. */
+  forzado?: string;
   /** El juego del turno. Hace falta para puntuar. */
   juego?: ReglasDeJuego;
 }
@@ -65,6 +72,8 @@ export type Accion = Entorno & (
   | { t: 'finMueve'; tirada: number }
   /** Con ayudas, el bingo se canta solo. */
   | { t: 'bingoSolo'; id: string }
+  /** La pantalla ha acabado el revelado. */
+  | { t: 'revelado'; n: number }
 );
 
 export const nueva = (): Partida => ({ fase: 'sala', master: null, jugadores: [], modo: 'party', copas: COPAS[0], tab: null, largo: LARGOS[0], quitados: [], juegos: [], n: 0, turno: null, resultados: [] });
@@ -136,7 +145,38 @@ function nuevaPrueba(p: Partida) {
   limpiarTurno(p);
 }
 
+/** Lo que ha hecho cada participante en un duelo. A quien se ha ido, sin jugada. */
+export function jugadasDuelo(p: Partida): JugadaDuelo<any>[] {
+  const papeles = p.turno?.papeles ?? {};
+  return Object.keys(papeles).map((id) => {
+    const j = buscar(p, id);
+    return { id, papel: papeles[id]!, jugada: j?.jugada ?? p.turno!.ultimo?.[id] ?? null, ...(j ? {} : { fuera: true }) };
+  });
+}
+
+/* Los duelos no usan nota: gana el equipo que dice `resolver`, y sin ninguna jugada, nadie. */
+function resolverDuelo(p: Partida, juego: ReglasDeJuego) {
+  const turno = p.turno!;
+  const b = p.tab!.batalla!;
+  const jugadas = jugadasDuelo(p);
+  const alguno = jugadas.some((j) => j.jugada !== null);
+  const desenlace = alguno ? juego.resolver!(jugadas, turno.reto) : undefined;
+  const gana = desenlace ? desenlace.gana : null;
+  const resultados: Resultado[] = p.jugadores.filter((j) => !j.espera).map((j) => ({
+    id: j.id, puntos: 0, puesto: gana === null || b.equipos[gana].indexOf(j.id) >= 0 ? 1 : 2,
+    texto: desenlace ? desenlace.textos[j.id] ?? '' : 'No ha terminado',
+  })).sort((x, y) => x.puesto - y.puesto);
+  tablero.pagarBatalla(p, resultados, gana);
+  if (desenlace) {
+    const ms = juego.revelado?.(jugadas, turno.reto) ?? 0;
+    p.turno = ms > 0 ? { ...turno, desenlace, revela: ms } : { ...turno, desenlace };
+  }
+  p.resultados = resultados;
+  p.fase = 'resultado';
+}
+
 function puntuar(p: Partida, juego: ReglasDeJuego) {
+  if (juego.resolver && p.tab?.batalla && p.turno!.papeles) return resolverDuelo(p, juego);
   const { reto } = p.turno!;
   const { protagonista } = p.turno!;
   const juegan = p.jugadores.filter((j) => !j.espera && j.id !== protagonista);
@@ -229,11 +269,17 @@ function empezarBatalla(p: Partida, a: Accion) {
   const b = p.tab!.batalla!;
   /* Sin protagonista ni mínimo (el único con protagonista pide mínimo). */
   const sirven = (l: readonly string[]) => l.filter((id) => !a.minimos?.[id]);
-  let posibles = sirven(encendidosDe(p, a.catalogo!));
+  let posibles: readonly string[] = sirven(encendidosDe(p, a.catalogo!));
   if (!posibles.length) posibles = sirven(a.catalogo!);
+  if (!posibles.length) posibles = a.catalogo!;
+  /* La mitad de las veces, uno de los duelos que valen para este formato. */
+  const formato = `${b.equipos[0].length}v${b.equipos[1].length}` as Formato;
+  const duelos = (a.duelos ?? []).filter((d) => d.formatos.indexOf(formato) >= 0).map((d) => d.id);
+  if (a.forzado && duelos.indexOf(a.forzado) >= 0) posibles = [a.forzado];
+  else if (duelos.length && a.azar!() < 0.5) posibles = duelos;
   nuevaPrueba(p);
   for (const j of p.jugadores) j.espera = !tablero.enBatalla(b, j.id);
-  otroJuego(p, posibles.length ? posibles : a.catalogo!, a.azar!);
+  otroJuego(p, posibles, a.azar!);
 }
 
 function finMueve(p: Partida, a: Accion) {
@@ -267,7 +313,8 @@ function revisar(p: Partida, a: Accion): boolean {
 
 function tirar(p: Partida, a: Accion) {
   if (!a.azar) return false;
-  tablero.tirar(p, a.azar);
+  const forzado = a.duelos?.find((d) => d.id === a.forzado);
+  tablero.tirar(p, a.azar, forzado?.formatos);
   p.fase = 'mueve';
   return true;
 }
@@ -417,7 +464,7 @@ function deMovil(p: Partida, de: string, m: any, a: Accion): boolean {
       p.fase = 'cuenta';
       return true;
     case 'seguir':
-      if (!manda || m.fase !== p.fase || m.n !== p.n) return false;
+      if (!manda || m.fase !== p.fase || m.n !== p.n || p.turno?.revela) return false;
       if (p.fase === 'resultado' && p.tab) {
         if (p.tab.batalla) siguienteTurno(p, a);
         else {
@@ -480,6 +527,7 @@ function aplicar(p: Partida, a: Accion): boolean {
       if (p.fase !== 'cuenta') return false;
       p.fase = 'juego';
       p.turno = { ...p.turno!, id: a.id };
+      if (p.tab?.batalla) p.turno.papeles = tablero.papelesDe(p.tab.batalla);
       if (p.turno.protagonista) {
         const yo = p.turno.protagonista;
         p.protagonismos = { ...p.protagonismos, [yo]: (p.protagonismos?.[yo] ?? 0) + 1 };
@@ -505,8 +553,19 @@ function aplicar(p: Partida, a: Accion): boolean {
         for (const j of p.jugadores) delete j.jugada;
       }
       for (const j of p.jugadores) j.conectado = j.listo = false;
+      /* El revelado tampoco se repite. */
+      if (p.turno?.revela) {
+        const { revela: _, ...turno } = p.turno;
+        p.turno = turno;
+      }
       /* No se repite la animación: sin pasos, la pantalla sigue enseguida. */
       if (p.fase === 'mueve' && p.tab) p.tab.pasos = [];
+      return true;
+    }
+    case 'revelado': {
+      if (p.fase !== 'resultado' || a.n !== p.n || !p.turno?.revela) return false;
+      const { revela: _, ...turno } = p.turno;
+      p.turno = turno;
       return true;
     }
     case 'yaNoEsperar':
