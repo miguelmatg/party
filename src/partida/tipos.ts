@@ -1,3 +1,4 @@
+import type { Desenlace, Papel } from '../juegos/tipos.ts';
 import type { Personaje } from '../personaje/tipos.ts';
 import type { Modo, Tablero } from '../tablero/tipos.ts';
 import type { Ajustes, Nivel } from '../sonido/ajustes.ts';
@@ -34,6 +35,14 @@ export interface Turno {
   id?: string;
   /** Solo en juegos con protagonista: a quién le ha tocado. */
   protagonista?: string;
+  /** En batalla: el papel de cada participante, fijo desde que se empieza a jugar. */
+  papeles?: Record<string, Papel>;
+  /** En los duelos con `deVivo`: lo último visto de cada uno, por si su jugada no llega. */
+  ultimo?: Record<string, unknown>;
+  /** En los duelos: quién ha ganado, al puntuar. */
+  desenlace?: Desenlace;
+  /** Milisegundos de revelado; está solo mientras la pantalla lo enseña. */
+  revela?: number;
 }
 
 /** Lo que guarda la pantalla. */

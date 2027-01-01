@@ -5,11 +5,11 @@ import Sala, { PREFIJO, type Anfitrion, type Estado } from '../red/sala.js';
 import { caducada, nueva, delTurno, reducir, vezDe, vistaPara, MAX_NOMBRE, type Accion } from '../partida/reglas.ts';
 import type { Partida } from '../partida/tipos.ts';
 import type { Personaje } from '../personaje/tipos.ts';
-import { JUEGOS } from '../juegos/catalogo.ts';
+import { DUELOS, JUEGOS } from '../juegos/catalogo.ts';
 import { CUENTA, PASO_CUENTA, guardar, leer, useDescargas, useDespierto, useJuego } from '../comun.ts';
 import { Escena, precargarMapa } from '../tablero/Escena.tsx';
-import { azar } from '../tablero/ensayo.ts';
-import { AnuncioBingo, Cuenta, Final, Juego, PruebaDeJuego, Resultados, Sala as Espera } from './escenas.tsx';
+import { DUELO, azar } from '../tablero/ensayo.ts';
+import { AnuncioBingo, Cuenta, Final, Juego, PruebaDeJuego, Resultados, Revelacion, Sala as Espera } from './escenas.tsx';
 import { alDespertar, despertar, dormido, flojo, musica, sonar, volumen } from '../sonido/sonido.ts';
 import { musicaDe } from '../sonido/guion.ts';
 import { alternar, apagado, efectivo, elegir, limpiar, pedido, type Guardado as Volumen } from '../sonido/ajustes.ts';
@@ -39,7 +39,7 @@ const BINGO_SOLO = 3000;
 /* Si la animación se atasca (pestaña oculta, mapa que no llega), se sigue. */
 const TOPE_MUEVE = 35000;
 
-type SinEntorno<T> = T extends unknown ? Omit<T, 'azar' | 'catalogo' | 'minimos' | 'juego'> : never;
+type SinEntorno<T> = T extends unknown ? Omit<T, 'azar' | 'catalogo' | 'minimos' | 'duelos' | 'forzado' | 'juego'> : never;
 
 interface Guardada { codigo: string; cuando: number; partida: Partida }
 
@@ -94,9 +94,9 @@ export function Pantalla() {
 
   /* Lo del turno que no entra en la partida: las marcas y lo enviado en vivo. */
   const [marcas, setMarcas] = useState<Record<string, string>>({});
-  const directo = useRef({ vistos: [] as unknown[], oyen: new Set<(d: unknown) => void>() });
-  const [vivo] = useState(() => (oye: (d: unknown) => void) => {
-    directo.current.vistos.forEach(oye);
+  const directo = useRef({ vistos: [] as [unknown, string][], oyen: new Set<(d: unknown, id: string) => void>() });
+  const [vivo] = useState(() => (oye: (d: unknown, id: string) => void) => {
+    directo.current.vistos.forEach(([d, id]) => oye(d, id));
     directo.current.oyen.add(oye);
     return () => { directo.current.oyen.delete(oye); };
   });
@@ -109,9 +109,14 @@ export function Pantalla() {
       if (typeof m.m !== 'string') return;
       const texto = Array.from(m.m.slice(0, 100) as string).slice(0, MAX_NOMBRE).join('');
       setMarcas((antes) => (antes[de] === texto ? antes : { ...antes, [de]: texto }));
-    } else if (de === ahora.turno!.protagonista && directo.current.vistos.length < MAX_VIVO && cargado.current?.validaVivo?.(m.d)) {
-      directo.current.vistos.push(m.d);
-      directo.current.oyen.forEach((oye) => oye(m.d));
+    /* En un duelo puede mandar cualquier participante; si no, solo el protagonista. */
+    } else if ((cargado.current?.resolver ? !!ahora.turno!.papeles?.[de] : de === ahora.turno!.protagonista)
+      && directo.current.vistos.length < MAX_VIVO && cargado.current?.validaVivo?.(m.d)) {
+      directo.current.vistos.push([m.d, de]);
+      /* Por si no llega su jugada: se apunta sin repintar, se guarda con el siguiente cambio. */
+      const turno = ahora.turno!, juego = cargado.current!;
+      if (juego.deVivo) (turno.ultimo || (turno.ultimo = {}))[de] = juego.deVivo(m.d);
+      directo.current.oyen.forEach((oye) => oye(m.d, de));
     }
   };
 
@@ -177,7 +182,7 @@ export function Pantalla() {
   const hacer = (a: SinEntorno<Accion>) => {
     if (cerrada.current) return false;
     const antes = partida.current;
-    const despues = reducir(antes, { ...a, azar, catalogo: IDS, minimos: MINIMOS, juego: cargado.current ?? undefined } as Accion);
+    const despues = reducir(antes, { ...a, azar, catalogo: IDS, minimos: MINIMOS, duelos: DUELOS, forzado: DUELO, juego: cargado.current ?? undefined } as Accion);
     if (despues === antes) return false;
     partida.current = despues;
     if (despues.turno?.id !== antes.turno?.id) {
@@ -241,6 +246,14 @@ export function Pantalla() {
     const t = window.setTimeout(() => hacer({ t: 'tiempo', n: partida.current.n }), juego.limite(p.turno.reto));
     return () => clearTimeout(t);
   }, [p.fase, p.n, juego]);
+
+  /* El revelado de un duelo dura lo que dice el juego; hasta entonces no hay tarjetas ni «Seguir». */
+  const revela = p.fase === 'resultado' ? p.turno?.revela : undefined;
+  useEffect(() => {
+    if (!revela || !juego) return;
+    const t = window.setTimeout(() => hacer({ t: 'revelado', n: partida.current.n }), revela);
+    return () => clearTimeout(t);
+  }, [revela, juego]);
 
   const suyo = p.fase === 'juego' ? p.turno?.protagonista : undefined;
   const sinProtagonista = !!suyo && !p.jugadores.some((j) => j.conectado && j.id === suyo);
@@ -343,7 +356,7 @@ export function Pantalla() {
       {p.fase === 'prueba' && <PruebaDeJuego p={p} juego={juego} />}
       {p.fase === 'cuenta' && <Cuenta p={p} />}
       {p.fase === 'juego' && <Juego p={p} juego={juego} vivo={vivo} marcas={marcas} />}
-      {p.fase === 'resultado' && <Resultados key={p.n} p={p} juego={juego} />}
+      {p.fase === 'resultado' && (revela ? <Revelacion key={p.n} p={p} juego={juego} /> : <Resultados key={p.n} p={p} juego={juego} />)}
       {p.fase === 'final' && <Final p={p} />}
       {enTablero && tab && <Escena p={p} finMueve={finMueve} celebrando={setCelebrando} />}
       <AnuncioBingo p={p} espera={celebrando || p.fase === 'final'} />

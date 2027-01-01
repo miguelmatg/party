@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clasificar, nueva, reducir, vistaPara, type Accion } from '../src/partida/reglas.ts';
+import { clasificar, jugadasDuelo, nueva, reducir, vistaPara, type Accion } from '../src/partida/reglas.ts';
 import type { Partida } from '../src/partida/tipos.ts';
 import { PUEBLO } from '../src/tablero/pueblo.ts';
 import type { Paso, Sorpresa } from '../src/tablero/tipos.ts';
 import { completo, SORPRESAS } from '../src/tablero/reglas.ts';
+import { DUELOS } from '../src/juegos/catalogo.ts';
 import { enPunto } from '../src/juegos/en-punto-reglas.ts';
 
 const personaje = { tipo: 'hecho', nombre: 'Reina' } as const;
@@ -24,7 +25,9 @@ function mesa(ids = ['a', 'b', 'c'], copas = 1) {
   const { azar, cola } = dado();
   const m = {
     p: nueva() as Partida, cola,
-    hacer(a: Accion): Partida { m.p = reducir(m.p, { azar, catalogo, minimos, juego: enPunto, ...a }); return m.p; },
+    /** Lo que llega además con cada acción. */
+    extra: {} as Partial<Accion>,
+    hacer(a: Accion): Partida { m.p = reducir(m.p, { azar, catalogo, minimos, juego: enPunto, ...m.extra, ...a } as Accion); return m.p; },
     de(de: string, msg: unknown) { return m.hacer({ t: 'movil', de, m: msg }); },
     entra(id: string) { return m.de(id, { t: 'entrar', nombre: id, personaje }); },
     get t() { return m.p.tab!; },
@@ -529,4 +532,105 @@ test('una partida guardada sin los campos nuevos se abre como Party', () => {
 test('clasificar en Party: por puntos, con empates', () => {
   const p = { ...nueva(), jugadores: [{ id: 'a', puntos: 5 }, { id: 'b', puntos: 9 }, { id: 'c', puntos: 5 }] as Partida['jugadores'] };
   assert.deepEqual(clasificar(p).map((x) => [x.id, x.puesto]), [['b', 1], ['a', 2], ['c', 2]]);
+});
+
+/* Un duelo de mentira: gana el equipo de la jugada más alta. */
+const duelo = {
+  ...enPunto,
+  revelado: () => 3000,
+  resolver: (l: ReturnType<typeof jugadasDuelo>) => ({
+    gana: [...l].sort((a, b) => ((b.jugada as number) ?? 0) - ((a.jugada as number) ?? 0))[0]!.papel.equipo,
+    textos: Object.fromEntries(l.map((j) => [j.id, `${j.jugada ?? '-'}`])) as Record<string, string>,
+  }),
+};
+
+/* Una batalla de duelo ya en la prueba. */
+function aDuelo(ids: string[], formato = 0, forzado = 'soga') {
+  const m = mesa(ids);
+  m.extra = { duelos: DUELOS, forzado, juego: duelo };
+  m.cae(2, formato);
+  m.fin();
+  return m;
+}
+
+test('duelos: la mitad de las batallas, según el formato y sin repetir; nunca fuera de ellas', () => {
+  const ids = ['a', 'b', 'c', 'd'];
+  const juegoDe = (formato: number, mitad: number, salidos: string[] = []) => {
+    const m = mesa(ids);
+    m.extra = { duelos: DUELOS };
+    m.cae(2, formato);
+    m.p.juegos = salidos;
+    m.cola.push(mitad);
+    m.fin();
+    return m.p.juegos.at(-1)!;
+  };
+  assert.ok(catalogo.includes(juegoDe(0, 0.6)));
+  assert.ok(['penaltis', 'escondite', 'soga'].includes(juegoDe(0, 0.4)));
+  assert.ok(['penaltis', 'escondite'].includes(juegoDe(0.3, 0.4)), '1 contra 2');
+  assert.equal(juegoDe(0.9, 0.4), 'soga', '2 contra 2');
+  assert.equal(juegoDe(0, 0.4, ['penaltis', 'en-punto', 'soga']), 'escondite');
+  /* Forzado: sale ese, con un formato que le valga. */
+  for (const d of DUELOS) for (const formato of [0, 0.4, 0.9]) {
+    const m = aDuelo(ids, formato, d.id);
+    assert.equal(m.p.juegos[m.p.n], d.id);
+    assert.ok((d.formatos as string[]).includes(equipos(m).map((e) => e.length).join('v')));
+  }
+});
+
+test('duelos: con equipos iguales, el 0 es el de quien cae; los papeles quedan fijos al jugar', () => {
+  for (const formato of [0, 0.9]) for (let i = 0; i < 6; i++) {
+    const m = mesa(['a', 'b', 'c', 'd']);
+    m.extra = { duelos: DUELOS, forzado: 'soga' };
+    m.cae(2, formato, i / 6, 0.9 - i / 8);
+    assert.ok(equipos(m)[0].includes('a'));
+  }
+  const m = aDuelo(['a', 'b', 'c', 'd'], 0.9);
+  assert.equal(m.p.turno, null);
+  m.aJugar();
+  const [x, y] = equipos(m);
+  assert.deepEqual(m.p.turno!.papeles![y[1]!], { equipo: 1, indice: 1, tamanos: [2, 2] });
+  m.de(x[0]!, { t: 'salir' });
+  assert.deepEqual(m.p.turno!.papeles![x[1]!], { equipo: 0, indice: 1, tamanos: [2, 2] });
+});
+
+test('duelos: decide resolver, se revela antes de seguir y recargar no lo repite', () => {
+  const m = aDuelo(['a', 'b', 'c']);
+  const v = fuera(m)[0]!;
+  m.de(v, { t: 'voto', equipo: 1, tirada: m.t.tirada });
+  m.aJugar();
+  const [[x], [y]] = equipos(m) as [[string], [string]];
+  m.juega(x, 100); m.juega(y, 20000);
+  assert.equal(m.t.batalla!.gana, 1);
+  assert.deepEqual([m.yo(x).puntos, m.yo(y).puntos, m.yo(v).puntos], [5, 20, 12]);
+  assert.deepEqual(m.p.resultados.map((r) => [r.id, r.puesto, r.puntos, r.texto]), [[y, 1, 10, '20000'], [x, 2, -5, '100']]);
+  assert.equal(m.p.turno!.revela, 3000);
+  const antes = m.p;
+  m.seguir();
+  m.hacer({ t: 'revelado', n: m.p.n + 1 });
+  assert.equal(m.p, antes);
+  const volver = m.recargar(); volver();
+  assert.equal(m.p.turno!.revela, undefined);
+  assert.equal(m.p.turno!.desenlace!.gana, 1);
+  m.seguir();
+  assert.equal(m.p.fase, 'tirada');
+
+  const n = aDuelo(['a', 'b']);
+  n.aJugar();
+  const [u, w] = dentro(n) as [string, string];
+  n.juega(u, 100); n.juega(w, null);
+  assert.equal(n.p.turno!.revela, 3000);
+  n.hacer({ t: 'revelado', n: n.p.n });
+  n.seguir();
+  assert.equal(n.p.fase, 'tirada');
+});
+
+test('duelos: si no manda nada nadie, en nada y sin revelado', () => {
+  const m = aDuelo(['a', 'b', 'c']);
+  m.de(fuera(m)[0]!, { t: 'voto', equipo: 0, tirada: m.t.tirada });
+  m.aJugar();
+  m.hacer({ t: 'tiempo', n: m.p.n });
+  assert.equal(m.p.fase, 'resultado');
+  assert.equal(m.t.batalla!.gana, null);
+  assert.equal(m.p.turno!.revela, undefined);
+  assert.deepEqual(m.p.jugadores.map((j) => j.puntos), [10, 10, 10]);
 });

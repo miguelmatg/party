@@ -1,0 +1,3 @@
+.gradas { opacity: .7; }
+.gradas-fila { position: absolute; bottom: 0; left: 0; display: block; width: 100%; height: 21vmin; }
+.gradas-fila0 { bottom: 8vmin; opacity: .75; }

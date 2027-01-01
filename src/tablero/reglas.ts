@@ -2,6 +2,7 @@
  * Las reglas del Tablero (docs/tablero.md): funciones puras que cambian la partida que reciben
  * (ya es una copia). Las fases las lleva partida/reglas.ts. En el tablero, `puntos` son las monedas.
  */
+import type { Formato, Papel } from '../juegos/tipos.ts';
 import type { Jugador, Partida, Resultado } from '../partida/tipos.ts';
 import { PUEBLO } from './pueblo.ts';
 import type { Batalla, Carton, Ficha, Sorpresa, Tablero } from './tipos.ts';
@@ -76,7 +77,7 @@ function cobrar(p: Partida, id: string, n: number) {
   if (j.puntos !== antes) p.tab!.pasos.push({ t: 'monedas', id, n: j.puntos - antes, total: j.puntos });
 }
 
-interface Movimiento { p: Partida; id: string; azar: Azar; comprada: boolean }
+interface Movimiento { p: Partida; id: string; azar: Azar; comprada: boolean; formatos?: readonly Formato[] }
 
 export const ganador = (t: Tablero) => Object.keys(t.fichas).find((id) => t.fichas[id]!.copas >= t.meta);
 
@@ -157,7 +158,7 @@ function caer(m: Movimiento, salta: boolean, cantar: number[]) {
   else if (tipo === 'pierdes') cobrar(m.p, m.id, -POR_MONEDAS);
   else if (tipo === 'sorpresa') sorpresa(m);
   else if (tipo === 'batalla') {
-    t.batalla = formarBatalla(m.p, m.id, m.azar);
+    t.batalla = formarBatalla(m.p, m.id, m.azar, m.formatos);
     if (t.batalla) t.pasos.push({ t: 'batalla' });
   } else if (salta && (tipo === 'avanza' || tipo === 'retrocede')) {
     cantar.push(casilla);
@@ -166,7 +167,7 @@ function caer(m: Movimiento, salta: boolean, cantar: number[]) {
 }
 
 /** Tira quien tiene el turno: deja el estado como acaba y en `pasos` lo que hay que animar. */
-export function tirar(p: Partida, azar: Azar) {
+export function tirar(p: Partida, azar: Azar, formatos?: readonly Formato[]) {
   const t = p.tab!;
   const id = t.orden[t.turnoDe]!;
   const a = 1 + Math.floor(azar() * 6), b = 1 + Math.floor(azar() * 6);
@@ -174,7 +175,7 @@ export function tirar(p: Partida, azar: Azar) {
   t.pasos = [{ t: 'dados', a, b }];
   t.batalla = null;
   for (const k of Object.keys(t.fichas)) t.fichas[k]!.carton.bloqueado = false;
-  const m: Movimiento = { p, id, azar, comprada: false };
+  const m: Movimiento = { p, id, azar, comprada: false, formatos };
   const cantar: number[] = [];
   if (!andar(m, a + b)) caer(m, true, cantar);
   cantar.push(t.fichas[id]!.casilla);
@@ -222,17 +223,30 @@ export function bingo(p: Partida, id: string, azar: Azar): boolean {
 
 const FORMATOS: [number, number][] = [[1, 1], [1, 2], [1, 3], [2, 2]];
 
-/** Quién contra quién, con los conectados; quien cae siempre entra. null: no hay con quién. */
-export function formarBatalla(p: Partida, id: string, azar: Azar): Batalla | null {
+/** Quién contra quién, con los conectados; quien cae siempre entra. null: no hay con quién.
+    `formatos`: si se puede, solo uno de estos. */
+export function formarBatalla(p: Partida, id: string, azar: Azar, formatos?: readonly Formato[]): Batalla | null {
   const otros = p.jugadores.filter((j) => j.conectado && j.id !== id).map((j) => j.id);
   const posibles = FORMATOS.filter(([a, b]) => a + b <= otros.length + 1);
   if (!posibles.length) return null;
-  const [a, b] = al(posibles, azar);
+  const pedidos = posibles.filter(([a, b]) => formatos?.indexOf(`${a}v${b}` as Formato)! >= 0);
+  const [a, b] = al(pedidos.length ? pedidos : posibles, azar);
   const dentro = barajar([id].concat(barajar(otros, azar).slice(0, a + b - 1)), azar);
-  return { equipos: [dentro.slice(0, a), dentro.slice(a)], votos: {} };
+  const equipos: Batalla['equipos'] = [dentro.slice(0, a), dentro.slice(a)];
+  /* Con equipos iguales, el 0 es el de quien ha caído. */
+  if (a === b && equipos[1].indexOf(id) >= 0) equipos.reverse();
+  return { equipos, votos: {} };
 }
 
 export const enBatalla = (b: Batalla, id: string) => b.equipos[0].indexOf(id) >= 0 || b.equipos[1].indexOf(id) >= 0;
+
+/** El papel de cada participante. */
+export function papelesDe(b: Batalla): Record<string, Papel> {
+  const tamanos: [number, number] = [b.equipos[0].length, b.equipos[1].length];
+  const papeles: Record<string, Papel> = {};
+  b.equipos.forEach((e, equipo) => e.forEach((id, indice) => { papeles[id] = { equipo: equipo as 0 | 1, indice, tamanos }; }));
+  return papeles;
+}
 
 /** Reparte las monedas de la batalla y cambia en `resultados` los puntos por lo ganado o perdido. */
 export function puntuarBatalla(p: Partida, resultados: Resultado[], alguno: boolean, notas: Record<string, number> = {}) {
@@ -253,7 +267,12 @@ export function puntuarBatalla(p: Partida, resultados: Resultado[], alguno: bool
     const gana1 = nota(b.equipos[solo]![0]!) <= (nota(uno!) + nota(dos!)) / 2;
     dif = gana1 === (solo === 0) ? -1 : 1;
   }
-  const gana = !alguno || !dif ? null : dif < 0 ? 0 : 1;
+  pagarBatalla(p, resultados, !alguno || !dif ? null : dif < 0 ? 0 : 1);
+}
+
+/** Apunta quién ha ganado y reparte: a los equipos y a quien acertó el voto. */
+export function pagarBatalla(p: Partida, resultados: Resultado[], gana: 0 | 1 | null) {
+  const b = p.tab!.batalla!;
   b.gana = gana;
   const sumar = (id: string, n: number) => {
     const j = p.jugadores.find((z) => z.id === id);

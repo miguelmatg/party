@@ -20,6 +20,8 @@ const i = process.argv.indexOf('--parte');
 const PARTE = i < 0 ? 0 : Number(process.argv[i + 1]);
 const CAPTURAS = `/tmp/party-capturas${PARTE ? `-parte${PARTE}` : ''}`;
 /* Los dos juegos que por partes solo salen en la 2. */
+/* No están en «Cuáles». */
+const SOLO_BATALLA = ['Penaltis', 'Escondite', 'La soga'];
 const APARTE = ['Eco', 'Calcado'];
 
 async function main() {
@@ -224,7 +226,7 @@ async function main() {
     await noa.getByRole('button', { name: 'Mago' }).click();
     await boton(noa, 'Entrar').click();
     await tele.locator('.persona b', { hasText: 'Noa' }).waitFor();
-    const primeros = PARTE === 2 ? Object.keys(JUGAR).filter((n) => APARTE.indexOf(n) < 0) : [...vistos];
+    const primeros = PARTE === 2 ? Object.keys(JUGAR).filter((n) => APARTE.indexOf(n) < 0 && SOLO_BATALLA.indexOf(n) < 0) : [...vistos];
     for (const nombre of primeros) await boton(luis, nombre).click();
     await boton(luis, '3').click();
     await asentar();
@@ -239,7 +241,7 @@ async function main() {
       await listos(segundos);
       await jugar(segundos);
     }
-    comprueba(vistos.size === (PARTE === 2 ? APARTE.length : Object.keys(JUGAR).length), `Solo han salido: ${[...vistos].join(', ')}`);
+    comprueba(vistos.size === (PARTE === 2 ? APARTE.length : Object.keys(JUGAR).length - SOLO_BATALLA.length), `Solo han salido: ${[...vistos].join(', ')}`);
     await asentar();
     await boton(luis, 'Seguir').click();
     await tele.locator('.final').waitFor();

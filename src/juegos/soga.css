@@ -1,0 +1,166 @@
+/* «La soga»: el móvil en píxeles y la pantalla grande en vmin. */
+.so-panuelo { display: block; width: 100%; height: 100%; }
+
+/* ───── Móvil ───── */
+.so-movil { display: flex; flex-direction: column; align-items: center; width: 100%; text-align: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.so-tiempo { flex: none; width: 100%; height: 12px; overflow: hidden; border: 3px solid #17324d; border-radius: 8px; background: #fff; }
+.so-tiempo i { display: block; height: 100%; background: #c9622b; transform-origin: 0 50%; }
+.so-medidor { position: relative; flex: none; width: 100%; height: 64px; margin-top: 14px; overflow: hidden; }
+.so-medidor > div { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.so-cuerda { position: absolute; top: 10px; right: -40px; left: -40px; animation: so-mece .9s ease-in-out infinite; height: 12px; border: 3px solid #17324d; border-radius: 9px; background: repeating-linear-gradient(115deg, #e9b568 0, #e9b568 7px, #b87a3a 7px, #b87a3a 11px); }
+@keyframes so-mece { 50% { transform: translate(-7px, 3px); } }
+/* Cada toque da un tirón a la cuerda; si resbala, se va hacia el otro lado. */
+.so-medidor > .so-jala0 { animation: so-jala0 .3s ease-out; }
+.so-medidor > .so-jala1 { animation: so-jala1 .3s ease-out; }
+.so-medidor > .so-flojo { animation-direction: reverse; }
+@keyframes so-jala0 { 35% { transform: translate(24px, -4px); } 70% { transform: translateX(-6px); } }
+@keyframes so-jala1 { 35% { transform: translate(24px, -4px); } 70% { transform: translateX(-6px); } }
+/* Con toda la fuerza llega de un lado al otro. */
+.so-marca { position: absolute; top: 0; right: 44px; left: 0; height: 52px; transition: transform .25s; }
+.so-marca .so-panuelo { position: absolute; top: 2px; left: 0; width: 44px; height: 52px; }
+.so-movil .so-boton { position: relative; display: block; flex: none; width: 288px; height: 288px; margin: auto 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; touch-action: none; }
+.so-movil .so-boton:active { transform: none; }
+.so-diana, .so-aro { position: absolute; top: 50%; left: 50%; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%; }
+.so-diana { border: 5px solid #17324d; background: #c9622b; box-shadow: inset 0 -10px 0 rgba(23, 50, 77, .25), 0 7px 0 rgba(23, 50, 77, .3); }
+/* El aro se ve por encima de la diana: cuando coinciden, es el momento. */
+.so-aro { z-index: 1; border: 10px solid #ffcf3f; box-shadow: 0 0 0 3px #17324d, inset 0 0 0 3px #17324d; transform: scale(1.35); }
+.so-ayuda .so-aro { border-width: 16px; }
+.so-boton b { position: absolute; z-index: 2; top: 50%; right: 0; left: 0; margin-top: -28px; color: #fff; font: 400 48px/56px "Titan One", sans-serif; text-shadow: 0 3px 0 #17324d; }
+.so-onda { position: absolute; top: 50%; left: 50%; width: 220px; height: 220px; margin: -110px 0 0 -110px; border: 14px solid #37a84e; border-radius: 50%; opacity: 0; animation: so-onda .35s ease-out; }
+.so-onda.so-mal { border-color: #d3313f; border-style: dashed; }
+@keyframes so-onda { from { opacity: 1; } to { opacity: 0; transform: scale(1.3); } }
+.so-movil .so-nota { flex: none; min-height: 34px; margin: 0 0 8px; font: 400 22px/34px "Titan One", sans-serif; color: #1f7a35; white-space: nowrap; }
+.so-movil .so-nota.so-mal { color: #d3313f; animation: so-resbala .25s; }
+@keyframes so-resbala { 30% { transform: translateX(8px); } 70% { transform: translateX(-6px); } }
+/* En la práctica comparte la pantalla con los botones. */
+.so-movil.so-practica .so-boton { width: 180px; height: 180px; }
+.so-practica .so-diana, .so-practica .so-aro, .so-practica .so-onda { width: 110px; height: 110px; margin: -55px 0 0 -55px; }
+.so-practica .so-boton b { margin-top: -20px; font-size: 26px; line-height: 40px; }
+.so-movil.so-practica .so-nota { min-height: 24px; margin: 4px 0 0; font-size: 17px; line-height: 24px; }
+@media (max-height: 640px) {
+  .so-movil .so-boton { width: 260px; height: 260px; }
+  .so-movil.so-practica .so-boton { width: 140px; height: 140px; }
+  .so-practica .so-diana, .so-practica .so-aro, .so-practica .so-onda { width: 84px; height: 84px; margin: -42px 0 0 -42px; }
+}
+
+/* ───── La tele ───── */
+/* Los personajes están en la cuerda: la fila de siempre sobra. */
+.escena .so-pantalla ~ .gente.suelo { display: none; }
+/* La plaza ocupa la pantalla entera, por detrás del título y de los equipos.
+   --pies: a qué altura se pisa. --c: lo que mide cada personaje. */
+.so-campo { --pies: 17vmin; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; overflow: hidden; background: #7cc4ea; color: #17324d; }
+.so-campo .feria { z-index: 0; background: none; }
+.so-campo > :not(.feria) { position: absolute; }
+.so-nube { top: 24vmin; width: 22vmin; height: 6vmin; border-radius: 4vmin; background: #fff8e6; opacity: .85; }
+.so-nube:before { content: ""; position: absolute; top: -3.4vmin; left: 5vmin; width: 10vmin; height: 8vmin; border-radius: 50%; background: #fff8e6; }
+.so-nube0 { left: 8%; }
+.so-nube1 { right: 12%; margin-top: 9vmin; }
+.so-gradas { right: -30vmin; bottom: calc(var(--pies) + 7vmin); left: -30vmin; height: 30vmin; }
+.so-gradas .gradas-fila { animation: so-anima .7s ease-in-out infinite; }
+.so-gradas .gradas-fila1 { animation-delay: .35s; }
+@keyframes so-anima { 50% { transform: translateY(-1.6vmin); } }
+.so-pradera { top: auto; right: -20vmin; bottom: 0; left: -20vmin; height: calc(var(--pies) + 9vmin); border-top: .8vmin solid #17324d; background: repeating-linear-gradient(#4f9a3d, #4f9a3d 7vmin, #5aab45 7vmin, #5aab45 14vmin); }
+/* El origen de todo: el centro, a la altura de los pies. */
+.so-linea { bottom: var(--pies); left: 50%; width: 0; height: 0; }
+.so-linea > * { position: absolute; }
+.so-charco { bottom: -15vmin; left: -20vmin; width: 40vmin; height: 18vmin; }
+.so-borde { z-index: 2; }
+.so-brillo { animation: so-brillo 1.6s ease-in-out infinite; }
+@keyframes so-brillo { 50% { opacity: .35; } }
+.so-tiro { z-index: 1; bottom: 0; left: 0; width: 0; height: 0; transition: transform .7s ease-out; }
+.so-tiro > * { position: absolute; left: 0; }
+.so-tirador { bottom: calc(var(--c) * -.18); width: var(--c); height: calc(var(--c) * 1.21); transition: transform .6s cubic-bezier(.5, 0, 1, .7); }
+.so-tirador:before { content: ""; position: absolute; bottom: calc(var(--c) * .13); right: 22%; left: 22%; height: calc(var(--c) * .1); border-radius: 50%; background: rgba(23, 50, 77, .35); }
+.so-brinco, .so-quieto, .so-tiron0, .so-tiron1, .so-forcejeo, .so-cuerpo { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+/* Se echan hacia atrás sobre los talones. */
+.so-cuerpo { transform-origin: 50% 85%; transition: transform .5s ease-in; }
+.so-cuerpo img { display: block; width: 100%; height: 100%; }
+.so-e0 .so-cuerpo { transform: rotate(-20deg); }
+.so-e1 .so-cuerpo { transform: rotate(20deg); }
+/* Los pies resbalan: el cuerpo va y viene, y deja surco y polvo. */
+.so-forcejeo { animation: so-resbalon0 .9s ease-in-out infinite; transform-origin: 50% 85%; }
+.so-e1 .so-forcejeo { animation-name: so-resbalon1; }
+.so-i1 .so-forcejeo { animation-delay: -.4s; }
+@keyframes so-resbalon0 { 40% { transform: translateX(1.8vmin) rotate(5deg); } 70% { transform: translateX(-.8vmin) rotate(-3deg); } }
+@keyframes so-resbalon1 { 40% { transform: translateX(-1.8vmin) rotate(-5deg); } 70% { transform: translateX(.8vmin) rotate(3deg); } }
+.so-surco, .so-polvo { position: absolute; bottom: calc(var(--c) * .17); }
+.so-surco { width: 34%; height: 1.4vmin; border-radius: 1vmin; background: #7a5a2e; box-shadow: 0 2vmin 0 -.2vmin #7a5a2e; }
+.so-polvo { width: calc(var(--c) * .14); height: calc(var(--c) * .14); border-radius: 50%; background: #f0e2bb; opacity: 0; animation: so-polvo0 .9s ease-out infinite; }
+.so-polvo2 { animation-delay: .45s; }
+.so-e0 .so-surco { right: 52%; }
+.so-e1 .so-surco { left: 52%; }
+.so-e0 .so-polvo { left: 26%; }
+.so-e1 .so-polvo { right: 26%; animation-name: so-polvo1; }
+@keyframes so-polvo0 { 0% { opacity: .9; transform: scale(.4); } 100% { opacity: 0; transform: translate(-7vmin, -3vmin) scale(1.3); } }
+@keyframes so-polvo1 { 0% { opacity: .9; transform: scale(.4); } 100% { opacity: 0; transform: translate(7vmin, -3vmin) scale(1.3); } }
+/* La cuerda, trenzada y con sombra, a la altura de las manos. */
+.so-soga { position: absolute; bottom: calc(var(--c) * .16 - 1.8vmin); z-index: 1; left: -110vmin; width: 220vmin; height: 3.6vmin; border: .6vmin solid #17324d; border-radius: 2vmin; background: repeating-linear-gradient(115deg, #e9b568 0, #e9b568 1.6vmin, #b87a3a 1.6vmin, #b87a3a 2.5vmin); box-shadow: inset 0 .7vmin 0 rgba(255, 248, 230, .6), inset 0 -.8vmin 0 rgba(23, 50, 77, .3), 0 1vmin 0 rgba(23, 50, 77, .25); }
+/* De lado a lado de los dos equipos, no de la tele: los cabos se ven. */
+.so-campo .so-soga { left: calc(var(--c) * -1.75); width: calc(var(--c) * 3.5); }
+.so-nudo { z-index: 2; bottom: calc(var(--c) * .16 - 11vmin); margin-left: -6vmin; width: 12vmin; height: 14vmin; animation: so-ondea .8s ease-in-out infinite; transform-origin: 50% 20%; }
+.so-nudo .so-panuelo { position: relative; }
+@keyframes so-ondea { 50% { transform: rotate(10deg); } }
+.so-manos { z-index: 2; bottom: calc(var(--c) * .16 - 2.2vmin); width: 0; height: 4.4vmin; }
+.so-manos:before, .so-manos:after { content: ""; position: absolute; top: 0; width: calc(var(--c) * .09); height: 3.4vmin; border: .6vmin solid #17324d; border-radius: 45%; background: #ffd9b3; }
+.so-manos:before { right: calc(var(--c) * .012); }
+.so-manos:after { left: calc(var(--c) * .012); }
+.so-nombre { z-index: 3; top: 3vmin; max-width: 21vmin; padding: 0 1.6vmin; overflow: hidden; border: .5vmin solid #17324d; border-radius: 2.4vmin; background: #fff8e6; font-weight: 400; font-size: 4.4vmin; line-height: 1.35; white-space: nowrap; text-overflow: ellipsis; transform: translateX(-50%); }
+.so-nombre.so-e0 { box-shadow: 0 1vmin 0 #f0476b; }
+.so-nombre.so-e1 { box-shadow: 0 1vmin 0 #2f6fed; }
+
+/* Al agua: se vence hacia el charco y se hunde. */
+.so-cae { z-index: 2; transition-delay: .1s; }
+.so-cae .so-forcejeo, .so-cae .so-polvo { animation: none; }
+.so-cae .so-surco, .so-cae:before { display: none; }
+.so-e0.so-cae .so-cuerpo { transform: translateY(calc(var(--c) * .22)) rotate(62deg) scale(.85); }
+.so-e1.so-cae .so-cuerpo { transform: translateY(calc(var(--c) * .22)) rotate(-62deg) scale(.85); }
+.so-gana .so-forcejeo, .so-gana .so-polvo { animation: none; }
+.so-gana .so-brinco { animation: so-salta .5s ease-in-out 1s 3; }
+@keyframes so-salta { 50% { transform: translateY(-6vmin); } }
+.so-linea > .so-salpica { z-index: 3; bottom: -7vmin; left: 0; }
+.so-salpica i { position: absolute; bottom: 0; display: block; width: 4.4vmin; height: 6vmin; margin-left: -2.2vmin; opacity: 0; animation: so-gota .8s ease-out; }
+.so-salpica b { display: block; width: 100%; height: 100%; border: .5vmin solid #17324d; border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%; background: #7fe0f0; }
+@keyframes so-gota { 0% { opacity: 1; transform: translateY(0) scale(.5); } 60% { opacity: 1; transform: translateY(-22vmin) scale(1.2); } 100% { opacity: 0; transform: translateY(-9vmin) scale(1); } }
+/* Dos iguales para poder repetir el tirón en cada mensaje. */
+.so-tiron0 { animation: so-tira0 .3s ease-out; }
+.so-tiron1 { animation: so-tira1 .3s ease-out; }
+@keyframes so-tira0 { 40% { transform: translateX(-2vmin) translateY(.8vmin); } }
+@keyframes so-tira1 { 40% { transform: translateX(-2vmin) translateY(.8vmin); } }
+.so-e1 .so-tiron0 { animation-name: so-tirad0; }
+.so-e1 .so-tiron1 { animation-name: so-tirad1; }
+@keyframes so-tirad0 { 40% { transform: translateX(2vmin) translateY(.8vmin); } }
+@keyframes so-tirad1 { 40% { transform: translateX(2vmin) translateY(.8vmin); } }
+
+.so-reloj { position: fixed; top: 12vmin; left: 50%; width: 50vmin; height: 3.4vmin; margin-left: -25vmin; overflow: hidden; border: .6vmin solid #17324d; border-radius: 2vmin; background: #fff8e6; }
+.so-reloj i { display: block; height: 100%; background: #ffcf3f; transform-origin: 0 50%; animation: so-reloj linear forwards; }
+@keyframes so-reloj { to { transform: scaleX(0); } }
+
+@media (orientation: portrait) {
+  .so-campo { --pies: 52vmin; }
+  .so-gradas .gradas-fila { height: 19vmin; }
+  .so-nube { top: 48vmin; }
+  .so-charco { bottom: -20vmin; left: -22vmin; width: 44vmin; height: 23vmin; }
+  .so-nombre { max-width: 28vmin; font-size: 5.2vmin; }
+  /* En 2 contra 2 no caben a la misma altura. */
+  .so-nombre.so-i1 { top: 11vmin; }
+  .so-reloj { top: 30vmin; width: 70vmin; height: 5vmin; margin-left: -35vmin; }
+}
+
+/* ───── Demostración ───── */
+.so-demo { display: flex; flex-direction: column; align-items: center; }
+.so-demo-aro { position: relative; width: 30vmin; height: 20vmin; }
+.so-demo .so-diana, .so-demo .so-aro { width: 11vmin; height: 11vmin; margin: -5.5vmin 0 0 -5.5vmin; border-width: .8vmin; }
+.so-demo .so-aro { border-width: 1.2vmin; box-shadow: 0 0 0 .4vmin #17324d; animation: so-cierra 1s linear infinite; }
+.so-demo-aro svg { position: absolute; z-index: 2; top: 10vmin; left: 17vmin; width: 8vmin; height: 10.6vmin; animation: so-dedo 1s linear infinite; }
+@keyframes so-cierra { 0% { transform: scale(1.8); } 80%, 100% { transform: scale(1); } }
+@keyframes so-dedo { 0%, 55% { transform: translate(0, 0); } 80%, 88% { transform: translate(-3vmin, -3vmin); } 100% { transform: translate(0, 0); } }
+.so-demo-cuerda { position: relative; width: 60vmin; height: 9vmin; overflow: hidden; }
+.so-demo-cuerda > div { position: absolute; top: 0; left: 50%; width: 0; height: 100%; animation: so-demo-tira 1s ease-out infinite; }
+.so-demo .so-soga { top: 1vmin; left: -40vmin; width: 80vmin; height: 2.4vmin; }
+.so-demo .so-nudo { top: 0; left: -3.5vmin; width: 7vmin; height: 8.2vmin; }
+@keyframes so-demo-tira { 0%, 79% { transform: translateX(3vmin); } 90%, 100% { transform: translateX(-3vmin); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .so-campo *, .so-cuerda, .so-medidor > div, .so-onda, .so-movil .so-nota.so-mal { animation: none !important; }
+  .so-salpica, .so-onda, .so-polvo { display: none; }
+}

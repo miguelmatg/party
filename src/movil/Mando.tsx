@@ -5,6 +5,7 @@ import Sala, { PREFIJO, type Estado, type Invitado } from '../red/sala.js';
 import { MAX_JUGADORES, clasificar } from '../partida/reglas.ts';
 import { LARGOS, type AlMovil, type DelMovil, type Vista } from '../partida/tipos.ts';
 import type { Personaje } from '../personaje/tipos.ts';
+import { papelesDe } from '../tablero/reglas.ts';
 import { imagenDe } from '../personaje/hechos.ts';
 import { JUEGOS } from '../juegos/catalogo.ts';
 import { Confeti } from '../feria.tsx';
@@ -224,6 +225,8 @@ function Fase(props: PropsFase) {
   const tab = vista.tab;
   const freno = useFreno(`${vista.fase}/${vista.n}/${tab?.tirada}/${tab?.turnoDe}`);
   const batalla = tab?.batalla;
+  /* Jugando es el que se fijó al empezar; en la prueba, el de los equipos de ahora. */
+  const papel = vista.turno?.papeles?.[vista.yo] ?? (batalla ? papelesDe(batalla)[vista.yo] : undefined);
   const miro = !!batalla && miEquipo(vista) < 0;
   const toque = { fase: vista.fase, n: vista.n };
   const { nombre: titulo, color = MORADO } = ficha(vista.turno?.juego) ?? {};
@@ -271,7 +274,7 @@ function Fase(props: PropsFase) {
           <div class="cuerpo">
             <div class="zona">
               {juego && vista.turno
-                ? <juego.Movil key={`${vista.n}-${ayuda}-${yo.listo}-${suyo}`} reto={vista.turno.reto} ayuda={ayuda} practica partida="" alTerminar={() => {}}
+                ? <juego.Movil key={`${vista.n}-${ayuda}-${yo.listo}-${suyo}-${papel?.equipo}-${papel?.indice}-${papel?.tamanos}`} papel={papel} reto={vista.turno.reto} ayuda={ayuda} practica partida="" alTerminar={() => {}}
                     protagonista={suyo} alMarcar={() => {}} alVivo={() => {}} conexion={props.conexion} />
                 : <p>Cargando</p>}
             </div>
@@ -311,6 +314,15 @@ function Fase(props: PropsFase) {
       );
 
     case 'resultado': {
+      /* Mientras la pantalla lo revela, aquí no se dice nada de quién gana. */
+      if (vista.turno?.revela) {
+        return (
+          <div class="movil">
+            <Tira color={color}><h1>{titulo}</h1></Tira>
+            <div class="cuerpo centro"><Pose personaje={personaje} /><h1 class="pildora">Mira la pantalla</h1></div>
+          </div>
+        );
+      }
       const r = vista.resultados.find((x) => x.id === vista.yo);
       /* En la batalla se gana o se pierde por equipos. */
       const equipo = batalla ? miEquipo(vista) : -1;
@@ -385,7 +397,7 @@ function EnJuego({ vista, yo, alJugar, enviar, conexion, juego }: PropsFase & { 
   return (
     <>
       <div class="zona">
-        <juego.Movil reto={vista.turno!.reto} ayuda={yo.ayudas && !yo.sinAyudaAhora} practica={false} partida={vista.turno!.id ?? ''}
+        <juego.Movil papel={vista.turno!.papeles?.[vista.yo]} reto={vista.turno!.reto} ayuda={yo.ayudas && !yo.sinAyudaAhora} practica={false} partida={vista.turno!.id ?? ''}
           alTerminar={(jugada) => alJugar({ t: 'jugada', n: vista.n, id: vista.turno!.id, jugada })}
           protagonista={vista.turno!.protagonista === vista.yo} conexion={conexion}
           alMarcar={(m) => enviar({ t: 'marca', id: vista.turno!.id ?? '', m })} alVivo={(d) => enviar({ t: 'vivo', id: vista.turno!.id ?? '', d })} />

@@ -1,6 +1,6 @@
 /* Lo que usan la pantalla y los móviles. */
 import { useEffect, useState } from 'preact/hooks';
-import { JUEGOS } from './juegos/catalogo.ts';
+import { DUELOS, JUEGOS } from './juegos/catalogo.ts';
 import type { Juego } from './juegos/tipos.ts';
 import { importar } from './version.ts';
 
@@ -43,7 +43,8 @@ export function useDespierto() {
   }, []);
 }
 
-export const ficha = (id: string | undefined) => JUEGOS.find((j) => j.id === id);
+const TODOS = JUEGOS.concat(DUELOS);
+export const ficha = (id: string | undefined) => TODOS.find((j) => j.id === id);
 
 /** Descarga el juego cuando hace falta; si falla la red, lo reintenta. */
 export function useJuego(id: string | undefined): Juego<any, any> | null {
@@ -65,7 +66,7 @@ export function useJuego(id: string | undefined): Juego<any, any> | null {
 /** Ya en la sala se descargan los juegos: si luego se publica otra versión, ya están aquí. */
 export function useDescargas() {
   useEffect(() => {
-    JUEGOS.forEach((j) => void importar(j.cargar).catch(() => {}));
+    TODOS.forEach((j) => void importar(j.cargar).catch(() => {}));
   }, []);
 }
 

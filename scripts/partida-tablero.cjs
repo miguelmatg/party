@@ -3,20 +3,27 @@
  * tocando solo lo que se ve. Por el camino: la pantalla se recarga mientras alguien mueve, se
  * recarga el móvil de quien tiene el turno, Eva se va y Noa entra a mitad.
  *
- *   node scripts/partida-tablero.cjs [--sin-compilar]
+ *   node scripts/partida-tablero.cjs [--sin-compilar] [--duelo penaltis|escondite|soga]
+ *
+ * Con `--duelo`, las batallas son de ese y la partida acaba en cuanto se ha jugado una (un minuto).
+ * Para probar los tres a la vez: compilar antes (`npx vite build`) y lanzarlos con `--sin-compilar`.
  *
  * Como partida-entera.cjs. El tablero va con una semilla y deprisa (src/tablero/ensayo.ts).
  * Las capturas quedan en /tmp/party-capturas-tablero/.
  */
 const { JUGAR, asentar, boton, comprueba, correr, espera, montar, ve } = require('./comun-partida.cjs');
 
-const CAPTURAS = '/tmp/party-capturas-tablero';
-const ENSAYO = { semilla: Number(process.env.SEMILLA) || 7, ritmo: 2 };
+const DUELOS = { penaltis: 'Penaltis', escondite: 'Escondite', soga: 'La soga' };
+const DUELO = process.argv.includes('--duelo') ? process.argv[process.argv.indexOf('--duelo') + 1] : undefined;
+const CAPTURAS = `/tmp/party-capturas-tablero${DUELO ? `-${DUELO}` : ''}`;
+/* Con la 15 y un duelo, la primera tirada es batalla y alguien mira. */
+const ENSAYO = { semilla: Number(process.env.SEMILLA) || (DUELO ? 15 : 81), ritmo: DUELO ? 3 : 2, duelo: DUELO };
 const TOPE = 4 * 60 * 1000;
 
 const hay = (p, selector) => p.locator(selector).first().isVisible();
 
 async function main() {
+  comprueba(!DUELO || DUELOS[DUELO], `No hay ningún duelo «${DUELO}»`);
   const { WEB, paso, abrir, foto, entrar, cerrar } = await montar(CAPTURAS);
   const limite = Date.now() + TOPE;
 
@@ -65,7 +72,7 @@ async function main() {
   paso('cuatro dentro, empieza el tablero');
 
   const vistas = new Set();
-  const cuenta = { tiradas: 0, juegos: 0, batallas: 0, bingos: 0, votos: 0 };
+  const cuenta = { tiradas: 0, juegos: 0, batallas: 0, duelos: 0, bingos: 0, votos: 0 };
   /* Una captura de cada cosa, la primera vez. */
   const una = async (clave, hacer) => { if (!vistas.has(clave)) { vistas.add(clave); await hacer(); } };
 
@@ -97,12 +104,20 @@ async function main() {
     for (const m of moviles) if (await hay(m.p, 'button.tirar')) turno = m;
     if (!turno) return;
     const n = cuenta.tiradas + 1;
+    /* Con un duelo pedido se va a lo corto: ni recargas ni idas y venidas. */
+    if (DUELO) {
+      await asentar();
+      await turno.p.locator('button.tirar').click();
+      await tele.locator('.tira-t').waitFor({ state: 'detached' });
+      cuenta.tiradas = n;
+      return;
+    }
     if (n === 2) {
       await turno.p.reload();
       await turno.p.locator('button.tirar').waitFor();
       paso(`recarga el móvil de ${turno.nombre}, que tiene el turno`);
     }
-    if (n === 3) {
+    if (n === 3 && moviles.some((m) => m.nombre === 'Eva')) {
       const eva = moviles.find((m) => m.nombre === 'Eva');
       await boton(eva.p, 'Menú').click();
       await boton(eva.p, 'Salir de la sala').click();
@@ -179,6 +194,20 @@ async function main() {
       await espera(i * 400);
       await JUGAR[titulo](p, { practica: false, aMedias: null, todos });
     }));
+    const duelo = Object.values(DUELOS).includes(titulo);
+    if (duelo) {
+      comprueba(batalla, `${titulo} fuera de una batalla`);
+      cuenta.duelos++;
+      /* Mientras se revela, los móviles no dicen nada y no se puede seguir. */
+      await tele.locator('.revelado').waitFor({ timeout: 75000 });
+      await espera(600);
+      for (const m of moviles) {
+        await m.p.getByRole('heading', { name: 'Mira la pantalla' }).waitFor();
+        comprueba(!(await boton(m.p, 'Seguir').count()), 'Se puede seguir durante el revelado');
+      }
+      await foto(tele, `revelado-${titulo}`);
+      await foto(pelean[0].p, `movil-revelado-${titulo}`);
+    }
     await tele.locator('.resultado').waitFor({ timeout: 75000 });
     await espera(2600);
     await una(`${clase}-resultado`, async () => {
@@ -191,7 +220,7 @@ async function main() {
     await tele.locator('.resultado').waitFor({ state: 'detached' });
   }
 
-  while (!(await hay(tele, '.final'))) {
+  while (!(await hay(tele, '.final')) && !(DUELO && cuenta.duelos)) {
     comprueba(Date.now() < limite, 'La partida no se acaba en 4 minutos');
     if (await hay(tele, '.tira-t')) await tirada();
     else if (await hay(tele, '.prueba')) await juego();
@@ -203,12 +232,16 @@ async function main() {
       await espera(150);
     }
   }
+  if (DUELO) {
+    paso(`duelo jugado: ${DUELOS[DUELO]}, ${cuenta.tiradas} tiradas, ${cuenta.votos} votos`);
+    return cerrar();
+  }
   await espera(3000);
   await tamanos('final');
   for (const m of moviles) await m.p.getByRole('heading', { name: /¡Has ganado!|Quedas \d/ }).waitFor();
   await foto(ana, 'movil-final');
-  paso(`final: ${cuenta.tiradas} tiradas, ${cuenta.juegos} juegos, ${cuenta.batallas} batallas, ${cuenta.votos} votos, ${cuenta.bingos} bingos cantados a mano`);
-  comprueba(cuenta.tiradas >= 5 && cuenta.batallas && cuenta.votos && cuenta.juegos, 'Con esta semilla no se ha pasado por todo');
+  paso(`final: ${cuenta.tiradas} tiradas, ${cuenta.juegos} juegos, ${cuenta.batallas} batallas (${cuenta.duelos} con juego propio), ${cuenta.votos} votos, ${cuenta.bingos} bingos cantados a mano`);
+  comprueba(cuenta.tiradas >= 5 && cuenta.batallas && cuenta.duelos && cuenta.votos && cuenta.juegos, 'Con esta semilla no se ha pasado por todo');
   await cerrar();
 }
 
