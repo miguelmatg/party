@@ -15,10 +15,28 @@ const archivoDeVersion: Plugin = {
   },
 };
 
+/* `import.meta` es de Chrome 64: con él en cualquier trozo, en Chrome 63 la web queda en blanco. */
+const sinImportMeta: Plugin = {
+  name: 'sin-import-meta',
+  enforce: 'post',
+  generateBundle: {
+    order: 'post',
+    handler(_, trozos) {
+      for (const c of Object.values(trozos)) {
+        if (c.type !== 'chunk') continue;
+        c.code = c.code
+          .replace(/import\.meta\.resolve/g, '(void 0)')
+          .replace(/import\.meta\.url/g, 'new URL("assets/x",document.baseURI).href');
+        if (/import\.meta/.test(c.code)) this.error(`Queda import.meta en ${c.fileName}: no arrancaría en Chrome 63.`);
+      }
+    },
+  },
+};
+
 export default defineConfig({
   base: './',
   define: { __VERSION__: JSON.stringify(version), __BUILD__: JSON.stringify(build) },
-  plugins: [archivoDeVersion],
+  plugins: [archivoDeVersion, sinImportMeta],
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   build: { target: NAVEGADORES, cssTarget: NAVEGADORES, modulePreload: false, assetsInlineLimit: 0 },
 });

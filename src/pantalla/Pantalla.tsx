@@ -1,0 +1,194 @@
+/* La pantalla grande: crea la sala, guarda la partida y decide. */
+import { useEffect, useRef, useState } from 'preact/hooks';
+import qrcode from 'qrcode-generator';
+import Sala, { PREFIJO, type Anfitrion, type Estado } from '../red/sala.js';
+import { caducada, nueva, reducir, vezDe, vistaPara, type Accion } from '../partida/reglas.ts';
+import type { Partida } from '../partida/tipos.ts';
+import type { Personaje } from '../personaje/tipos.ts';
+import { JUEGOS } from '../juegos/catalogo.ts';
+import { CUENTA, PASO_CUENTA, guardar, leer, useDescargas, useDespierto, useJuego } from '../comun.ts';
+import { Cuenta, Final, Juego, PruebaDeJuego, Resultados, Sala as Espera } from './escenas.tsx';
+import './pantalla.css';
+
+const GUARDADA = 'party-pantalla';
+/* Lo que espera a que vuelva el máster antes de pasar el mando. */
+const RELEVO = 6000;
+/* Lo que espera, tras recargarse, a que vuelvan todos antes de arrancar por «todos listos». */
+const VUELTA = 5000;
+/* Los personajes propios pesan: van aparte y solo se escriben cuando cambian. */
+const PERSONAJES = 'party-personajes';
+const IDS = JUEGOS.map((j) => j.id);
+
+type SinEntorno<T> = T extends unknown ? Omit<T, 'azar' | 'catalogo' | 'juego'> : never;
+
+interface Guardada { codigo: string; cuando: number; partida: Partida }
+
+const escritos = new Map<string, Personaje>();
+
+function guardarPartida(codigo: string, p: Partida) {
+  if (p.jugadores.length !== escritos.size || p.jugadores.some((j) => escritos.get(j.id) !== j.personaje)) {
+    const todos: Record<string, Personaje> = {};
+    for (const j of p.jugadores) todos[j.id] = j.personaje;
+    if (guardar(PERSONAJES, todos)) {
+      escritos.clear();
+      for (const j of p.jugadores) escritos.set(j.id, j.personaje);
+    }
+  }
+  const partida = { ...p, jugadores: p.jugadores.map(({ personaje, ...j }) => j) };
+  guardar(GUARDADA, { codigo, cuando: Date.now(), partida });
+}
+
+function recuperar(): { codigo: string; partida: Partida } {
+  const g = leer<Guardada>(GUARDADA);
+  const codigo = g && Sala.limpiarCodigo(g.codigo);
+  if (!codigo || caducada(g!.cuando, Date.now()) || !g!.partida || !Array.isArray(g!.partida.jugadores)) return { codigo: Sala.nuevoCodigo(), partida: nueva() };
+  const personajes = leer<Record<string, Personaje>>(PERSONAJES) ?? {};
+  /* Si no cupo al guardarlo, uno de los hechos: la partida sigue. */
+  const jugadores = g!.partida.jugadores.map((j) => ({ ...j, personaje: personajes[j.id] ?? { tipo: 'hecho' as const, nombre: 'Reina' } }));
+  return { codigo, partida: reducir({ ...g!.partida, jugadores }, { t: 'recargada' }) };
+}
+
+function qr(texto: string): string {
+  const q = qrcode(0, 'M');
+  q.addData(texto);
+  q.make();
+  return q.createDataURL(8, 16);
+}
+
+export function Pantalla() {
+  const [inicial] = useState(recuperar);
+  const { codigo } = inicial;
+  const partida = useRef(inicial.partida);
+  const host = useRef<Anfitrion | null>(null);
+  const [p, setP] = useState(partida.current);
+  const [estado, setEstado] = useState<Estado>('conectando');
+  const [cerrando, setCerrando] = useState(false);
+  /* Con la sala cerrada ya no se guarda nada más. */
+  const cerrada = useRef(false);
+  const idJuego = p.turno ? p.turno.juego : p.fase === 'prueba' ? p.juegos[p.n] : undefined;
+  const juego = useJuego(idJuego);
+  const cargado = useRef(juego);
+  cargado.current = juego;
+  useDespierto();
+  useDescargas();
+
+  const enviar = (id: string) => host.current?.enviar(id, { t: 'vista', vista: vistaPara(partida.current, id) });
+
+  /* El único sitio donde cambia la partida. */
+  const hacer = (a: SinEntorno<Accion>) => {
+    if (cerrada.current) return false;
+    const antes = partida.current;
+    const despues = reducir(antes, { ...a, azar: Math.random, catalogo: IDS, juego: cargado.current ?? undefined } as Accion);
+    if (despues === antes) return false;
+    partida.current = despues;
+    guardarPartida(codigo, despues);
+    setP(despues);
+    for (const c of host.current?.clientes() ?? []) enviar(c.id);
+    return true;
+  };
+
+  useEffect(() => {
+    guardarPartida(codigo, partida.current);
+    host.current = Sala.anfitrion({
+      id: PREFIJO + codigo,
+      alEstado: setEstado,
+      alHola: (c) => {
+        hacer({ t: 'conectar', id: c.id });
+        if (partida.current.jugadores.some((j) => j.id === c.id)) enviar(c.id);
+      },
+      alMensaje: (c, m) => {
+        const cambia = hacer({ t: 'movil', de: c.id, m });
+        if (cambia && m.t === 'echar') host.current?.expulsar(m.id);
+        /* A quien pide entrar se le contesta siempre, quepa o no. */
+        else if (m?.t === 'entrar') enviar(c.id);
+      },
+      alSalir: (c) => hacer({ t: 'desconectar', id: c.id }),
+    });
+    return () => host.current?.cerrar();
+  }, []);
+
+  /* El reto se saca cuando el juego ya está descargado. */
+  useEffect(() => {
+    if (juego && p.fase === 'prueba' && !p.turno) hacer({ t: 'preparar', reto: juego.reto(Math.random, vezDe(partida.current)) });
+  }, [juego, p.fase, p.turno]);
+
+  useEffect(() => {
+    if (p.fase !== 'cuenta' || !juego) return;
+    const t = window.setTimeout(() => hacer({ t: 'finCuenta', id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}` }), CUENTA.length * PASO_CUENTA);
+    return () => clearTimeout(t);
+  }, [p.fase, juego]);
+
+  useEffect(() => {
+    if (p.fase !== 'juego' || !juego || !p.turno) return;
+    const t = window.setTimeout(() => hacer({ t: 'tiempo', n: partida.current.n }), juego.limite(p.turno.reto));
+    return () => clearTimeout(t);
+  }, [p.fase, p.n, juego]);
+
+  const sinMaster = p.jugadores.some((j) => j.conectado) && !p.jugadores.some((j) => j.conectado && j.id === p.master);
+  useEffect(() => {
+    if (!sinMaster) return;
+    const t = window.setTimeout(() => hacer({ t: 'relevo' }), RELEVO);
+    return () => clearTimeout(t);
+  }, [sinMaster]);
+
+  /* El plazo cuenta desde que la sala vuelve a estar abierta. */
+  const esperando = !!p.esperando;
+  useEffect(() => {
+    if (!esperando || estado !== 'lista') return;
+    const t = window.setTimeout(() => hacer({ t: 'yaNoEsperar' }), VUELTA);
+    return () => clearTimeout(t);
+  }, [esperando, estado]);
+
+  const botonCerrar = useRef<HTMLButtonElement>(null);
+  const botonNo = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (cerrando) botonNo.current?.focus(); }, [cerrando]);
+  /* Con el mando de la tele: la primera flecha elige un botón, y las flechas pasan de uno a otro. */
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      const botones = Array.from(document.querySelectorAll<HTMLButtonElement>(cerrando ? '.confirma button' : '.cerrar'));
+      const i = botones.indexOf(document.activeElement as HTMLButtonElement);
+      if (e.key === 'Escape') setCerrando(false);
+      else if (e.key.indexOf('Arrow') === 0 && botones.length) {
+        e.preventDefault();
+        const paso = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
+        botones[i < 0 ? 0 : (i + paso + botones.length) % botones.length]!.focus();
+      } else if (e.key === 'Enter' && i < 0) botones[0]?.focus();
+    };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, [cerrando]);
+
+  const cerrarSala = () => {
+    cerrada.current = true;
+    guardar(GUARDADA, null);
+    guardar(PERSONAJES, null);
+    host.current?.despedir();
+    window.setTimeout(() => { location.href = location.pathname; }, 700);
+  };
+
+  const url = `${location.origin}${location.pathname}?sala=${codigo}`;
+  const [codigoQr] = useState(() => qr(url));
+
+  return (
+    <div class="pantalla">
+      {p.fase === 'sala' && <Espera p={p} codigo={codigo} qr={codigoQr} />}
+      {p.fase === 'prueba' && <PruebaDeJuego p={p} juego={juego} />}
+      {p.fase === 'cuenta' && <Cuenta p={p} />}
+      {p.fase === 'juego' && <Juego p={p} juego={juego} />}
+      {p.fase === 'resultado' && <Resultados key={p.n} p={p} />}
+      {p.fase === 'final' && <Final p={p} />}
+      {estado !== 'lista' && <p class="aviso" role="status">{estado === 'conectando' ? 'Abriendo la sala…' : estado === 'ocupada' ? 'La sala está abierta en otra pestaña' : 'Sin internet: no puede entrar nadie nuevo'}</p>}
+      <button ref={botonCerrar} type="button" class="cerrar" onClick={() => setCerrando(true)}>Cerrar la sala</button>
+      {cerrando && (
+        <div class="confirma">
+          <div>
+            <h2>¿Cerrar la sala?</h2>
+            <p>Se pierde la partida y todos tendrán que volver a entrar.</p>
+            <button ref={botonNo} type="button" onClick={() => { setCerrando(false); botonCerrar.current?.focus(); }}>No, seguir</button>
+            <button type="button" class="si" onClick={cerrarSala}>Sí, cerrar</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

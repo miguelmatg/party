@@ -1,0 +1,60 @@
+/* El móvil: una columna con lo de cada fase y los botones abajo. Sin gap en flex ni inset. */
+.movil { display: flex; flex-direction: column; height: 100%; max-width: 480px; margin: 0 auto; background: #fff8e6; color: #17324d; font: 500 18px/1.35 "Sofia Sans", system-ui, sans-serif; text-align: center; }
+body { background: #fff8e6; }
+.encima { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 4; background: #fff8e6; }
+.movil .cuerpo { flex: 1; min-height: 0; overflow: auto; padding: 16px 16px 8px; -webkit-overflow-scrolling: touch; }
+.movil .centro { display: flex; flex-direction: column; align-items: center; }
+.movil .centro > :first-child { margin-top: auto; }
+.movil .centro > :last-child { margin-bottom: auto; }
+.movil .centro > * { flex: none; max-width: 100%; }
+.movil h1 { margin: 0 0 8px; font: 400 28px/1.15 "Titan One", sans-serif; }
+.movil h2 { margin: 18px 0 8px; font: 400 20px/1.2 "Titan One", sans-serif; text-align: left; }
+.movil p { margin: 8px 0; }
+.movil .pie { flex: none; padding: 8px 16px 20px; }
+.movil button { font-family: "Titan One", sans-serif; }
+.movil .pie button { display: block; width: 100%; min-height: 58px; margin-top: 12px; font-size: 24px; }
+.movil .verde { background: #37a84e; box-shadow: 0 5px 0 #1f7a35; color: #fff; }
+.movil .segundo { background: #fff; box-shadow: 0 5px 0 #d9ccab; }
+.movil .pie .segundo { font-size: 18px; min-height: 50px; }
+.nombre { width: 100%; height: 60px; border: 3px solid #17324d; border-radius: 16px; background: #fff; color: #17324d; font: 400 26px "Titan One", sans-serif; text-align: center; }
+.yo { display: block; width: 190px; max-width: 60%; margin: 12px auto; }
+.nota, .rotulo { color: #5f2f9c; font-weight: 700; }
+.movil .rotulo { margin: 0; }
+.movil .codigo { font: 400 32px "Titan One", sans-serif; letter-spacing: .1em; color: #f0476b; }
+.movil .aviso { color: #a82a4a; font-weight: 700; }
+.consejos { margin: 12px 0; padding-left: 22px; text-align: left; }
+.consejos li { margin-bottom: 8px; }
+.sin-red { position: fixed; top: 0; right: 0; left: 0; z-index: 5; padding: 12px 16px; background: #17324d; color: #fff; font: 500 16px/1.35 "Sofia Sans", sans-serif; text-align: center; }
+.sin-red.entera { bottom: 0; overflow: auto; }
+
+.movil .interruptor { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; margin-top: 8px; padding: 0 16px; background: #fff; box-shadow: 0 0 0 2px #ecdcb4; font-size: 18px; }
+.interruptor i { position: relative; width: 52px; height: 30px; border-radius: 15px; background: #d9ccab; }
+.interruptor i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.interruptor.si i { background: #37a84e; }
+.interruptor.si i::after { transform: translateX(22px); }
+
+.cabeza { display: flex; align-items: center; text-align: left; }
+.cabeza img { width: 72px; margin-right: 12px; }
+.cabeza h1 { margin: 0; font-size: 24px; }
+.movil .enlace { min-height: 36px; padding: 0; background: none; box-shadow: none; text-decoration: underline; font-size: 16px; }
+.largos { display: flex; }
+.largos button { flex: 1; font-size: 24px; }
+.largos button + button { margin-left: 10px; }
+.lista { margin: 0; padding: 0; list-style: none; }
+.lista li { display: flex; align-items: center; margin-bottom: 8px; padding: 6px 8px 6px 12px; border-radius: 14px; background: #fff; text-align: left; }
+.lista li.fuera b { opacity: .45; }
+.lista b { flex: 1; min-width: 0; overflow: hidden; font: 400 17px "Titan One", sans-serif; white-space: nowrap; text-overflow: ellipsis; }
+.movil .chip { flex: none; min-height: 44px; margin-left: 6px; padding: 0 10px; border-radius: 12px; background: #f0e2bb; box-shadow: none; font-size: 14px; }
+.movil .chip.si { background: #ffcf3f; }
+.movil .chip.echar { width: 82px; background: #fff; box-shadow: 0 0 0 2px #ecdcb4; }
+.movil .chip.seguro { background: #f0476b; color: #fff; }
+.hueco { flex: none; width: 82px; margin-left: 6px; }
+
+.movil.morado { background: #8b4fd0; color: #fff; }
+.movil .numero { font: 400 130px/1.2 "Titan One", sans-serif; animation: numero-movil .3s ease-out; }
+@keyframes numero-movil { from { transform: scale(1.5); opacity: 0; } }
+.movil .grande { font-size: 44px; color: #f0476b; }
+.movil .marca { font: 400 24px/1.25 "Titan One", sans-serif; }
+.movil .puntos { font: 400 40px/1.2 "Titan One", sans-serif; color: #1f7a35; }
+.bote { width: 100%; animation: bote .7s ease-in-out infinite; }
+@keyframes bote { 40% { transform: translateY(-18px); } }
