@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/miguelmatg/party/compare/v0.6.0...v0.7.0) (2027-01-01)
+
+
+### Novedades
+
+* añade música y efectos de sonido en la pantalla ([1562df7](https://github.com/miguelmatg/party/commit/1562df70820c35993f76213f63bb3dd80742d5eb))
+* añade Penaltis, Escondite y La soga a las batallas ([9e2fd6e](https://github.com/miguelmatg/party/commit/9e2fd6e109f483e54f36f18c57c589db39653b06))
+
 ## [0.6.0](https://github.com/miguelmatg/party/compare/v0.5.0...v0.6.0) (2027-01-01)
 
 
