@@ -114,6 +114,13 @@
 .g12.suelo .persona span { font-size: 2.2vmin; padding: .4vmin .5vmin; }
 .suelo .persona.hecho span { color: #1f7a35; }
 
+/* A quien le toca el otro papel: su letrero junto a la frase y una flecha sobre su cabeza. */
+.letrero { display: inline-block; margin-left: 2vmin; padding: 0 2.4vmin; border: .6vmin solid #17324d; border-radius: 3vmin; background: #ffcf3f; color: #17324d; font: 400 4.4vmin/1.4 "Titan One", sans-serif; white-space: nowrap; }
+.suelo .protagonista { position: relative; }
+.suelo .protagonista::before { content: ""; position: absolute; z-index: 1; top: -3vmin; left: 50%; width: 5vmin; height: 4vmin; margin-left: -2.5vmin; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 40'%3E%3Cpath d='M5 4h40L25 36z' fill='%23ffcf3f' stroke='%2317324d' stroke-width='6' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat 50% 50%; background-size: contain; animation: senala .8s ease-in-out infinite; }
+.suelo .protagonista b { display: table; margin: 0 auto; padding: 0 1.8vmin; border-radius: 1.4vmin; background: #ffcf3f; color: #17324d; }
+@keyframes senala { 50% { transform: translateY(1.4vmin); } }
+
 /* Resultado */
 .nombre-juego { margin: 0; font-size: 4.4vmin; line-height: 1.2; }
 .resultado h1 { max-width: 100%; font-size: 9vmin; text-shadow: 0 .6vmin 0 #17324d; }
@@ -127,6 +134,13 @@
 .marcador em { margin: .6vmin 0; padding: 0 2vmin; border-radius: 2vmin; background: #1f7a35; color: #fff; font-style: normal; font-size: 4vmin; line-height: 1.25; animation: salta-mas .5s ease-out backwards; }
 .marcador strong { font-weight: 400; font-size: 7vmin; line-height: 1.1; }
 .marcador em.cero, .tabla em.cero { background: #6b7785; }
+/* Con miniatura de lo que ha hecho cada uno, los personajes encogen para dejarle sitio. */
+.mini { flex: none; position: relative; width: 15vmin; height: 15vmin; margin: .4vmin 0; }
+.con-minis .marcador small { font-size: 2.8vmin; }
+.con-minis .marcador i { font-size: 4.4vmin; }
+.con-minis .marcador strong { font-size: 6vmin; }
+.resultado.con-minis .gente.marcas { --m: 44vmin; }
+.resultado.con-minis .gente.marcas:not(.g8):not(.g12) { --f: 21vmin; }
 .gana .marcador { border: .8vmin solid #17324d; background: #ffcf3f; }
 .gana .marcador i { color: #a82a4a; }
 .gana .plantado { animation: salta .6s ease-in-out .9s 3; }
@@ -191,6 +205,8 @@
   .gente.marcas:not(.g8):not(.g12) { --f: 36vmin; }
   .escena .gente.marcas.g4, .escena .gente.marcas.g6 { --f: 28vmin; --m: 29vmin; }
   .escena.resultado { padding-top: 9vmin; }
+  .escena.resultado.con-minis .gente.marcas { --m: 43vmin; }
+  .escena.resultado.con-minis .gente.marcas:not(.g8):not(.g12) { --f: 18vmin; }
     .cajon { --f: 40vmin; width: 31vmin; }
   .cajon .plantado { margin: 0 -4.5vmin; }
   .c1 .peana { height: 40vmin; }
@@ -207,5 +223,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .entra, .baila, .gana .plantado, .cajon, .final h1, .prueba h1, .prueba .frase + *, .numero { animation: none; }
+  .suelo .protagonista::before, .entra, .baila, .gana .plantado, .cajon, .final h1, .prueba h1, .prueba .frase + *, .numero { animation: none; }
 }

@@ -1,6 +1,6 @@
 /* Lo que se ve en la pantalla grande en cada fase. */
 import { useEffect, useState } from 'preact/hooks';
-import type { Juego as UnJuego } from '../juegos/tipos.ts';
+import type { Juego as UnJuego, PropsPantalla } from '../juegos/tipos.ts';
 import type { Jugador, Partida } from '../partida/tipos.ts';
 import { imagenDe } from '../personaje/hechos.ts';
 import { imagen } from '../version.ts';
@@ -11,7 +11,9 @@ import { Confeti, Feria } from '../feria.tsx';
 const primero = (p: Partida) => Math.min(...p.resultados.filter((r) => r.puntos > 0).map((r) => r.puesto));
 const color = (p: Partida) => ficha(p.juegos[p.n])?.color ?? '#8b4fd0';
 /* El color de cada juego, más oscuro, para el suelo. */
-const SUELOS: Record<string, string> = { 'en-punto': '#6a3aa8', mitad: '#2456b8', rebano: '#3d7a2f', mecha: '#b0401c' };
+const SUELOS: Record<string, string> = { 'en-punto': '#6a3aa8', mitad: '#2456b8', rebano: '#3d7a2f', mecha: '#b0401c', eco: '#0a5b5a', calcado: '#962360', garabatos: '#68421e' };
+/* A quién le ha tocado el otro papel en este turno. */
+const protagonista = (p: Partida) => p.jugadores.find((j) => j.id === p.turno?.protagonista);
 const fondo = (p: Partida) => ({ background: color(p), '--suelo': SUELOS[p.juegos[p.n]!] ?? '#6a3aa8' });
 
 /** Pasa a true cuando ha pasado ese rato. */
@@ -39,13 +41,13 @@ function Plantado({ j, salto }: { j: Jugador; salto?: boolean }) {
 }
 
 /** Los personajes en el suelo, con lo que está haciendo cada uno. */
-function Gente({ quienes, estado }: { quienes: Jugador[]; estado(j: Jugador): [string, boolean] }) {
+function Gente({ quienes, estado, senalado }: { quienes: Jugador[]; estado(j: Jugador): [string, boolean]; senalado?: string }) {
   return (
     <div class={`gente suelo${grupo(quienes.length)}`}>
       {quienes.map((j) => {
         const [texto, hecho] = estado(j);
         return (
-          <div key={j.id} class={`persona${hecho ? ' hecho' : ''}${j.conectado ? '' : ' fuera'}`}>
+          <div key={j.id} class={`persona${hecho ? ' hecho' : ''}${j.conectado ? '' : ' fuera'}${j.id === senalado ? ' protagonista' : ''}`}>
             <Plantado j={j} salto={hecho} />
             <b>{j.nombre}</b>
             <span>{j.conectado ? <>{hecho && <Visto />}{texto}</> : 'Se ha ido'}</span>
@@ -82,7 +84,12 @@ export function Sala({ p, codigo, qr }: { p: Partida; codigo: string; qr: string
   );
 }
 
+type Vivo = PropsPantalla<unknown>['vivo'];
+/* La demostración no tiene nada en vivo. */
+const callado: Vivo = () => () => {};
+
 export function PruebaDeJuego({ p, juego }: { p: Partida; juego: UnJuego<any, any> | null }) {
+  const suyo = protagonista(p);
   return (
     <div class="escena prueba" style={fondo(p)}>
       <Feria />
@@ -90,11 +97,11 @@ export function PruebaDeJuego({ p, juego }: { p: Partida; juego: UnJuego<any, an
       <h1>{ficha(p.juegos[p.n])?.nombre}</h1>
       {juego && p.turno ? (
         <>
-          <p class="frase">{juego.frase(p.turno.reto)}</p>
-          <juego.Demo reto={p.turno.reto} />
+          <p class="frase">{juego.frase(p.turno.reto)}{suyo && <b class="letrero">Dibuja {suyo.nombre}</b>}</p>
+          <juego.Demo reto={p.turno.reto} vivo={callado} protagonista={suyo && { nombre: suyo.nombre }} />
         </>
       ) : <p class="frase">Cargando</p>}
-      <Gente quienes={p.jugadores} estado={(j) => (j.listo ? ['Listo', true] : ['Probando', false])} />
+      <Gente quienes={p.jugadores} senalado={suyo?.id} estado={(j) => (j.listo ? ['Listo', true] : ['Probando', false])} />
     </div>
   );
 }
@@ -107,17 +114,19 @@ export function Cuenta({ p }: { p: Partida }) {
       <h1>{ficha(p.juegos[p.n])?.nombre}</h1>
       <div class="centro"><b key={n} class={`numero${n.length > 1 ? ' ya' : ''}`}>{n}</b></div>
       {/* La misma gente que en la prueba, sin letreros: nadie se mueve del sitio. */}
-      <Gente quienes={p.jugadores.filter((j) => !j.espera)} estado={(j) => (j.listo ? ['Listo', true] : ['Probando', false])} />
+      <Gente quienes={p.jugadores.filter((j) => !j.espera)} senalado={p.turno?.protagonista} estado={(j) => (j.listo ? ['Listo', true] : ['Probando', false])} />
     </div>
   );
 }
 
-export function Juego({ p, juego }: { p: Partida; juego: UnJuego<any, any> | null }) {
+export function Juego({ p, juego, vivo, marcas }: { p: Partida; juego: UnJuego<any, any> | null; vivo: Vivo; marcas: Record<string, string> }) {
+  const suyo = protagonista(p);
   return (
     <div class="escena juego" style={fondo(p)}>
       <Feria />
-      {juego && p.turno && <juego.Pantalla reto={p.turno.reto} />}
-      <Gente quienes={p.jugadores.filter((j) => !j.espera)} estado={(j) => (j.jugada !== undefined ? ['¡Hecho!', true] : ['Jugando', false])} />
+      {juego && p.turno && <juego.Pantalla reto={p.turno.reto} vivo={vivo} protagonista={suyo && { nombre: suyo.nombre }} />}
+      <Gente quienes={p.jugadores.filter((j) => !j.espera)} senalado={suyo?.id}
+        estado={(j) => (j.jugada !== undefined ? ['¡Hecho!', true] : [marcas[j.id] || (j === suyo ? 'Dibuja' : 'Jugando'), false])} />
     </div>
   );
 }
@@ -136,7 +145,7 @@ function Titular({ p }: { p: Partida }) {
   );
 }
 
-export function Resultados({ p }: { p: Partida }) {
+export function Resultados({ p, juego }: { p: Partida; juego: UnJuego<any, any> | null }) {
   const [sumados, setSumados] = useState(false);
   useEffect(() => {
     const t = window.setTimeout(() => setSumados(true), 1800);
@@ -144,8 +153,9 @@ export function Resultados({ p }: { p: Partida }) {
   }, []);
   /* Con más de seis no se leerían de pie: en una tabla. */
   if (p.resultados.length > 6) return <Tabla p={p} sumados={sumados} />;
+  const Miniatura = p.turno ? juego?.Miniatura : undefined;
   return (
-    <div class="escena resultado" style={fondo(p)}>
+    <div class={`escena resultado${Miniatura ? ' con-minis' : ''}`} style={fondo(p)}>
       <Feria />
       <Titular p={p} />
       <div class={`gente suelo marcas${grupo(p.resultados.length)}`}>
@@ -157,6 +167,7 @@ export function Resultados({ p }: { p: Partida }) {
             <div key={r.id} class={`persona puesto${gana ? ' gana' : ''}`} style={{ animationDelay: `${i * 0.12}s` }}>
               <div class="marcador">
                 <i>{r.puntos ? `${r.puesto}.º` : '–'}</i>
+                {Miniatura && j.jugada !== undefined && j.jugada !== null && <div class="mini"><Miniatura jugada={j.jugada} reto={p.turno!.reto} /></div>}
                 <small>{r.texto}</small>
                 <em class={r.puntos ? '' : 'cero'} style={{ animationDelay: `${0.7 + i * 0.12}s` }}>+{r.puntos}</em>
                 <strong key={String(sumados)} class={sumados ? 'suma' : ''}>{sumados ? j.puntos : j.puntos - r.puntos}</strong>

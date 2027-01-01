@@ -61,6 +61,8 @@ function Conexion({ codigo, nombre, personaje, alSalir, alCambiar, alNoCambiar, 
   useDescargas();
   /* La jugada se repite al volver la conexión, por si se perdió. */
   const pendiente = useRef<Extract<DelMovil, { t: 'jugada' }> | null>(null);
+  /* Sube en cada conexión: quien manda en vivo lo reenvía todo. */
+  const [conexion, setConexion] = useState(0);
 
   const enviar = (m: DelMovil) => red.current?.enviar(m);
   /* Saliendo desde el menú: ya no se hace caso a nada ni se vuelve a entrar. */
@@ -76,6 +78,7 @@ function Conexion({ codigo, nombre, personaje, alSalir, alCambiar, alNoCambiar, 
         setMotivo(m);
         if (e === 'conectado') {
           setProblema(null);
+          setConexion((n) => n + 1);
           r.enviar({ t: 'entrar', ...quien.current });
           if (pendiente.current) r.enviar(pendiente.current);
         } else if (e !== 'conectando') setProblema(e);
@@ -164,7 +167,7 @@ function Conexion({ codigo, nombre, personaje, alSalir, alCambiar, alNoCambiar, 
 
     return (
       <>
-        <Fase vista={vista} yo={yo} personaje={personaje} enviar={enviar} alCambiar={alCambiar}
+        <Fase vista={vista} yo={yo} personaje={personaje} conexion={conexion} enviar={enviar} alCambiar={alCambiar}
           alJugar={(m) => { pendiente.current = m; enviar(m); }} />
         {estado !== 'conectado' && (
           <div class={`sin-red${consejos ? ' entera' : ''}`} role="status">
@@ -190,7 +193,7 @@ function Mensaje({ personaje, titulo, boton, alTocar }: { personaje: Personaje; 
 }
 
 interface PropsFase {
-  vista: Vista; yo: Jugador; personaje: Personaje;
+  vista: Vista; yo: Jugador; personaje: Personaje; conexion: number;
   enviar(m: DelMovil): void;
   alJugar(m: Extract<DelMovil, { t: 'jugada' }>): void;
   alCambiar(): void;
@@ -239,6 +242,7 @@ function Fase(props: PropsFase) {
       const listos = vista.jugadores.filter((j) => j.conectado && j.listo).length;
       const total = vista.jugadores.filter((j) => j.conectado).length;
       const ayuda = yo.ayudas && !yo.sinAyudaAhora;
+      const suyo = vista.turno?.protagonista === vista.yo;
       return (
         <div class="movil">
           <Tira color={color} alta>
@@ -248,10 +252,12 @@ function Fase(props: PropsFase) {
           <div class="cuerpo">
             <div class="zona">
               {juego && vista.turno
-                ? <juego.Movil key={`${vista.n}-${ayuda}-${yo.listo}`} reto={vista.turno.reto} ayuda={ayuda} practica partida="" alTerminar={() => {}} />
+                ? <juego.Movil key={`${vista.n}-${ayuda}-${yo.listo}-${suyo}`} reto={vista.turno.reto} ayuda={ayuda} practica partida="" alTerminar={() => {}}
+                    protagonista={suyo} alMarcar={() => {}} alVivo={() => {}} conexion={props.conexion} />
                 : <p>Cargando</p>}
             </div>
-            {yo.ayudas && (
+            {/* A quien le toca el otro papel, las ayudas no le cambian nada. */}
+            {yo.ayudas && !suyo && (
               <button type="button" class={`interruptor${ayuda ? ' si' : ''}`} role="switch" aria-checked={ayuda} onClick={() => enviar({ t: 'ayuda', si: !ayuda })}>
                 <span>Ayudas</span><i />
               </button>
@@ -329,14 +335,16 @@ function Fase(props: PropsFase) {
 }
 
 /* Una sola jugada por turno: si se recarga después de jugar, no se repite. */
-function EnJuego({ vista, yo, alJugar, juego }: PropsFase & { juego: NonNullable<ReturnType<typeof useJuego>> }) {
+function EnJuego({ vista, yo, alJugar, enviar, conexion, juego }: PropsFase & { juego: NonNullable<ReturnType<typeof useJuego>> }) {
   const [yaEstaba] = useState(yo.jugado);
   if (yaEstaba) return <div class="zona"><p class="marca">Ya has jugado. Espera a los demás.</p></div>;
   return (
     <>
       <div class="zona">
         <juego.Movil reto={vista.turno!.reto} ayuda={yo.ayudas && !yo.sinAyudaAhora} practica={false} partida={vista.turno!.id ?? ''}
-          alTerminar={(jugada) => alJugar({ t: 'jugada', n: vista.n, id: vista.turno!.id, jugada })} />
+          alTerminar={(jugada) => alJugar({ t: 'jugada', n: vista.n, id: vista.turno!.id, jugada })}
+          protagonista={vista.turno!.protagonista === vista.yo} conexion={conexion}
+          alMarcar={(m) => enviar({ t: 'marca', id: vista.turno!.id ?? '', m })} alVivo={(d) => enviar({ t: 'vivo', id: vista.turno!.id ?? '', d })} />
       </div>
       {yo.jugado && <p class="nota">Esperando a los demás.</p>}
     </>

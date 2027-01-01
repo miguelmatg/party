@@ -56,3 +56,49 @@ El premio sube mientras arde la mecha. Hay que plantarse antes de que explote. S
 - **Límite**: lo que dura todo más 6 s.
 - **Práctica**: una mecha suelta, y «Otra vez».
 - **Pantalla**: la bomba con la chispa, el premio en enorme y la explosión a la vez que en los móviles. Lo que se ve de la mecha no delata cuánto queda.
+
+## Eco (`eco`, #0e7c7b)
+
+Repetir una serie de colores y sonidos que crece. Gana quien llega más lejos.
+
+- **Reto**: `{ serie: number[] }`, 12 números de 0 a 3, sin tres iguales seguidos. Cada móvil cambia los colores de sitio a su manera (guardado para la partida): misma dificultad y no sirve mirar al de al lado.
+- **Juego**: empieza con 3 y cada acierto suma uno, hasta 12. Las notas van de 0,55 s a 0,3 s según crece. Un fallo acaba el juego.
+- **Móvil**: cuatro tambores de feria grandes (rojo, amarillo, azul y verde, cada uno con su dibujo para no depender del color) que se iluminan y suenan. Debajo, «Escucha» o «Te toca» y la longitud. Con 8 s sin tocar, acaba.
+- **Cortes** (móvil bloqueado o recarga): en «Te toca» se sigue donde estaba, sin enseñar la serie; los 8 s corren igual, con 4 s de margen. Si se estaba enseñando, se enseña otra vez solo una vez por longitud; a la segunda cuenta como fallo.
+- **Sonido**: osciladores de Web Audio, flojos, que se despiertan con el primer toque; un botón los apaga y se recuerda. Sin Web Audio se juega igual. Vibración corta donde la haya.
+- **Jugada**: `{ n, ms }`: la serie más larga acertada (0 si ni la primera: `null`, «Ni la primera») y lo que ha tardado en repetir las acertadas.
+- **Nota**: primero la más larga; con la misma, quien ha tardado menos, en décimas.
+- **Texto**: «Ha llegado a 7».
+- **Ayuda**: notas más despacio (×1,5) y un fallo perdonado: la serie se repite una vez.
+- **Límite**: 110 s en total; a los 100 s el móvil entrega lo conseguido.
+- **Práctica**: desde 2, sin fin, con otra serie.
+- **Pantalla**: los cuatro tambores en un escenario, tocando solos un ritmo que no es la serie. En cada personaje, por cuánto va.
+
+## Calcado (`calcado`, #c2307a)
+
+Ver un dibujo tres segundos y repetirlo de memoria. Gana el más parecido.
+
+- **Reto**: `{ dibujo, espejo }`, uno de unos 14 dibujos de línea hechos para esto (casa, pez, barco, cara de gato, flor, cohete…), con 3 a 8 trazos. Al repetir salen otros.
+- **Móvil**: el dibujo 3 s con una barra que se vacía; luego el papel en blanco y 25 s para dibujar, con «Deshacer» y «Ya está». Al acabar, el suyo y el modelo superpuestos, con el parecido.
+- **Jugada**: `{ trazos }`, simplificados, como mucho 1200 números. Sin dibujar nada, `null`, «En blanco».
+- **Parecido**: lo calcula la pantalla, de 0 a 100. Se ajusta posición y tamaño, y un giro de hasta 10°; se mide en los dos sentidos: cuánto del modelo está dibujado y cuánto de lo dibujado es del modelo, repartiendo puntos por longitud. Repasar una línea no resta; olvidarla, sí. El modelo da 100; calcado con pulso tembloroso, más de 80; un garabato que lo llena todo, menos de 35; otro dibujo distinto, menos de 55.
+- **Nota**: el parecido en negativo, sin decimales. **Texto**: «87 % igual».
+- **Ayuda**: lo ve 6 s y quedan unos puntos de guía en el papel.
+- **Límite**: lo que ve más 25 s más 5 s de margen.
+- **Práctica**: lo mismo con otro dibujo.
+- **Pantalla**: un caballete con un lienzo tapado. El modelo no sale. En el resultado, la miniatura de cada uno en su tarjeta.
+
+## Mini garabatos (`garabatos`, #8a5a2b)
+
+Uno dibuja en su móvil y sale en la pantalla grande. Los demás aciertan qué es.
+
+- **Quién dibuja**: el protagonista del turno, quien menos veces lo haya sido en la partida. Se dice en la prueba. Hacen falta 3 jugadores.
+- **Reto**: `{ palabra, opciones }`: 12 palabras del mismo grupo (animales, comida, cosas que se mueven, cosas de casa, cuentos), con la buena entre ellas.
+- **Dibujante**: el papel, 6 colores, 2 grosores, «Deshacer» y «Borrar todo», y arriba qué tiene que dibujar. Lo que dibuja sale en la pantalla mientras lo hace.
+- **Los demás**: las 12 palabras en botones, en otro orden en cada móvil. Si fallan, esa se apaga y no pueden tocar en 4 s; cada fallo, 2 s más (6, 8…). Si aciertan, esperan.
+- **Jugada** de quien adivina: `{ ms }` desde el «¡Ya!». Si no acierta, `null`, «No lo ha acertado». **Nota**: los milisegundos, en décimas. **Texto**: «Acierta en 12,3 s».
+- **Dibujante**: se lleva lo mismo que el primero que acierte («Dibujaba»). Si no acierta nadie, nada («Nadie lo ha acertado»).
+- **Ayuda**: 6 palabras en vez de 12. Si dibuja, le toca una palabra fácil igual que a todos: todas lo son.
+- **Límite**: 45 s, más 3 s de margen. Acaba antes si han acertado todos.
+- **Práctica**: quien dibuja prueba el papel con otra palabra; los demás adivinan un dibujo que se traza solo en su móvil.
+- **Pantalla**: el papel en grande sobre un marco de madera, y quién dibuja.

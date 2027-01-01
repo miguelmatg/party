@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import qrcode from 'qrcode-generator';
 import Sala, { PREFIJO, type Anfitrion, type Estado } from '../red/sala.js';
-import { caducada, nueva, reducir, vezDe, vistaPara, type Accion } from '../partida/reglas.ts';
+import { caducada, nueva, delTurno, reducir, vezDe, vistaPara, MAX_NOMBRE, type Accion } from '../partida/reglas.ts';
 import type { Partida } from '../partida/tipos.ts';
 import type { Personaje } from '../personaje/tipos.ts';
 import { JUEGOS } from '../juegos/catalogo.ts';
@@ -18,8 +18,15 @@ const VUELTA = 5000;
 /* Los personajes propios pesan: van aparte y solo se escriben cuando cambian. */
 const PERSONAJES = 'party-personajes';
 const IDS = JUEGOS.map((j) => j.id);
+/* Sin `Object.fromEntries`: las teles de 2019 no lo tienen. */
+const MINIMOS: Record<string, number> = {};
+for (const j of JUEGOS) MINIMOS[j.id] = j.minimo ?? 0;
+/* Lo que se espera a que vuelva el protagonista antes de puntuar sin él. */
+const SIN_PROTAGONISTA = 6000;
+/* Lo que se guarda en vivo de un turno, como mucho. */
+const MAX_VIVO = 4000;
 
-type SinEntorno<T> = T extends unknown ? Omit<T, 'azar' | 'catalogo' | 'juego'> : never;
+type SinEntorno<T> = T extends unknown ? Omit<T, 'azar' | 'catalogo' | 'minimos' | 'juego'> : never;
 
 interface Guardada { codigo: string; cuando: number; partida: Partida }
 
@@ -72,15 +79,42 @@ export function Pantalla() {
   useDespierto();
   useDescargas();
 
+  /* Lo del turno que no entra en la partida: las marcas y lo enviado en vivo. */
+  const [marcas, setMarcas] = useState<Record<string, string>>({});
+  const directo = useRef({ vistos: [] as unknown[], oyen: new Set<(d: unknown) => void>() });
+  const [vivo] = useState(() => (oye: (d: unknown) => void) => {
+    directo.current.vistos.forEach(oye);
+    directo.current.oyen.add(oye);
+    return () => { directo.current.oyen.delete(oye); };
+  });
+
+  /* Sin tocar la partida ni volver a pintar por cada mensaje en vivo. */
+  const enDirecto = (de: string, m: any) => {
+    const ahora = partida.current;
+    if (!delTurno(ahora, de, m.id)) return;
+    if (m.t === 'marca') {
+      if (typeof m.m !== 'string') return;
+      const texto = Array.from(m.m.slice(0, 100) as string).slice(0, MAX_NOMBRE).join('');
+      setMarcas((antes) => (antes[de] === texto ? antes : { ...antes, [de]: texto }));
+    } else if (de === ahora.turno!.protagonista && directo.current.vistos.length < MAX_VIVO && cargado.current?.validaVivo?.(m.d)) {
+      directo.current.vistos.push(m.d);
+      directo.current.oyen.forEach((oye) => oye(m.d));
+    }
+  };
+
   const enviar = (id: string) => host.current?.enviar(id, { t: 'vista', vista: vistaPara(partida.current, id) });
 
   /* El único sitio donde cambia la partida. */
   const hacer = (a: SinEntorno<Accion>) => {
     if (cerrada.current) return false;
     const antes = partida.current;
-    const despues = reducir(antes, { ...a, azar: Math.random, catalogo: IDS, juego: cargado.current ?? undefined } as Accion);
+    const despues = reducir(antes, { ...a, azar: Math.random, catalogo: IDS, minimos: MINIMOS, juego: cargado.current ?? undefined } as Accion);
     if (despues === antes) return false;
     partida.current = despues;
+    if (despues.turno?.id !== antes.turno?.id) {
+      directo.current.vistos = [];
+      setMarcas({});
+    }
     guardarPartida(codigo, despues);
     setP(despues);
     for (const c of host.current?.clientes() ?? []) enviar(c.id);
@@ -102,6 +136,11 @@ export function Pantalla() {
           if (c.id === partida.current.master) cerrarSala();
           return;
         }
+        if (m?.t === 'marca' || m?.t === 'vivo') return enDirecto(c.id, m);
+        /* Antes de guardarla, que el juego adelante sus cuentas: así puntuar no se hace de golpe. */
+        const ahora = partida.current, j = cargado.current;
+        if (m?.t === 'jugada' && m.jugada !== null && j?.prepara && delTurno(ahora, c.id, m.id)
+          && ahora.jugadores.some((x) => x.id === c.id && x.jugada === undefined) && j.valida(m.jugada)) j.prepara(m.jugada, ahora.turno!.reto);
         const cambia = hacer({ t: 'movil', de: c.id, m });
         if (cambia && m.t === 'echar') host.current?.expulsar(m.id);
         /* A quien pide entrar se le contesta siempre, quepa o no. */
@@ -128,6 +167,14 @@ export function Pantalla() {
     const t = window.setTimeout(() => hacer({ t: 'tiempo', n: partida.current.n }), juego.limite(p.turno.reto));
     return () => clearTimeout(t);
   }, [p.fase, p.n, juego]);
+
+  const suyo = p.fase === 'juego' ? p.turno?.protagonista : undefined;
+  const sinProtagonista = !!suyo && !p.jugadores.some((j) => j.conectado && j.id === suyo);
+  useEffect(() => {
+    if (!sinProtagonista || !juego) return;
+    const t = window.setTimeout(() => hacer({ t: 'sinProtagonista', n: partida.current.n }), SIN_PROTAGONISTA);
+    return () => clearTimeout(t);
+  }, [sinProtagonista, juego]);
 
   const sinMaster = p.jugadores.some((j) => j.conectado) && !p.jugadores.some((j) => j.conectado && j.id === p.master);
   useEffect(() => {
@@ -179,8 +226,8 @@ export function Pantalla() {
       {p.fase === 'sala' && <Espera p={p} codigo={codigo} qr={codigoQr} />}
       {p.fase === 'prueba' && <PruebaDeJuego p={p} juego={juego} />}
       {p.fase === 'cuenta' && <Cuenta p={p} />}
-      {p.fase === 'juego' && <Juego p={p} juego={juego} />}
-      {p.fase === 'resultado' && <Resultados key={p.n} p={p} />}
+      {p.fase === 'juego' && <Juego p={p} juego={juego} vivo={vivo} marcas={marcas} />}
+      {p.fase === 'resultado' && <Resultados key={p.n} p={p} juego={juego} />}
       {p.fase === 'final' && <Final p={p} />}
       {estado !== 'lista' && <p class="aviso" role="status">{estado === 'conectando' ? 'Abriendo la sala…' : estado === 'ocupada' ? 'La sala está abierta en otra pestaña' : 'Sin internet: no puede entrar nadie nuevo'}</p>}
       <button ref={botonCerrar} type="button" class="cerrar" aria-label="Cerrar la sala" onClick={() => setCerrando(true)}>

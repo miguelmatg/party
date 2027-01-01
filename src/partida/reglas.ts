@@ -3,7 +3,7 @@
  * reto y las reglas del juego cargado llegan con cada acción.
  */
 import type { Personaje, Rasgos } from '../personaje/tipos.ts';
-import { LARGOS, type Partida, type Resultado, type Vista } from './tipos.ts';
+import { LARGOS, type Jugador, type Partida, type Resultado, type Vista } from './tipos.ts';
 
 export const MAX_JUGADORES = 12;
 export const MAX_NOMBRE = 14;
@@ -23,6 +23,8 @@ export interface ReglasDeJuego {
   texto(jugada: any, reto: any): string;
   valida(jugada: unknown): boolean;
   sinTerminar?: string;
+  conProtagonista?: boolean;
+  textoProtagonista?(acierto: boolean): string;
 }
 
 interface Entorno {
@@ -30,6 +32,8 @@ interface Entorno {
   azar?: () => number;
   /** Ids de los juegos que hay. Hace falta al empezar. */
   catalogo?: readonly string[];
+  /** Con cuánta gente conectada sale cada juego, si pide un mínimo. */
+  minimos?: Readonly<Record<string, number>>;
   /** El juego del turno. Hace falta para puntuar. */
   juego?: ReglasDeJuego;
 }
@@ -43,6 +47,8 @@ export type Accion = Entorno & (
   /** `id`: único para este turno (ver Turno). */
   | { t: 'finCuenta'; id: string }
   | { t: 'tiempo'; n: number }
+  /** El protagonista se ha ido en pleno juego y no ha vuelto a tiempo. */
+  | { t: 'sinProtagonista'; n: number }
   /** La pantalla se ha recargado. */
   | { t: 'recargada' }
   /** El máster sigue sin volver: pasa a otro conectado. */
@@ -122,14 +128,16 @@ function nuevaPrueba(p: Partida) {
 
 function puntuar(p: Partida, juego: ReglasDeJuego) {
   const { reto } = p.turno!;
-  const juegan = p.jugadores.filter((j) => !j.espera);
+  const { protagonista } = p.turno!;
+  const juegan = p.jugadores.filter((j) => !j.espera && j.id !== protagonista);
+  const ayuda = (j: Jugador) => (j.ayudas && !j.sinAyudaAhora ? PUNTOS_AYUDA : 0);
   const hechos = juegan
     .filter((j) => j.jugada !== undefined && j.jugada !== null)
     .map((j) => ({ j, nota: juego.nota(j.jugada, reto) }))
     .sort((a, b) => a.nota - b.nota);
   const resultados: Resultado[] = hechos.map(({ j, nota }) => {
     const puesto = hechos.findIndex((h) => h.nota === nota) + 1;
-    const puntos = (PUNTOS[puesto - 1] || 1) + (j.ayudas && !j.sinAyudaAhora ? PUNTOS_AYUDA : 0);
+    const puntos = (PUNTOS[puesto - 1] || 1) + ayuda(j);
     return { id: j.id, puesto, puntos, texto: juego.texto(j.jugada, reto) };
   });
   for (const j of juegan) {
@@ -138,6 +146,13 @@ function puntuar(p: Partida, juego: ReglasDeJuego) {
       const texto = (j.jugada === null && juego.sinTerminar) || 'No ha terminado';
       resultados.push({ id: j.id, puesto: hechos.length + 1, puntos: 0, texto });
     }
+  }
+  /* El protagonista se lleva lo de la mejor jugada: primero, empatado con quien la ha hecho. */
+  const suyo = protagonista ? buscar(p, protagonista) : undefined;
+  if (suyo && !suyo.espera) {
+    const acierto = hechos.length > 0;
+    const r = { id: suyo.id, puesto: 1, puntos: acierto ? PUNTOS[0]! + ayuda(suyo) : 0, texto: juego.textoProtagonista?.(acierto) ?? '' };
+    resultados.splice(acierto ? hechos.filter((h) => h.nota === hechos[0]!.nota).length : resultados.length, 0, r);
   }
   for (const r of resultados) buscar(p, r.id)!.puntos += r.puntos;
   p.resultados = resultados;
@@ -153,7 +168,8 @@ function avanzar(p: Partida, juego?: ReglasDeJuego) {
     if (p.fase !== 'juego' || !juego || !p.jugadores.some((j) => j.conectado)) return false;
     puntuar(p, juego);
   } else if (p.fase === 'prueba' && !p.esperando && quienes.every((j) => j.listo)) p.fase = 'cuenta';
-  else if (p.fase === 'juego' && juego && quienes.every((j) => j.jugada !== undefined)) puntuar(p, juego);
+  /* El protagonista no manda jugada. Si no queda nadie más, se acaba ya. */
+  else if (p.fase === 'juego' && juego && quienes.every((j) => j.id === p.turno!.protagonista || j.jugada !== undefined)) puntuar(p, juego);
   else return false;
   return true;
 }
@@ -164,6 +180,7 @@ function aLaSala(p: Partida) {
   p.juegos = [];
   p.n = 0;
   p.turno = null;
+  delete p.protagonismos;
   limpiarTurno(p);
   for (const j of p.jugadores) j.puntos = 0;
 }
@@ -208,7 +225,7 @@ function deMovil(p: Partida, de: string, m: any, a: Accion): boolean {
       yo.sinAyudaAhora = !m.si;
       return true;
     case 'jugada':
-      if (p.fase !== 'juego' || m.n !== p.n || yo.espera || yo.jugada !== undefined) return false;
+      if (p.fase !== 'juego' || m.n !== p.n || yo.espera || yo.jugada !== undefined || de === p.turno?.protagonista) return false;
       if (m.id !== undefined && m.id !== p.turno?.id) return false;
       if (m.jugada !== null && !(a.juego && a.juego.valida(m.jugada))) return false;
       yo.jugada = m.jugada;
@@ -247,10 +264,14 @@ function deMovil(p: Partida, de: string, m: any, a: Accion): boolean {
     case 'empezar':
       if (!manda || m.fase !== p.fase || m.n !== p.n) return false;
       if (p.fase === 'sala') {
-        if (!a.azar || !a.catalogo || !a.catalogo.length || !p.jugadores.some((j) => j.conectado)) return false;
+        const conectados = p.jugadores.filter((j) => j.conectado).length;
+        if (!a.azar || !a.catalogo || !a.catalogo.length || !conectados) return false;
         const encendidos = a.catalogo.filter((id) => !p.quitados.includes(id));
         /* Vacío solo si los que quedaban ya no existen en esta versión. */
-        p.juegos = elegirJuegos(encendidos.length ? encendidos : a.catalogo, p.largo, a.azar);
+        const posibles = encendidos.length ? encendidos : a.catalogo;
+        /* Los que piden más gente no salen, salvo que no quede otro. */
+        const bastan = posibles.filter((id) => (a.minimos?.[id] ?? 0) <= conectados);
+        p.juegos = elegirJuegos(bastan.length ? bastan : posibles, p.largo, a.azar);
         p.n = 0;
         nuevaPrueba(p);
         return true;
@@ -310,11 +331,21 @@ function aplicar(p: Partida, a: Accion): boolean {
       if (p.fase !== 'cuenta') return false;
       p.fase = 'juego';
       p.turno = { ...p.turno!, id: a.id };
+      if (p.turno.protagonista) {
+        const yo = p.turno.protagonista;
+        p.protagonismos = { ...p.protagonismos, [yo]: (p.protagonismos?.[yo] ?? 0) + 1 };
+      }
       return true;
     case 'tiempo':
       if (p.fase !== 'juego' || a.n !== p.n || !a.juego) return false;
       puntuar(p, a.juego);
       return true;
+    case 'sinProtagonista': {
+      const suyo = p.turno?.protagonista;
+      if (p.fase !== 'juego' || a.n !== p.n || !a.juego || !suyo || buscar(p, suyo)?.conectado || !p.jugadores.some((j) => j.conectado)) return false;
+      puntuar(p, a.juego);
+      return true;
+    }
     case 'recargada': {
       const estaban = p.jugadores.filter((j) => j.conectado || p.esperando?.includes(j.id)).map((j) => j.id);
       if (estaban.length) p.esperando = estaban;
@@ -338,6 +369,27 @@ function aplicar(p: Partida, a: Accion): boolean {
   }
 }
 
+/* Si el juego lo pide y falta (o se ha ido antes de jugar), elige protagonista: de quienes menos
+   veces lo han sido, uno al azar. Tras recargar la pantalla se le espera. */
+function repartir(p: Partida, a: Accion): boolean {
+  if (!p.turno || !a.juego?.conProtagonista || !a.azar || (p.fase !== 'prueba' && p.fase !== 'cuenta')) return false;
+  const actual = p.turno.protagonista;
+  if (actual && (buscar(p, actual)?.conectado || p.esperando?.includes(actual))) return false;
+  const quienes = presentes(p);
+  if (!quienes.length) return false;
+  const veces = (j: Jugador) => p.protagonismos?.[j.id] ?? 0;
+  const menos = Math.min(...quienes.map(veces));
+  const candidatos = quienes.filter((j) => veces(j) === menos);
+  p.turno = { ...p.turno, protagonista: candidatos[Math.floor(a.azar() * candidatos.length)]!.id };
+  return true;
+}
+
+/** Si lo que llega en vivo (marca o trazos) es de alguien que está jugando este turno. */
+export function delTurno(p: Partida, de: string, id: unknown): boolean {
+  const j = buscar(p, de);
+  return p.fase === 'juego' && !!j && !j.espera && id === p.turno?.id;
+}
+
 /** La partida después de la acción. Si la acción no vale, devuelve la misma. */
 export function reducir(partida: Partida, accion: Accion): Partida {
   /* Las partidas guardadas antes no traen `quitados`. */
@@ -353,12 +405,13 @@ export function reducir(partida: Partida, accion: Accion): Partida {
     p.esperando = p.esperando.filter((id) => buscar(p, id)?.conectado === false);
     if (!p.esperando.length) delete p.esperando;
   }
+  const elegido = repartir(p, accion);
   const avanza = avanzar(p, accion.juego);
-  return cambia || avanza ? p : partida;
+  return cambia || elegido || avanza ? p : partida;
 }
 
 export function vistaPara(p: Partida, id: string): Vista {
-  const { juegos, jugadores, esperando: _, ...resto } = p;
+  const { juegos, jugadores, esperando: _, protagonismos: __, ...resto } = p;
   return {
     ...resto,
     total: juegos.length || p.largo,

@@ -28,6 +28,8 @@ export interface Turno {
   vez: number;
   /** Único cada vez que se juega: con él el móvil reconoce su reloj al recargar. Lo pone la pantalla al pasar a `juego`. */
   id?: string;
+  /** Solo en juegos con protagonista: a quién le ha tocado. */
+  protagonista?: string;
 }
 
 /** Lo que guarda la pantalla. */
@@ -46,10 +48,12 @@ export interface Partida {
   resultados: Resultado[];
   /** Tras recargar la pantalla: quienes estaban conectados y aún no han vuelto. */
   esperando?: string[];
+  /** Cuántas veces ha sido cada uno protagonista en esta partida. */
+  protagonismos?: Record<string, number>;
 }
 
 /** Lo que recibe cada móvil: sin las imágenes, que pesan y solo usa la pantalla. */
-export interface Vista extends Omit<Partida, 'jugadores' | 'juegos' | 'esperando'> {
+export interface Vista extends Omit<Partida, 'jugadores' | 'juegos' | 'esperando' | 'protagonismos'> {
   total: number;
   jugadores: (Omit<Jugador, 'personaje' | 'jugada'> & { jugado: boolean })[];
   yo: string;
@@ -62,6 +66,9 @@ export type DelMovil =
   | { t: 'ayuda'; si: boolean }
   /** `id`: el del turno. `n` se repite de una partida a otra. */
   | { t: 'jugada'; n: number; id?: string; jugada: unknown }
+  /* Mientras se juega, con el `id` del turno. No pasan por las reglas ni se guardan. */
+  | { t: 'marca'; id: string; m: string }
+  | { t: 'vivo'; id: string; d: unknown }
   /** Se va de la partida. */
   | { t: 'salir' }
   /* Solo del máster */

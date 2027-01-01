@@ -1,0 +1,77 @@
+/* «Calcado»: el móvil en píxeles y la pantalla grande en unidades de pantalla. */
+.cc-movil { display: flex; flex-direction: column; justify-content: center; width: 100%; text-align: center; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.cc-movil > * { flex: none; }
+.cc-ronda { display: flex; flex-direction: column; align-items: center; }
+.cc-ronda > * { flex: none; }
+.cc-movil .cc-nota { height: 32px; margin: 0 0 4px; font: 400 24px/32px "Titan One", sans-serif; white-space: nowrap; }
+.cc-nota b { display: inline-block; min-width: 38px; font-weight: 400; font-variant-numeric: tabular-nums; color: #c2307a; }
+.cc-nota b.cc-prisa { color: #c4254c; animation: cc-late 1s ease-out infinite; }
+@keyframes cc-late { 0% { transform: scale(1.4); } 40%, 100% { transform: scale(1); } }
+.cc-barra { width: 100%; max-width: 240px; height: 8px; overflow: hidden; border-radius: 4px; background: #ecdcb4; }
+.cc-barra i { display: block; height: 100%; background: #c2307a; transform-origin: 0 50%; animation: cc-barra linear both; }
+@keyframes cc-barra { to { transform: scaleX(0); } }
+
+/* La hoja: cuadrada, lo más grande que deje el alto. */
+.cc-hoja { width: 100%; max-width: 440px; max-width: calc(100vh - 250px); min-width: 180px; margin: 10px auto 14px; padding: 0 3px; }
+.cc-practica .cc-hoja { max-width: calc(100vh - 420px); min-width: 160px; margin-top: 8px; margin-bottom: 8px; }
+.cc-practica .cc-fin .cc-hoja { max-width: calc(100vh - 436px); }
+.cc-movil .cc-papel { display: block; width: 100%; border-radius: 14px; background: #fffdf6; box-shadow: 0 0 0 3px #17324d, 0 8px 0 3px rgba(23, 50, 77, .28); }
+.cc-movil svg.cc-papel { height: auto; }
+.cc-movil .cc-tapado { position: relative; padding-top: 100%; background: repeating-linear-gradient(112deg, #c2307a 0, #c2307a 22px, #a82568 22px, #a82568 40px); }
+.cc-tapado b { position: absolute; top: 50%; left: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; border: 3px solid #17324d; border-radius: 50%; background: #fff8e6; font: 400 44px/68px "Titan One", sans-serif; }
+
+.cc-botones { display: flex; width: 100%; max-width: 440px; }
+.cc-botones.cc-oculto { visibility: hidden; }
+.cc-movil button { display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 10px; font-size: 20px; }
+.cc-movil .cc-deshacer { flex: 1; margin-right: 12px; background: #fff; box-shadow: 0 5px 0 #d9ccab; }
+.cc-deshacer svg { width: 22px; height: 22px; margin-right: 6px; }
+.cc-movil .cc-listo { flex: 1; background: #37a84e; box-shadow: 0 5px 0 #1f7a35; color: #fff; }
+.cc-movil button:disabled { opacity: .45; }
+.cc-movil .cc-probar { align-self: center; min-width: 210px; background: #c2307a; box-shadow: 0 5px 0 #8c1c56; color: #fff; }
+
+.cc-fin .cc-nota b { font-size: 32px; }
+.cc-fin .cc-hoja { margin-top: 4px; }
+.cc-movil .cc-leyenda { height: 22px; margin: 0 0 6px; font-weight: 700; font-size: 16px; line-height: 22px; }
+.cc-leyenda span { margin: 0 10px; }
+.cc-leyenda i { display: inline-block; width: 22px; height: 7px; margin-right: 6px; border-radius: 4px; background: #c2307a; opacity: .6; vertical-align: 2px; }
+.cc-leyenda i.cc-tuyo { background: #17324d; opacity: 1; }
+.cc-practica .cc-fin .cc-leyenda { margin-top: -4px; }
+
+@media (max-height: 640px) {
+  .cc-movil .cc-nota { height: 28px; font-size: 20px; line-height: 28px; }
+  .cc-practica .cc-nota { margin-bottom: 2px; }
+  .cc-practica .cc-fin .cc-leyenda { display: none; }
+  .cc-movil button { min-height: 44px; font-size: 18px; }
+}
+
+.cc-pantalla { margin: auto 0; text-align: center; }
+.cc-pantalla p { margin: 0 0 1vmin; font: 700 4.6vmin/1.25 "Sofia Sans", sans-serif; }
+.cc-pantalla svg { display: block; width: 40vmin; height: 42vmin; margin: 0 auto; }
+.cc-duda { animation: cc-duda 2.4s ease-in-out infinite; }
+@keyframes cc-duda { 50% { transform: translateY(-10px); } }
+@media (orientation: portrait) { .cc-pantalla svg { width: 44vmin; height: 46vmin; } }
+
+.cc-demo { display: flex; justify-content: center; }
+.cc-demo .cc-papel { position: relative; width: 30vmin; height: 30vmin; border: .6vmin solid #17324d; border-radius: 3vmin; background: #fffdf6; box-shadow: 0 1.4vmin 0 rgba(23, 50, 77, .35); }
+.cc-demo svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.cc-demo .cc-d-ojo { top: -3vmin; left: auto; right: -6vmin; width: 11vmin; height: 8vmin; animation: cc-d-modelo 8s linear infinite; }
+.cc-d-modelo { animation: cc-d-modelo 8s linear infinite; }
+.cc-d-mio { animation: cc-d-mio 8s linear infinite; }
+.cc-d-trazo { animation: cc-d-trazo 8s linear infinite backwards; }
+.cc-demo .cc-d-lapiz { top: 12vmin; left: 12vmin; width: 11vmin; height: 11vmin; animation: cc-d-lapiz 8s linear infinite; }
+@keyframes cc-d-modelo { 0%, 37% { opacity: 1; } 40%, 97% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes cc-d-mio { 0%, 45% { opacity: 0; } 46%, 94% { opacity: 1; } 97%, 100% { opacity: 0; } }
+@keyframes cc-d-trazo { 0%, 47% { opacity: 0; } 49%, 100% { opacity: 1; } }
+@keyframes cc-d-lapiz {
+  0%, 43% { opacity: 0; transform: translate(8vmin, 8vmin); }
+  47% { opacity: 1; transform: translate(-7vmin, -2vmin); }
+  52% { transform: translate(1vmin, -9vmin); }
+  58% { transform: translate(6vmin, 0); }
+  64% { transform: translate(-5vmin, 4vmin); }
+  70% { transform: translate(3vmin, 6vmin); }
+  76% { opacity: 1; transform: translate(-2vmin, -5vmin); }
+  82%, 100% { opacity: 0; transform: translate(9vmin, 9vmin); }
+}
+@media (orientation: portrait) { .prueba .cc-demo { margin: auto 0; transform: scale(1.25); } }
+
+@media (prefers-reduced-motion: reduce) { .cc-duda, .cc-nota b.cc-prisa { animation: none; } }

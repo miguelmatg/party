@@ -55,3 +55,11 @@ Arriba a la derecha, en cualquier fase. Abrirlo no para el juego.
 - `src/personaje/`: los ocho hechos y el creador. El móvil dibuja el personaje una vez y manda a la pantalla dos imágenes WebP (quieto y saltando).
 
 Para añadir un juego basta con su archivo y una línea en el catálogo.
+
+## Lo que un juego puede pedir, además
+
+- **Marca** (`alMarcar`): unas letras bajo el personaje en la pantalla en lugar de «Jugando» («Va por 6»). Viaja aparte y no entra en la partida guardada.
+- **En vivo** (`alVivo` en el móvil, `vivo` en la pantalla): mensajes pequeños del móvil a la pantalla mientras se juega, como los trazos de un dibujo. La pantalla guarda hasta 4000 por turno y se los repite a quien se apunte tarde. No tocan la partida. Al reconectar sube `conexion` y el móvil lo reenvía todo.
+- **Protagonista** (`conProtagonista`): a uno le toca otro papel. Lo elige la pantalla al preparar el turno, entre los conectados que menos veces lo hayan sido; si se va antes de jugar, elige a otro. No manda jugada: recibe la mejor de los demás (mismo puesto y mismos puntos, con su ayuda) y, si no hay ninguna, 0. El juego acaba cuando han terminado todos los demás, o 6 segundos después de que el protagonista se vaya si no vuelve.
+- **Mínimo** (`minimo` en el catálogo): si al empezar hay menos gente conectada, ese juego no sale, salvo que no quede otro.
+- **Miniatura**: lo que ha hecho cada uno, en su tarjeta del resultado de la pantalla.
