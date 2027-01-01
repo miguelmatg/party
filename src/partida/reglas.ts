@@ -1,9 +1,13 @@
 /*
  * Las reglas de la partida (docs/modo-party.md). Sin red, sin reloj y sin página: el azar, el
- * reto y las reglas del juego cargado llegan con cada acción.
+ * reto y las reglas del juego cargado llegan con cada acción. Lo del Tablero, en
+ * tablero/reglas.ts: aquí solo sus fases.
  */
 import type { Personaje, Rasgos } from '../personaje/tipos.ts';
-import { LARGOS, type Jugador, type Partida, type Resultado, type Vista } from './tipos.ts';
+import { COPAS, LARGOS, type Jugador, type Partida, type Resultado, type Vista } from './tipos.ts';
+import * as tablero from '../tablero/reglas.ts';
+
+export { clasificar, type Clasificado } from '../tablero/reglas.ts';
 
 export const MAX_JUGADORES = 12;
 export const MAX_NOMBRE = 14;
@@ -28,9 +32,9 @@ export interface ReglasDeJuego {
 }
 
 interface Entorno {
-  /** De 0 a 1. Hace falta al empezar. */
+  /** De 0 a 1. Hace falta al empezar y en el Tablero. */
   azar?: () => number;
-  /** Ids de los juegos que hay. Hace falta al empezar. */
+  /** Ids de los juegos que hay. Hace falta al empezar y en el Tablero. */
   catalogo?: readonly string[];
   /** Con cuánta gente conectada sale cada juego, si pide un mínimo. */
   minimos?: Readonly<Record<string, number>>;
@@ -55,9 +59,15 @@ export type Accion = Entorno & (
   | { t: 'relevo' }
   /** Ya ha pasado el plazo para que vuelvan todos tras recargar. */
   | { t: 'yaNoEsperar' }
+  /** Quien tiene el turno no ha tirado a tiempo: tira la pantalla, o se le salta si no está. */
+  | { t: 'tirarSolo'; tirada: number }
+  /** La pantalla ha acabado de animar. */
+  | { t: 'finMueve'; tirada: number }
+  /** Con ayudas, el bingo se canta solo. */
+  | { t: 'bingoSolo'; id: string }
 );
 
-export const nueva = (): Partida => ({ fase: 'sala', master: null, jugadores: [], largo: LARGOS[0], quitados: [], juegos: [], n: 0, turno: null, resultados: [] });
+export const nueva = (): Partida => ({ fase: 'sala', master: null, jugadores: [], modo: 'party', copas: COPAS[0], tab: null, largo: LARGOS[0], quitados: [], juegos: [], n: 0, turno: null, resultados: [] });
 
 /** Cuántas veces ha salido ya en esta partida el juego que toca. */
 export const vezDe = (p: Partida) => p.juegos.slice(0, p.n).filter((id) => id === p.juegos[p.n]).length;
@@ -154,7 +164,12 @@ function puntuar(p: Partida, juego: ReglasDeJuego) {
     const r = { id: suyo.id, puesto: 1, puntos: acierto ? PUNTOS[0]! + ayuda(suyo) : 0, texto: juego.textoProtagonista?.(acierto) ?? '' };
     resultados.splice(acierto ? hechos.filter((h) => h.nota === hechos[0]!.nota).length : resultados.length, 0, r);
   }
-  for (const r of resultados) buscar(p, r.id)!.puntos += r.puntos;
+  if (p.tab?.batalla) {
+    const notas: Record<string, number> = {};
+    for (const h of hechos) notas[h.j.id] = h.nota;
+    tablero.puntuarBatalla(p, resultados, hechos.length > 0, notas);
+  }
+  else for (const r of resultados) buscar(p, r.id)!.puntos += r.puntos;
   p.resultados = resultados;
   p.fase = 'resultado';
 }
@@ -174,12 +189,96 @@ function avanzar(p: Partida, juego?: ReglasDeJuego) {
   return true;
 }
 
+/* ---- Las fases del Tablero ---- */
+
+const conectados = (p: Partida) => p.jugadores.filter((j) => j.conectado).length;
+
+const encendidosDe = (p: Partida, catalogo: readonly string[]) => {
+  const l = catalogo.filter((id) => !p.quitados.includes(id));
+  /* Vacío solo si los que quedaban ya no existen en esta versión. */
+  return l.length ? l : catalogo;
+};
+
+/* Añade el juego que toca: `n` sigue siendo su posición, como en Party. */
+function otroJuego(p: Partida, posibles: readonly string[], azar: () => number) {
+  p.juegos = [...p.juegos, tablero.elegirJuego(posibles, p.juegos, azar)];
+  p.n = p.juegos.length - 1;
+}
+
+function finRonda(p: Partida, a: Accion) {
+  if (!a.azar || !a.catalogo) return;
+  const posibles = encendidosDe(p, a.catalogo);
+  const bastan = posibles.filter((id) => (a.minimos?.[id] ?? 0) <= conectados(p));
+  p.tab!.batalla = null;
+  otroJuego(p, bastan.length ? bastan : posibles, a.azar);
+  nuevaPrueba(p);
+}
+
+/* Pasa el turno; si era el último, al juego de todos. */
+function siguienteTurno(p: Partida, a: Accion) {
+  const t = p.tab!;
+  t.batalla = null;
+  t.turnoDe++;
+  p.fase = 'tirada';
+  p.turno = null;
+  limpiarTurno(p);
+  if (t.turnoDe >= t.orden.length) finRonda(p, a);
+}
+
+function empezarBatalla(p: Partida, a: Accion) {
+  const b = p.tab!.batalla!;
+  /* Sin protagonista ni mínimo (el único con protagonista pide mínimo). */
+  const sirven = (l: readonly string[]) => l.filter((id) => !a.minimos?.[id]);
+  let posibles = sirven(encendidosDe(p, a.catalogo!));
+  if (!posibles.length) posibles = sirven(a.catalogo!);
+  nuevaPrueba(p);
+  for (const j of p.jugadores) j.espera = !tablero.enBatalla(b, j.id);
+  otroJuego(p, posibles.length ? posibles : a.catalogo!, a.azar!);
+}
+
+function finMueve(p: Partida, a: Accion) {
+  const t = p.tab!;
+  if (tablero.ganador(t)) {
+    p.fase = 'final';
+    t.batalla = null;
+  } else if (t.batalla && t.batalla.equipos[0].length && t.batalla.equipos[1].length && a.azar && a.catalogo?.length) empezarBatalla(p, a);
+  else siguienteTurno(p, a);
+}
+
+/* Lo que el Tablero no puede dejar colgado tras cualquier acción. */
+function revisar(p: Partida, a: Accion): boolean {
+  const t = p.tab;
+  if (!t || !p.jugadores.length) return false;
+  const b = t.batalla;
+  if (b && b.gana === undefined && (p.fase === 'prueba' || p.fase === 'cuenta' || p.fase === 'juego')) {
+    /* Un equipo vacío, o ningún participante conectado mientras los demás miran: no hay batalla. */
+    const nadie = p.fase === 'prueba' && !p.esperando && !presentes(p).length && conectados(p) > 0;
+    if (!b.equipos[0].length || !b.equipos[1].length || nadie) {
+      siguienteTurno(p, a);
+      return true;
+    }
+  }
+  if (p.fase === 'tirada' && t.turnoDe >= t.orden.length) {
+    finRonda(p, a);
+    return true;
+  }
+  return false;
+}
+
+function tirar(p: Partida, a: Accion) {
+  if (!a.azar) return false;
+  tablero.tirar(p, a.azar);
+  p.fase = 'mueve';
+  return true;
+}
+
 /* La misma gente, sin puntos y sin partida. */
 function aLaSala(p: Partida) {
   p.fase = 'sala';
   p.juegos = [];
   p.n = 0;
   p.turno = null;
+  p.tab = null;
   delete p.protagonismos;
   limpiarTurno(p);
   for (const j of p.jugadores) j.puntos = 0;
@@ -188,6 +287,7 @@ function aLaSala(p: Partida) {
 function quitar(p: Partida, id: string) {
   p.jugadores = p.jugadores.filter((j) => j.id !== id);
   p.resultados = p.resultados.filter((r) => r.id !== id);
+  if (p.tab) tablero.quitarFicha(p.tab, id, p.fase);
 }
 
 /* Cambia `p` (que ya es una copia) y dice si ha cambiado algo. */
@@ -203,12 +303,18 @@ function deMovil(p: Partida, de: string, m: any, a: Accion): boolean {
       yo.conectado = true;
       if (cambios) Object.assign(yo, { nombre, personaje });
     } else {
-      if (!nombre || !personaje || p.jugadores.length >= MAX_JUGADORES) return false;
+      if (!nombre || !personaje || p.jugadores.length >= MAX_JUGADORES || (p.tab && !a.azar)) return false;
       yo = {
         id: de, nombre, personaje, conectado: true, puntos: 0, ayudas: false, sinAyudaAhora: false, listo: false,
-        espera: p.fase === 'cuenta' || p.fase === 'juego' || p.fase === 'resultado' || p.fase === 'final',
+        espera: p.fase === 'cuenta' || p.fase === 'juego' || p.fase === 'resultado' || p.fase === 'final' || (p.fase === 'prueba' && !!p.tab?.batalla),
       };
       p.jugadores.push(yo);
+      /* Sale de la Salida con 10 monedas y tira el último. */
+      if (p.tab) {
+        yo.puntos = tablero.INICIALES;
+        p.tab.fichas[de] = tablero.fichaNueva(p.jugadores.length, a.azar!);
+        p.tab.orden.push(de);
+      }
     }
     if (!p.master) p.master = de;
     return true;
@@ -230,6 +336,31 @@ function deMovil(p: Partida, de: string, m: any, a: Accion): boolean {
       if (m.jugada !== null && !(a.juego && a.juego.valida(m.jugada))) return false;
       yo.jugada = m.jugada;
       return true;
+    case 'tirar': {
+      const t = p.tab;
+      return p.fase === 'tirada' && !!t && m.tirada === t.tirada && de === t.orden[t.turnoDe] && tirar(p, a);
+    }
+    case 'voto': {
+      const t = p.tab;
+      const b = t?.batalla;
+      if (!t || !b || p.fase !== 'prueba' || m.tirada !== t.tirada || (m.equipo !== 0 && m.equipo !== 1)) return false;
+      /* Mientras dura la prueba se puede cambiar. */
+      if (tablero.enBatalla(b, de) || b.votos[de] === m.equipo) return false;
+      b.votos[de] = m.equipo;
+      return true;
+    }
+    case 'marcar':
+      return !!p.tab && p.fase !== 'final' && tablero.marcar(p.tab, de, m.numero);
+    case 'bingo':
+      return !!p.tab && (p.fase === 'tirada' || p.fase === 'mueve') && !!a.azar && tablero.bingo(p, de, a.azar);
+    case 'modo':
+      if (!manda || p.fase !== 'sala' || (m.modo !== 'party' && m.modo !== 'tablero') || m.modo === p.modo) return false;
+      p.modo = m.modo;
+      return true;
+    case 'copas':
+      if (!manda || p.fase !== 'sala' || COPAS.indexOf(m.copas) < 0 || m.copas === p.copas) return false;
+      p.copas = m.copas;
+      return true;
     case 'largo':
       if (!manda || p.fase !== 'sala' || LARGOS.indexOf(m.largo) < 0) return false;
       p.largo = m.largo;
@@ -246,6 +377,7 @@ function deMovil(p: Partida, de: string, m: any, a: Accion): boolean {
       const otro = buscar(p, m.id);
       if (!manda || !otro || typeof m.si !== 'boolean' || p.fase === 'cuenta' || p.fase === 'juego') return false;
       otro.ayudas = m.si;
+      if (m.si && p.tab) tablero.marcarSolo(p.tab, otro.id);
       return true;
     }
     case 'echar':
@@ -264,13 +396,18 @@ function deMovil(p: Partida, de: string, m: any, a: Accion): boolean {
     case 'empezar':
       if (!manda || m.fase !== p.fase || m.n !== p.n) return false;
       if (p.fase === 'sala') {
-        const conectados = p.jugadores.filter((j) => j.conectado).length;
-        if (!a.azar || !a.catalogo || !a.catalogo.length || !conectados) return false;
-        const encendidos = a.catalogo.filter((id) => !p.quitados.includes(id));
-        /* Vacío solo si los que quedaban ya no existen en esta versión. */
-        const posibles = encendidos.length ? encendidos : a.catalogo;
+        if (!a.azar || !a.catalogo || !a.catalogo.length || !conectados(p)) return false;
+        if (p.modo === 'tablero') {
+          limpiarTurno(p);
+          p.juegos = [];
+          p.n = 0;
+          tablero.empezar(p, a.azar);
+          p.fase = 'tirada';
+          return true;
+        }
+        const posibles = encendidosDe(p, a.catalogo);
         /* Los que piden más gente no salen, salvo que no quede otro. */
-        const bastan = posibles.filter((id) => (a.minimos?.[id] ?? 0) <= conectados);
+        const bastan = posibles.filter((id) => (a.minimos?.[id] ?? 0) <= conectados(p));
         p.juegos = elegirJuegos(bastan.length ? bastan : posibles, p.largo, a.azar);
         p.n = 0;
         nuevaPrueba(p);
@@ -281,6 +418,18 @@ function deMovil(p: Partida, de: string, m: any, a: Accion): boolean {
       return true;
     case 'seguir':
       if (!manda || m.fase !== p.fase || m.n !== p.n) return false;
+      if (p.fase === 'resultado' && p.tab) {
+        if (p.tab.batalla) siguienteTurno(p, a);
+        else {
+          p.tab.orden = tablero.ordenar(p);
+          p.tab.ronda++;
+          p.tab.turnoDe = 0;
+          p.fase = 'tirada';
+          p.turno = null;
+          limpiarTurno(p);
+        }
+        return true;
+      }
       if (p.fase === 'resultado') {
         if (p.n + 1 < p.juegos.length) {
           p.n++;
@@ -356,6 +505,8 @@ function aplicar(p: Partida, a: Accion): boolean {
         for (const j of p.jugadores) delete j.jugada;
       }
       for (const j of p.jugadores) j.conectado = j.listo = false;
+      /* No se repite la animación: sin pasos, la pantalla sigue enseguida. */
+      if (p.fase === 'mueve' && p.tab) p.tab.pasos = [];
       return true;
     }
     case 'yaNoEsperar':
@@ -365,6 +516,25 @@ function aplicar(p: Partida, a: Accion): boolean {
     case 'relevo': {
       const m = p.master ? buscar(p, p.master) : undefined;
       return (!m || !m.conectado) && relevar(p);
+    }
+    case 'tirarSolo': {
+      const t = p.tab;
+      if (p.fase !== 'tirada' || !t || a.tirada !== t.tirada || !conectados(p)) return false;
+      if (buscar(p, t.orden[t.turnoDe]!)?.conectado) return tirar(p, a);
+      /* No está: se le salta. `revisar` cierra la ronda si era el último. */
+      t.tirada++;
+      t.turnoDe++;
+      t.pasos = [];
+      return true;
+    }
+    case 'finMueve':
+      if (p.fase !== 'mueve' || !p.tab || a.tirada !== p.tab.tirada) return false;
+      finMueve(p, a);
+      return true;
+    case 'bingoSolo': {
+      const c = p.tab?.fichas[a.id]?.carton;
+      if ((p.fase !== 'tirada' && p.fase !== 'mueve') || !c || !a.azar || !buscar(p, a.id)?.ayudas || !tablero.completo(c)) return false;
+      return tablero.bingo(p, a.id, a.azar);
     }
   }
 }
@@ -392,8 +562,13 @@ export function delTurno(p: Partida, de: string, id: unknown): boolean {
 
 /** La partida después de la acción. Si la acción no vale, devuelve la misma. */
 export function reducir(partida: Partida, accion: Accion): Partida {
-  /* Las partidas guardadas antes no traen `quitados`. */
-  const p: Partida = { ...partida, quitados: partida.quitados ?? [], jugadores: partida.jugadores.map((j) => ({ ...j })) };
+  /* Las partidas guardadas antes no traen `quitados` ni lo del Tablero: se abren como Party. */
+  const p: Partida = {
+    ...partida, quitados: partida.quitados ?? [], jugadores: partida.jugadores.map((j) => ({ ...j })),
+    modo: partida.modo ?? 'party', copas: partida.copas ?? COPAS[0],
+    /* Copia entera: las reglas del Tablero la cambian por dentro. */
+    tab: partida.tab ? JSON.parse(JSON.stringify(partida.tab)) : null,
+  };
   const cambia = aplicar(p, accion);
   /* Al recargar no hay nadie conectado: el mando se guarda para quien lo tenía. */
   if (cambia && p.master && !buscar(p, p.master)) {
@@ -406,8 +581,10 @@ export function reducir(partida: Partida, accion: Accion): Partida {
     if (!p.esperando.length) delete p.esperando;
   }
   const elegido = repartir(p, accion);
+  /* Antes de avanzar: una batalla que ya no se puede jugar no pasa a la cuenta. */
+  const arreglado = revisar(p, accion);
   const avanza = avanzar(p, accion.juego);
-  return cambia || elegido || avanza ? p : partida;
+  return cambia || elegido || arreglado || avanza ? p : partida;
 }
 
 export function vistaPara(p: Partida, id: string): Vista {

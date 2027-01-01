@@ -205,6 +205,9 @@
   .gente.marcas:not(.g8):not(.g12) { --f: 36vmin; }
   .escena .gente.marcas.g4, .escena .gente.marcas.g6 { --f: 28vmin; --m: 29vmin; }
   .escena.resultado { padding-top: 9vmin; }
+  .resultado h1 { margin-bottom: 1.5vmin; }
+  /* En dos filas, que el nombre no se pegue a la tarjeta de abajo. */
+  .gente.marcas .persona { margin-bottom: 2.5vmin; }
   .escena.resultado.con-minis .gente.marcas { --m: 43vmin; }
   .escena.resultado.con-minis .gente.marcas:not(.g8):not(.g12) { --f: 18vmin; }
     .cajon { --f: 40vmin; width: 31vmin; }

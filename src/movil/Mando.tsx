@@ -2,7 +2,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import Sala, { PREFIJO, type Estado, type Invitado } from '../red/sala.js';
-import { MAX_JUGADORES } from '../partida/reglas.ts';
+import { MAX_JUGADORES, clasificar } from '../partida/reglas.ts';
 import { LARGOS, type AlMovil, type DelMovil, type Vista } from '../partida/tipos.ts';
 import type { Personaje } from '../personaje/tipos.ts';
 import { imagenDe } from '../personaje/hechos.ts';
@@ -10,6 +10,7 @@ import { JUEGOS } from '../juegos/catalogo.ts';
 import { Confeti } from '../feria.tsx';
 import { ficha, guardar, idAparato, useCuenta, useDescargas, useJuego } from '../comun.ts';
 import { Menu } from './Menu.tsx';
+import { Turno, Votado, Votar, contra, miEquipo, monedasCon } from './Tablero.tsx';
 
 interface Props {
   codigo: string; nombre: string; personaje: Personaje;
@@ -219,12 +220,19 @@ function Fase(props: PropsFase) {
   const master = vista.master === vista.yo;
   const manda = vista.jugadores.find((j) => j.id === vista.master)?.nombre ?? 'el máster';
   const juego = useJuego(vista.turno?.juego);
-  const freno = useFreno(`${vista.fase}/${vista.n}`);
+  const tab = vista.tab;
+  const freno = useFreno(`${vista.fase}/${vista.n}/${tab?.tirada}/${tab?.turnoDe}`);
+  const batalla = tab?.batalla;
+  const miro = !!batalla && miEquipo(vista) < 0;
   const toque = { fase: vista.fase, n: vista.n };
   const { nombre: titulo, color = MORADO } = ficha(vista.turno?.juego) ?? {};
   const figura = (salto?: boolean) => <img class="yo" src={imagenDe(personaje, salto ? 'salto' : 'quieto')} alt="" />;
 
   switch (vista.fase) {
+    case 'tirada':
+    case 'mueve':
+      return <Turno vista={vista} yo={yo} enviar={enviar} freno={freno} Tira={Tira} />;
+
     case 'sala':
       return master ? <Master {...props} freno={freno} /> : (
         <div class="movil">
@@ -239,15 +247,25 @@ function Fase(props: PropsFase) {
       );
 
     case 'prueba': {
-      const listos = vista.jugadores.filter((j) => j.conectado && j.listo).length;
-      const total = vista.jugadores.filter((j) => j.conectado).length;
+      const empezar = master && <button type="button" class="segundo" onClick={() => enviar({ t: 'empezar', ...toque })}>Empezar ya</button>;
+      if (miro) {
+        return (
+          <Votar vista={vista} enviar={enviar} Tira={Tira}>
+            {empezar && <div class="pie" {...freno}>{empezar}</div>}
+          </Votar>
+        );
+      }
+      /* En una batalla solo cuentan quienes pelean. */
+      const quienes = vista.jugadores.filter((j) => j.conectado && !j.espera);
+      const listos = quienes.filter((j) => j.listo).length;
+      const total = quienes.length;
       const ayuda = yo.ayudas && !yo.sinAyudaAhora;
       const suyo = vista.turno?.protagonista === vista.yo;
       return (
         <div class="movil">
           <Tira color={color} alta>
             <h1>{titulo ?? 'Siguiente juego'}</h1>
-            <p class="rotulo">{yo.listo ? `Estás listo: ${listos} de ${total}` : 'Prueba sin puntos'}</p>
+            <p class="rotulo una">{yo.listo ? `Estás listo: ${listos} de ${total}` : batalla ? contra(vista, batalla) : 'Prueba sin puntos'}</p>
           </Tira>
           <div class="cuerpo">
             <div class="zona">
@@ -267,16 +285,18 @@ function Fase(props: PropsFase) {
             <button type="button" class={yo.listo ? 'segundo' : 'verde'} disabled={!juego} onClick={() => enviar({ t: 'listo', si: !yo.listo })}>
               {yo.listo ? 'Todavía no' : 'Listo'}
             </button>
-            {master && <button type="button" class="segundo" onClick={() => enviar({ t: 'empezar', ...toque })}>Empezar ya</button>}
+            {empezar}
           </div>
         </div>
       );
     }
 
     case 'cuenta':
+      if (miro) return <Votado vista={vista} personaje={personaje} />;
       return yo.espera ? <Espera personaje={personaje} /> : <Numero titulo={titulo} />;
 
     case 'juego':
+      if (miro) return <Votado vista={vista} personaje={personaje} />;
       if (yo.espera) return <Espera personaje={personaje} />;
       return (
         <div class="movil">
@@ -291,19 +311,35 @@ function Fase(props: PropsFase) {
 
     case 'resultado': {
       const r = vista.resultados.find((x) => x.id === vista.yo);
-      const gana = !!r && r.puesto === 1 && r.puntos > 0;
+      /* En la batalla se gana o se pierde por equipos. */
+      const equipo = batalla ? miEquipo(vista) : -1;
+      const gana = equipo >= 0 ? batalla!.gana === equipo : !!r && r.puesto === 1 && r.puntos > 0;
+      const voto = batalla?.votos[vista.yo];
       return (
-        <div class={`movil${r ? ' fondo' : ''}`} style={r ? { backgroundColor: color } : undefined}>
+        <div class={`movil${r || miro ? ' fondo' : ''}`} style={r || miro ? { backgroundColor: color } : undefined}>
           {gana && <Confeti piezas={16} />}
           <div class="cuerpo centro">
-            {r ? (
+            {miro ? (
+              <>
+                {figura(voto !== undefined && voto === batalla.gana)}
+                <div class={`premio${voto !== undefined && voto === batalla.gana ? ' gana' : ''}`}>
+                  <h1 class="puesto-batalla">{batalla.gana === 0 || batalla.gana === 1 ? `${batalla.equipos[batalla.gana].map((id) => vista.jugadores.find((j) => j.id === id)?.nombre ?? '?').join(' y ')}: ¡victoria!` : 'Nadie gana'}</h1>
+                  {voto !== undefined && (batalla.gana === 0 || batalla.gana === 1) && (
+                    <p class="marca">{voto === batalla.gana ? '¡Acertaste! +2' : 'No has acertado'}</p>
+                  )}
+                  <p>Llevas {yo.puntos} monedas.</p>
+                </div>
+              </>
+            ) : r ? (
               <>
                 {figura(gana)}
                 <div class={`premio${gana ? ' gana' : ''}`}>
-                  <h1 class={r.puntos ? 'puesto' : 'grande'}>{r.puntos ? `${r.puesto}.º` : 'Sin puntos'}</h1>
+                  {equipo >= 0
+                    ? <h1 class="grande">{batalla!.gana === equipo ? '¡Victoria!' : batalla!.gana === 0 || batalla!.gana === 1 ? 'Derrota' : 'Nadie gana'}</h1>
+                    : <h1 class={r.puntos ? 'puesto' : 'grande'}>{r.puntos ? `${r.puesto}.º` : tab ? 'Sin monedas' : 'Sin puntos'}</h1>}
                   <p class="marca">{r.texto}</p>
-                  <p class="puntos">+{r.puntos}</p>
-                  <p>Llevas {yo.puntos} puntos.</p>
+                  {tab ? <p class={`puntos monedas${r.puntos < 0 ? ' menos' : ''}`}>{monedasCon(r.puntos)}</p> : <p class="puntos">+{r.puntos}</p>}
+                  <p>Llevas {yo.puntos} {tab ? 'monedas' : 'puntos'}.</p>
                 </div>
               </>
             ) : <><Pose personaje={personaje} /><h1 class="pildora">Juegas en el siguiente</h1></>}
@@ -315,8 +351,10 @@ function Fase(props: PropsFase) {
     }
 
     case 'final': {
-      const puesto = 1 + vista.jugadores.filter((j) => j.puntos > yo.puntos).length;
-      const gana = puesto === 1 && yo.puntos > 0;
+      /* Por copas y monedas en el Tablero; por puntos en Party. */
+      const mio = clasificar(vista).find((c) => c.id === vista.yo)!;
+      const { puesto, copas: mias } = mio;
+      const gana = puesto === 1 && (!!tab || yo.puntos > 0);
       return (
         <div class="movil fondo" style={{ backgroundColor: MORADO }}>
           {gana && <Confeti piezas={32} />}
@@ -324,7 +362,12 @@ function Fase(props: PropsFase) {
             <div class={puesto === 1 ? 'bote' : ''}>{figura(puesto === 1)}</div>
             <div class={`premio${gana ? ' gana' : ''}`}>
               <h1 class="grande">{puesto === 1 ? '¡Has ganado!' : `Quedas ${puesto}.º`}</h1>
-              <p class="puntos">{yo.puntos} puntos</p>
+              {tab ? (
+                <>
+                  <p class="puntos">{mias} {mias === 1 ? 'copa' : 'copas'}</p>
+                  <p class="marca">{yo.puntos} {yo.puntos === 1 ? 'moneda' : 'monedas'}</p>
+                </>
+              ) : <p class="puntos">{yo.puntos} puntos</p>}
             </div>
           </div>
           {master && <div class="pie" {...freno}><button type="button" onClick={() => enviar({ t: 'seguir', ...toque })}>Otra partida</button></div>}
@@ -378,11 +421,22 @@ function Master({ vista, yo, personaje, enviar, alCambiar, freno }: PropsFase & 
         </div>
       </Tira>
       <div class="cuerpo">
-        <h2>Juegos</h2>
-        <div class="largos">
-          {LARGOS.map((l) => (
-            <button key={l} type="button" class={vista.largo === l ? '' : 'segundo'} aria-pressed={vista.largo === l} onClick={() => enviar({ t: 'largo', largo: l })}>{l}</button>
+        <div class="largos modos">
+          {(['tablero', 'party'] as const).map((m) => (
+            <button key={m} type="button" class={vista.modo === m ? '' : 'segundo'} aria-pressed={vista.modo === m} onClick={() => enviar({ t: 'modo', modo: m })}>
+              {m === 'tablero' ? 'Tablero' : 'Party'}
+            </button>
           ))}
+        </div>
+        <h2>{vista.modo === 'tablero' ? 'Copas para ganar' : 'Juegos'}</h2>
+        <div class="largos">
+          {vista.modo === 'tablero'
+            ? [1, 2, 3].map((c) => (
+              <button key={`c${c}`} type="button" class={vista.copas === c ? '' : 'segundo'} aria-pressed={vista.copas === c} onClick={() => enviar({ t: 'copas', copas: c })}>{c}</button>
+            ))
+            : LARGOS.map((l) => (
+              <button key={l} type="button" class={vista.largo === l ? '' : 'segundo'} aria-pressed={vista.largo === l} onClick={() => enviar({ t: 'largo', largo: l })}>{l}</button>
+            ))}
         </div>
         <h3>Cuáles</h3>
         <div class="cuales">

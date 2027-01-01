@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Vista, ANCHO_MAPA, type Calidad } from '../tablero/Vista.ts';
 import { cronometrar, resumir, veredicto, type Resultado } from './fluidez.ts';
-import { VERSION } from '../version.ts';
+import { imagen, VERSION } from '../version.ts';
+import '../tablero/escena.css';
 
 const PERSONAJES = ['reina', 'pirata', 'hortelana', 'mago', 'bruja', 'marinero'];
 const SALIDAS = [7, 1, 26, 14, 21, 18];
+const IMAGENES = PERSONAJES.map((p) => imagen(`p-${p}`));
+/* Como en la partida: números del bingo en las casillas y la copa brillando. */
+const NUMEROS = Array.from({ length: 30 }, (_, i) => (i ? 1 + (i % 10) : 0));
 const CALIDADES: Calidad[] = ['alta', 'media', 'ligera'];
 /* Quién mueve en cada calidad y cuánto: el mismo recorrido para poder comparar. */
 const TURNOS: [number, number][] = [[0, 8], [3, 7], [2, 6]];
@@ -24,15 +28,17 @@ function navegador(): string {
 }
 
 async function probar(raiz: HTMLElement, calidad: Calidad, sigue: () => boolean, alMontar: (v: Vista) => void): Promise<Resultado | null> {
-  const vista = new Vista(raiz, calidad, PERSONAJES, SALIDAS);
+  const vista = new Vista(raiz, calidad, PERSONAJES.map((id, i) => ({ id, img: IMAGENES[i]!, casilla: SALIDAS[i]! })));
+  vista.numeros(NUMEROS);
+  vista.copa(17);
   alMontar(vista);
   /* Un respiro para que el primer pintado no cuente. */
   await new Promise((r) => setTimeout(r, 700));
   const parar = cronometrar();
   for (const [quien, cuanto] of TURNOS) {
     if (!sigue()) break;
-    await vista.acercar(quien);
-    await vista.avanzar(quien, cuanto);
+    await vista.acercar(PERSONAJES[quien]!);
+    await vista.avanzar(PERSONAJES[quien]!, cuanto);
   }
   await vista.alejar();
   const tiempos = parar();
@@ -55,7 +61,7 @@ export function Prueba() {
       setNotas({});
       for (const calidad of CALIDADES) {
         setFase({ tipo: 'cargando', calidad });
-        await Vista.cargar(calidad, PERSONAJES);
+        await Vista.cargar(calidad, IMAGENES);
         if (!viva) return;
         setFase({ tipo: 'jugando', calidad });
         const nota = await probar(tablero.current!, calidad, () => viva, (v) => { vista = v; });

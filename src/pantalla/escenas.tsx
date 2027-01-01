@@ -1,7 +1,9 @@
 /* Lo que se ve en la pantalla grande en cada fase. */
 import { useEffect, useState } from 'preact/hooks';
 import type { Juego as UnJuego, PropsPantalla } from '../juegos/tipos.ts';
-import type { Jugador, Partida } from '../partida/tipos.ts';
+import type { Jugador, Partida, Resultado } from '../partida/tipos.ts';
+import { clasificar } from '../partida/reglas.ts';
+import { Equipo } from '../tablero/Escena.tsx';
 import { imagenDe } from '../personaje/hechos.ts';
 import { imagen } from '../version.ts';
 import { ficha, useCuenta } from '../comun.ts';
@@ -69,7 +71,8 @@ export function Sala({ p, codigo, qr }: { p: Partida; codigo: string; qr: string
           <h1>Entra con el móvil</h1>
           <p>{`${location.host}${location.pathname}`.replace(/\/$/, '')}</p>
           <div class="codigo">{codigo}</div>
-          <p class="manda">{master ? `${p.largo} juegos. ${master.nombre} empieza desde su móvil.` : 'Quien entre primero manda.'}</p>
+          <p class="manda">{!master ? 'Quien entre primero manda.'
+            : `${p.modo === 'tablero' ? `Tablero a ${p.copas} ${p.copas === 1 ? 'copa' : 'copas'}` : `${p.largo} juegos`}. ${master.nombre} empieza desde su móvil.`}</p>
         </div>
       </div>
       <div class={`gente${n ? grupo(n) : ' vacia'}`}>
@@ -88,12 +91,31 @@ type Vivo = PropsPantalla<unknown>['vivo'];
 /* La demostración no tiene nada en vivo. */
 const callado: Vivo = () => () => {};
 
+/* En el tablero no hay número de juegos: es la ronda o una batalla. */
+const titulo = (p: Partida) => (!p.tab ? `Juego ${p.n + 1} de ${p.juegos.length}` : p.tab.batalla ? '¡Batalla!' : `Ronda ${p.tab.ronda}`);
+
+/** En batalla, quién contra quién y los votos, a los lados. */
+function Lados({ p }: { p: Partida }) {
+  if (!p.tab?.batalla) return null;
+  return <div class="lados"><Equipo p={p} lado={0} votos /><Equipo p={p} lado={1} votos /></div>;
+}
+
+/* Quienes juegan; en batalla, en el orden de los equipos. */
+function jugando(p: Partida) {
+  const quienes = p.jugadores.filter((j) => !j.espera);
+  const b = p.tab?.batalla;
+  if (!b) return quienes;
+  const orden = b.equipos[0].concat(b.equipos[1]);
+  return quienes.sort((x, y) => orden.indexOf(x.id) - orden.indexOf(y.id));
+}
+
 export function PruebaDeJuego({ p, juego }: { p: Partida; juego: UnJuego<any, any> | null }) {
   const suyo = protagonista(p);
   return (
     <div class="escena prueba" style={fondo(p)}>
       <Feria />
-      <p class="ronda">Juego {p.n + 1} de {p.juegos.length}</p>
+      <Lados p={p} />
+      <p class="ronda">{titulo(p)}</p>
       <h1>{ficha(p.juegos[p.n])?.nombre}</h1>
       {juego && p.turno ? (
         <>
@@ -101,7 +123,7 @@ export function PruebaDeJuego({ p, juego }: { p: Partida; juego: UnJuego<any, an
           <juego.Demo reto={p.turno.reto} vivo={callado} protagonista={suyo && { nombre: suyo.nombre }} />
         </>
       ) : <p class="frase">Cargando</p>}
-      <Gente quienes={p.jugadores} senalado={suyo?.id} estado={(j) => (j.listo ? ['Listo', true] : ['Probando', false])} />
+      <Gente quienes={jugando(p)} senalado={suyo?.id} estado={(j) => (j.listo ? ['Listo', true] : ['Probando', false])} />
     </div>
   );
 }
@@ -111,10 +133,11 @@ export function Cuenta({ p }: { p: Partida }) {
   return (
     <div class={`escena cuenta c-${p.juegos[p.n]}`} style={fondo(p)}>
       <Feria />
+      <Lados p={p} />
       <h1>{ficha(p.juegos[p.n])?.nombre}</h1>
       <div class="centro"><b key={n} class={`numero${n.length > 1 ? ' ya' : ''}`}>{n}</b></div>
       {/* La misma gente que en la prueba, sin letreros: nadie se mueve del sitio. */}
-      <Gente quienes={p.jugadores.filter((j) => !j.espera)} senalado={p.turno?.protagonista} estado={(j) => (j.listo ? ['Listo', true] : ['Probando', false])} />
+      <Gente quienes={jugando(p)} senalado={p.turno?.protagonista} estado={(j) => (j.listo ? ['Listo', true] : ['Probando', false])} />
     </div>
   );
 }
@@ -124,22 +147,39 @@ export function Juego({ p, juego, vivo, marcas }: { p: Partida; juego: UnJuego<a
   return (
     <div class="escena juego" style={fondo(p)}>
       <Feria />
+      <Lados p={p} />
       {juego && p.turno && <juego.Pantalla reto={p.turno.reto} vivo={vivo} protagonista={suyo && { nombre: suyo.nombre }} />}
-      <Gente quienes={p.jugadores.filter((j) => !j.espera)} senalado={suyo?.id}
+      <Gente quienes={jugando(p)} senalado={suyo?.id}
         estado={(j) => (j.jugada !== undefined ? ['¡Hecho!', true] : [marcas[j.id] || (j === suyo ? 'Dibuja' : 'Jugando'), false])} />
     </div>
   );
 }
 
+const enEquipo = (p: Partida, id: string, lado: 0 | 1) => p.tab!.batalla!.equipos[lado].indexOf(id) >= 0;
+/* En batalla gana el equipo; si no, el mejor puesto. */
+function esGanador(p: Partida, r: Resultado) {
+  const b = p.tab?.batalla;
+  if (b) return (b.gana === 0 || b.gana === 1) && enEquipo(p, r.id, b.gana);
+  return r.puesto === primero(p) && r.puntos > 0;
+}
+/* Lo que se suma o se pierde. */
+const cambio = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
+const claseCambio = (n: number) => (n > 0 ? '' : n < 0 ? 'resta' : 'cero');
+
 /* Quién se lleva este juego, en grande. */
 function Titular({ p }: { p: Partida }) {
-  const ganan = p.resultados.filter((r) => r.puesto === primero(p) && r.puntos > 0).map((r) => p.jugadores.find((j) => j.id === r.id)?.nombre ?? '');
-  const texto = !ganan.length ? 'Nadie puntúa' : ganan.length === 1 ? `¡Gana ${ganan[0]}!` : ganan.length === 2 ? `¡Ganan ${ganan[0]} y ${ganan[1]}!` : '¡Empate!';
+  const nombre = (id: string) => p.jugadores.find((j) => j.id === id)?.nombre ?? '';
+  const ganan = p.resultados.filter((r) => esGanador(p, r)).map((r) => nombre(r.id));
+  const b = p.tab?.batalla;
+  const texto = !ganan.length ? (b ? 'Nadie gana' : p.tab ? 'Nadie gana monedas' : 'Nadie puntúa') : ganan.length === 1 ? `¡Gana ${ganan[0]}!` : ganan.length === 2 ? `¡Ganan ${ganan[0]} y ${ganan[1]}!` : b ? '¡Gana el equipo!' : '¡Empate!';
+  const aciertan = b && (b.gana === 0 || b.gana === 1) ? Object.keys(b.votos).filter((id) => b.votos[id] === b.gana).map(nombre) : [];
   const confeti = useTras(900);
   return (
     <>
-      <p class="nombre-juego">{ficha(p.juegos[p.n])?.nombre}</p>
+      <p class="nombre-juego">{p.tab ? `${titulo(p)} · ` : ''}{ficha(p.juegos[p.n])?.nombre}</p>
       <h1 class={texto.length > 22 ? 'largo' : ''}>{texto}</h1>
+      {aciertan.length > 0 && <p class="aciertos">Voto acertado +2: <b>{aciertan.join(', ')}</b></p>}
+      {p.tab && !b && <p class="aciertos">En este orden se tira ahora</p>}
       {confeti && ganan.length > 0 && <Confeti />}
     </>
   );
@@ -155,21 +195,21 @@ export function Resultados({ p, juego }: { p: Partida; juego: UnJuego<any, any> 
   if (p.resultados.length > 6) return <Tabla p={p} sumados={sumados} />;
   const Miniatura = p.turno ? juego?.Miniatura : undefined;
   return (
-    <div class={`escena resultado${Miniatura ? ' con-minis' : ''}`} style={fondo(p)}>
+    <div class={`escena resultado${Miniatura ? ' con-minis' : ''}${p.tab ? ' con-monedas' : ''}`} style={fondo(p)}>
       <Feria />
       <Titular p={p} />
       <div class={`gente suelo marcas${grupo(p.resultados.length)}`}>
         {p.resultados.map((r, i) => {
           const j = p.jugadores.find((x) => x.id === r.id);
           if (!j) return null;
-          const gana = r.puesto === primero(p) && r.puntos > 0;
+          const gana = esGanador(p, r);
           return (
             <div key={r.id} class={`persona puesto${gana ? ' gana' : ''}`} style={{ animationDelay: `${i * 0.12}s` }}>
               <div class="marcador">
                 <i>{r.puntos ? `${r.puesto}.º` : '–'}</i>
                 {Miniatura && j.jugada !== undefined && j.jugada !== null && <div class="mini"><Miniatura jugada={j.jugada} reto={p.turno!.reto} /></div>}
                 <small>{r.texto}</small>
-                <em class={r.puntos ? '' : 'cero'} style={{ animationDelay: `${0.7 + i * 0.12}s` }}>+{r.puntos}</em>
+                <em class={claseCambio(r.puntos)} style={{ animationDelay: `${0.7 + i * 0.12}s` }}>{cambio(r.puntos)}</em>
                 <strong key={String(sumados)} class={sumados ? 'suma' : ''}>{sumados ? j.puntos : j.puntos - r.puntos}</strong>
               </div>
               <Plantado j={j} salto={gana} />
@@ -184,20 +224,20 @@ export function Resultados({ p, juego }: { p: Partida; juego: UnJuego<any, any> 
 
 function Tabla({ p, sumados }: { p: Partida; sumados: boolean }) {
   return (
-    <div class="escena resultado" style={fondo(p)}>
+    <div class={`escena resultado${p.tab ? ' con-monedas' : ''}`} style={fondo(p)}>
       <Feria />
       <Titular p={p} />
       <ol class="tabla" style={{ '--filas': Math.ceil(p.resultados.length / 2) }}>
         {p.resultados.map((r, i) => {
           const j = p.jugadores.find((x) => x.id === r.id);
           if (!j) return null;
-          const gana = r.puesto === primero(p) && r.puntos > 0;
+          const gana = esGanador(p, r);
           return (
             <li key={r.id} class={gana ? 'gana' : ''} style={{ animationDelay: `${i * 0.08}s` }}>
               <i>{r.puntos ? `${r.puesto}.º` : '–'}</i>
               <span class="cara"><Figura j={j} salto={gana} /></span>
               <span class="quien"><b>{j.nombre}</b><small>{r.texto}</small></span>
-              <em class={r.puntos ? '' : 'cero'} style={{ animationDelay: `${0.7 + i * 0.08}s` }}>+{r.puntos}</em>
+              <em class={claseCambio(r.puntos)} style={{ animationDelay: `${0.7 + i * 0.08}s` }}>{cambio(r.puntos)}</em>
               <strong key={String(sumados)} class={sumados ? 'suma' : ''}>{sumados ? j.puntos : j.puntos - r.puntos}</strong>
             </li>
           );
@@ -208,27 +248,56 @@ function Tabla({ p, sumados }: { p: Partida; sumados: boolean }) {
 }
 
 export function Final({ p }: { p: Partida }) {
-  const orden = p.jugadores.slice().sort((a, b) => b.puntos - a.puntos);
-  const puesto = (j: Jugador) => 1 + orden.filter((x) => x.puntos > j.puntos).length;
+  const clasificados = clasificar(p);
+  const orden = clasificados.map((c) => p.jugadores.find((j) => j.id === c.id)!);
+  const de = (j: Jugador) => clasificados.find((c) => c.id === j.id)!;
+  const puesto = (j: Jugador) => de(j).puesto;
+  /* En el tablero mandan las copas, y debajo las monedas. */
+  const marca = (j: Jugador) => (p.tab ? <><span class="ico copa-i" />{de(j).copas} <span class="ico moneda" />{j.puntos}</> : j.puntos);
   /* En el podio, el primero en el centro. */
   const podio = [orden[1], orden[0], orden[2]];
   /* Cuando entra el título, después de los cajones. */
   const confeti = useTras(1700);
   return (
-    <div class={`escena final${orden.length > 3 ? ' con-resto' : ''}`} style={{ backgroundImage: `url(${imagen('mapa-media')})` }}>
-      <h1>{puesto(orden[1] ?? orden[0]!) === 1 && orden.length > 1 ? '¡Empate!' : `¡Gana ${orden[0]?.nombre ?? ''}!`}</h1>
-      {confeti && orden[0] && orden[0].puntos > 0 && <Confeti piezas={40} />}
+    <div class={`escena final${orden.length > 3 ? ' con-resto' : ''}${p.tab ? ' con-copas' : ''}`} style={{ backgroundImage: `url(${imagen('mapa-media')})` }}>
+      <h1>{orden.length > 1 && puesto(orden[1]!) === 1 ? '¡Empate!' : `¡Gana ${orden[0]?.nombre ?? ''}!`}</h1>
+      {confeti && orden[0] && (orden[0].puntos > 0 || de(orden[0]).copas > 0) && <Confeti piezas={40} />}
       <div class="podio">
         {podio.map((j, i) => j && (
           <div key={j.id} class={`cajon c${puesto(j) > 3 ? 3 : puesto(j)}`} style={{ order: i }}>
             <div class={puesto(j) === 1 ? 'baila' : ''}><Plantado j={j} salto={puesto(j) === 1} /></div>
-            <div class="peana"><i>{puesto(j)}.º</i><b>{j.nombre}</b><strong>{j.puntos}</strong></div>
+            <div class="peana"><i>{puesto(j)}.º</i><b>{j.nombre}</b><strong>{marca(j)}</strong></div>
           </div>
         ))}
       </div>
       {orden.length > 3 && (
-        <ul class="resto">{orden.slice(3).map((j) => <li key={j.id}><i>{puesto(j)}.º</i> {j.nombre} <strong>{j.puntos}</strong></li>)}</ul>
+        <ul class="resto">{orden.slice(3).map((j) => <li key={j.id}><i>{puesto(j)}.º</i> {j.nombre} <strong>{marca(j)}</strong></li>)}</ul>
       )}
+    </div>
+  );
+}
+
+/** «¡Bingo de Ana! +10». Mientras `espera` (se celebra otra cosa), aguarda su turno. */
+export function AnuncioBingo({ p, espera }: { p: Partida; espera: boolean }) {
+  const b = p.tab?.bingo;
+  const clave = b ? `${b.id}-${b.tirada}` : '';
+  /* Al recargar no se repite el último. */
+  const [visto, setVisto] = useState(clave);
+  useEffect(() => {
+    if (!clave || clave === visto || espera) return;
+    const t = window.setTimeout(() => setVisto(clave), 3800);
+    return () => clearTimeout(t);
+  }, [clave, espera]);
+  const j = b && p.jugadores.find((x) => x.id === b.id);
+  if (!j || clave === visto || espera) return null;
+  return (
+    <div class="anuncio" role="status">
+      <Confeti piezas={32} />
+      <div class="cartelon">
+        <Figura j={j} salto />
+        <h2>¡Bingo de {j.nombre}!</h2>
+        <b>+10 <span class="ico moneda" /></b>
+      </div>
     </div>
   );
 }
