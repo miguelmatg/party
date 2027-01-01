@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/miguelmatg/party/compare/v0.1.0...v0.2.0) (2027-01-01)
+
+
+### Novedades
+
+* primera partida del modo Party, con sala, personajes y el juego En punto ([2ddfc47](https://github.com/miguelmatg/party/commit/2ddfc47a9ed550200e64ef0efcd0bfeb1d641bbb))
+
 ## 0.1.0 (2027-01-01)
 
 
