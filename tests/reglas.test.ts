@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { caducada, elegirJuegos, limpiarNombre, limpiarPersonaje, nueva, reducir, vezDe, vistaPara, MAX_IMAGEN, type Accion } from '../src/partida/reglas.ts';
+import { caducada, delTurno, elegirJuegos, limpiarNombre, limpiarPersonaje, nueva, reducir, vezDe, vistaPara, MAX_IMAGEN, type Accion } from '../src/partida/reglas.ts';
 import type { Partida } from '../src/partida/tipos.ts';
 import { enPunto } from '../src/juegos/en-punto-reglas.ts';
 
@@ -503,4 +503,106 @@ test('en pleno juego, si solo quedan conectados los que esperan, el juego acaba'
   m.de('c', { t: 'salir' });
   assert.equal(m.p.fase, 'resultado');
   assert.deepEqual(m.p.resultados.map((r) => [r.id, r.puntos]), [['a', 10], ['b', 0]]);
+});
+
+/* Garabatos: uno dibuja y los demás aciertan. */
+const dibuja = { ...enPunto, conProtagonista: true, textoProtagonista: (si: boolean) => (si ? 'Dibujaba' : 'Nadie lo ha acertado') };
+function dibujando(ids = ['a', 'b', 'c']) {
+  const m = mesa();
+  const hacer = m.hacer;
+  m.hacer = (a) => hacer({ juego: dibuja, ...a });
+  ids.forEach((id) => m.entra(id));
+  m.empezar();
+  return m;
+}
+
+test('protagonista: se elige al preparar, no manda jugada y recibe la mejor', () => {
+  const m = dibujando();
+  assert.equal(m.p.turno!.protagonista, 'a');
+  m.aJugar();
+  m.juega('a', 10000);
+  assert.equal(m.yo('a').jugada, undefined);
+  m.juega('b', 13000);
+  m.juega('c', 10100);
+  assert.equal(m.p.fase, 'resultado');
+  assert.deepEqual(m.p.resultados.map((r) => [r.id, r.puesto, r.puntos]), [['c', 1, 10], ['a', 1, 10], ['b', 2, 7]]);
+  assert.equal(m.p.resultados[1]!.texto, 'Dibujaba');
+});
+
+test('protagonista: sin ninguna jugada, no puntúa; si se ha ido del todo, los demás igual', () => {
+  const m = dibujando();
+  m.aJugar(); m.juega('b', null); m.juega('c', null);
+  assert.deepEqual(m.p.resultados.find((r) => r.id === 'a'), { id: 'a', puesto: 1, puntos: 0, texto: 'Nadie lo ha acertado' });
+  const n = dibujando();
+  n.aJugar(); n.de('a', { t: 'salir' }); n.juega('b', 10000); n.juega('c', 12000);
+  assert.deepEqual(n.p.resultados.map((r) => [r.id, r.puntos]), [['b', 10], ['c', 7]]);
+});
+
+test('protagonista: va rotando, y quien se va en la prueba deja el sitio a otro', () => {
+  const m = dibujando();
+  m.de('a', { t: 'largo', largo: 5 });
+  m.aJugar(); m.juega('b', null); m.juega('c', null);
+  m.toca('seguir'); m.hacer({ t: 'preparar', reto: 10 });
+  assert.equal(m.p.turno!.protagonista, 'b');
+  m.hacer({ t: 'desconectar', id: 'b' });
+  assert.equal(m.p.turno!.protagonista, 'c');
+  /* Una partida guardada sin la cuenta también vale. */
+  delete m.p.protagonismos;
+  m.hacer({ t: 'desconectar', id: 'c' });
+  assert.equal(m.p.turno!.protagonista, 'a');
+  assert.ok(!('protagonismos' in vistaPara(m.p, 'a')));
+});
+
+test('protagonista: tras recargar la pantalla en la prueba, se le espera', () => {
+  const m = dibujando();
+  m.hacer({ t: 'recargada' });
+  m.hacer({ t: 'conectar', id: 'b' });
+  assert.equal(m.p.turno!.protagonista, 'a');
+  m.hacer({ t: 'yaNoEsperar' });
+  assert.equal(m.p.turno!.protagonista, 'b');
+});
+
+test('protagonista: si no queda nadie que adivine, se acaba ya', () => {
+  const m = dibujando(['a']);
+  m.aJugar();
+  assert.equal(m.p.fase, 'resultado');
+  assert.equal(m.yo('a').puntos, 0);
+});
+
+test('mínimo de jugadores: no sale con menos, salvo que no quede otro', () => {
+  const juegos = (n: number, ids: string[]) => {
+    const m = mesa();
+    for (let i = 0; i < n; i++) m.entra(`j${i}`);
+    m.hacer({ t: 'movil', de: 'j0', m: { t: 'empezar', fase: 'sala', n: 0 }, catalogo: ids, minimos: { garabatos: 3 } });
+    return m.p.juegos;
+  };
+  assert.ok(!juegos(2, ['en-punto', 'garabatos']).includes('garabatos'));
+  assert.ok(juegos(3, ['en-punto', 'garabatos']).includes('garabatos'));
+  assert.deepEqual(juegos(2, ['garabatos']), ['garabatos', 'garabatos', 'garabatos']);
+});
+
+test('en vivo: solo de quien juega este turno', () => {
+  const m = dibujando();
+  assert.equal(delTurno(m.p, 'a', undefined), false);
+  m.aJugar();
+  assert.equal(delTurno(m.p, 'a', 't0'), true);
+  assert.equal(delTurno(m.p, 'a', 'otro'), false);
+  assert.equal(delTurno(m.p, 'z', 't0'), false);
+  const antes = m.p;
+  assert.equal(m.de('a', { t: 'vivo', id: 't0', d: 1 }), antes);
+});
+
+test('protagonista: si se va en pleno juego y no vuelve, se puntúa con lo que haya', () => {
+  for (const irse of [(m: ReturnType<typeof mesa>) => m.hacer({ t: 'desconectar', id: 'a' }), (m: ReturnType<typeof mesa>) => m.de('a', { t: 'salir' })]) {
+    const m = dibujando();
+    m.aJugar();
+    m.juega('b', 10000);
+    const antes = m.p;
+    assert.equal(m.hacer({ t: 'sinProtagonista', n: 0 }), antes);
+    irse(m);
+    assert.equal(m.p.fase, 'juego');
+    m.hacer({ t: 'sinProtagonista', n: 0 });
+    assert.equal(m.p.fase, 'resultado');
+    assert.equal(m.yo('b').puntos, 10);
+  }
 });

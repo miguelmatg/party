@@ -10,8 +10,21 @@ export interface PropsMovil<Reto, Jugada> {
   partida: string;
   /** Se llama una sola vez por partida jugada. null: no ha terminado a tiempo. */
   alTerminar(jugada: Jugada | null): void;
+  /** Le ha tocado el otro papel. Siempre false si el juego no lo pide. */
+  protagonista: boolean;
+  /** Unas letras (máx. 14) bajo su personaje en la pantalla. En la práctica no hace nada. */
+  alMarcar(texto: string): void;
+  /** Algo pequeño que la pantalla ve mientras se juega. En la práctica no hace nada. */
+  alVivo(d: unknown): void;
+  /** Sube cada vez que se vuelve a conectar: quien manda en vivo reenvía todo. */
+  conexion: number;
 }
-export interface PropsPantalla<Reto> { reto: Reto }
+export interface PropsPantalla<Reto> {
+  reto: Reto;
+  /** Repite lo ya recibido en este turno y sigue. Devuelve cómo dejar de oír. */
+  vivo(oye: (d: unknown) => void): () => void;
+  protagonista?: { nombre: string };
+}
 
 export interface Puesto<Jugada> { id: string; jugada: Jugada | null }
 
@@ -35,7 +48,17 @@ export interface Juego<Reto = unknown, Jugada = unknown> {
   Pantalla: ComponentType<PropsPantalla<Reto>>;
   /** La demostración animada de los controles. */
   Demo: ComponentType<PropsPantalla<Reto>>;
+  /** A uno le toca otro papel: no manda jugada, recibe la mejor de los demás. */
+  conProtagonista?: boolean;
+  /** Comprueba lo que el protagonista manda en vivo. */
+  validaVivo?(d: unknown): boolean;
+  /** Lo que se dice del protagonista, según si alguien ha puntuado. */
+  textoProtagonista?(acierto: boolean): string;
+  /** La pantalla la llama al llegar cada jugada válida, para adelantar y guardar cuentas caras. */
+  prepara?(jugada: Jugada, reto: Reto): void;
+  /** Lo que ha hecho cada uno, en su tarjeta del resultado. */
+  Miniatura?: ComponentType<{ jugada: Jugada; reto: Reto }>;
 }
 
 /** Lo que se sabe de un juego sin descargarlo. */
-export interface FichaJuego { id: string; nombre: string; color: string; cargar(): Promise<Juego<any, any>> }
+export interface FichaJuego { id: string; nombre: string; color: string; minimo?: number; cargar(): Promise<Juego<any, any>> }

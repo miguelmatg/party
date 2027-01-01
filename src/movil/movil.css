@@ -60,7 +60,7 @@ body { background: #fff8e6; }
 .largos button { flex: 1; min-height: 50px; font-size: 24px; }
 .largos button + button { margin-left: 10px; }
 .cuales { display: flex; flex-wrap: wrap; margin: 0 -4px; }
-.movil .cuales button { flex: 1 0 auto; min-height: 44px; margin: 4px; padding: 0 12px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 2px #d9ccab; color: #6f6753; font-size: 16px; }
+.movil .cuales button { flex: 1 0 auto; min-height: 44px; margin: 3px 4px; padding: 0 10px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 2px #d9ccab; color: #6f6753; font-size: 15px; }
 .movil .cuales button.si { box-shadow: 0 3px 0 rgba(23, 50, 77, .3); color: #fff; }
 .lista { margin: 0; padding: 0; list-style: none; }
 .lista li { display: flex; align-items: center; margin-bottom: 8px; padding: 4px 6px 4px 12px; border-radius: 14px; background: #fff; text-align: left; }

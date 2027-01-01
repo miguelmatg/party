@@ -109,10 +109,10 @@ const PENDIENTE = (
   </svg>
 );
 
-interface PropsMesa { mechas: number[]; ayuda: boolean; partida: string; alTerminar?(j: Jugada | null): void; otra?(): void }
+interface PropsMesa { mechas: number[]; ayuda: boolean; partida: string; alTerminar?(j: Jugada | null): void; alMarcar?(texto: string): void; conexion?: number; otra?(): void }
 
 /* Una tanda en el móvil: las tres mechas de verdad o la suelta de la práctica. */
-function Mesa({ mechas, ayuda, partida, alTerminar, otra }: PropsMesa) {
+function Mesa({ mechas, ayuda, partida, alTerminar, alMarcar, conexion, otra }: PropsMesa) {
   const tanda = useTanda(partida, mechas.length);
   const [, plantado] = useState(0);
   const t = tanda.reloj();
@@ -133,6 +133,10 @@ function Mesa({ mechas, ayuda, partida, alTerminar, otra }: PropsMesa) {
     }, Math.max(0, explota(mechas, m.i) + 1200 - tanda.reloj()));
     return () => clearTimeout(espera);
   }, [m.fase]);
+
+  /* En la tele se ve quién se ha plantado, a quién le ha explotado y quién sigue. */
+  const marca = mio !== null ? 'Plantado' : m.fase === 'arde' ? 'Dentro' : '¡Pum!';
+  useEffect(() => alMarcar?.(marca), [marca, conexion]);
 
   const toque = () => {
     const ahora = performance.now();
@@ -185,11 +189,11 @@ function Mesa({ mechas, ayuda, partida, alTerminar, otra }: PropsMesa) {
   );
 }
 
-function Movil({ reto, ayuda, practica, partida, alTerminar }: PropsMovil<Reto, Jugada>) {
+function Movil({ reto, ayuda, practica, partida, alTerminar, alMarcar, conexion }: PropsMovil<Reto, Jugada>) {
   /* En la práctica la mecha es otra cada vez: las del reto no se enseñan. */
   const [intento, setIntento] = useState<{ n: number; mechas: number[] } | null>(null);
   const encender = () => setIntento((v) => ({ n: v ? v.n + 1 : 0, mechas: [unaMecha(Math.random)] }));
-  if (!practica) return <Mesa mechas={reto.mechas} ayuda={ayuda} partida={partida} alTerminar={alTerminar} />;
+  if (!practica) return <Mesa mechas={reto.mechas} ayuda={ayuda} partida={partida} alTerminar={alTerminar} alMarcar={alMarcar} conexion={conexion} />;
   if (intento) return <Mesa key={intento.n} mechas={intento.mechas} ayuda={ayuda} partida="" otra={encender} />;
   return (
     <div class="me-movil me-practica">

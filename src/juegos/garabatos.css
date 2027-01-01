@@ -1,0 +1,116 @@
+/* «Mini garabatos»: el móvil en píxeles; la pantalla grande en unidades de pantalla.
+   Sin gap en flex, inset ni aspect-ratio. */
+.gg-movil { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.gg-movil button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+
+.gg-reloj { width: 100%; height: 8px; overflow: hidden; border-radius: 4px; background: rgba(23, 50, 77, .15); }
+.gg-reloj i { display: block; width: 100%; height: 100%; background: #f0476b; transform-origin: 0 50%; animation: gg-vacia linear forwards; }
+@keyframes gg-vacia { to { transform: scaleX(0); } }
+
+/* Quien dibuja */
+.movil .gg-toca { margin: 4px 0 10px; font: 500 18px/1.2 "Sofia Sans", system-ui, sans-serif; }
+.gg-toca b { display: block; font: 400 24px/1.15 "Titan One", sans-serif; color: #8a5a2b; }
+.gg-hoja { width: 100%; max-width: 420px; max-width: calc(100vh - 270px); padding: 0 3px; }
+.gg-practica .gg-hoja { max-width: calc(100vh - 420px); }
+.gg-fila { display: flex; justify-content: center; width: 100%; max-width: 360px; margin-top: 18px; }
+.gg-utiles { margin-top: 8px; }
+.gg-movil .gg-colores button { width: 40px; height: 40px; min-height: 0; margin: 0 4px; padding: 0; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #17324d; }
+.gg-movil .gg-colores button.si { transform: translateY(-4px); box-shadow: 0 0 0 2px #17324d, 0 6px 0 rgba(23, 50, 77, .35); }
+.gg-movil .gg-utiles button { flex: 1; min-width: 0; min-height: 44px; margin: 0 3px; padding: 0 4px; border: 2px solid #17324d; border-radius: 12px; background: #fff; box-shadow: 0 4px 0 #d9ccab; font-size: 15px; }
+.gg-movil .gg-utiles button:disabled { opacity: .45; }
+.gg-movil .gg-utiles .gg-grueso { display: flex; flex: none; align-items: center; justify-content: center; width: 46px; }
+.gg-movil .gg-utiles .gg-grueso.si { background: #ffe9a8; box-shadow: inset 0 0 0 3px #17324d; }
+.gg-grueso i { display: block; border-radius: 50%; }
+.gg-punta0 { width: 8px; height: 8px; }
+.gg-punta1 { width: 22px; height: 22px; }
+
+/* Quien adivina */
+.movil .gg-dice { margin: 8px 0 4px; font: 400 21px/1.25 "Titan One", sans-serif; }
+.movil .gg-dice.gg-bien { color: #1f7a35; }
+.gg-castigo { width: 60%; height: 6px; margin-bottom: 8px; }
+.gg-castigo i { display: block; height: 100%; border-radius: 3px; background: #c4254c; transform-origin: 0 50%; animation: gg-vacia linear forwards; }
+.gg-palabras { display: flex; flex-wrap: wrap; align-content: center; width: 100%; max-width: 420px; flex: 1 0 auto; }
+.gg-movil .gg-palabras button { display: flex; align-items: center; justify-content: center; width: calc(50% - 10px); min-height: 54px; margin: 5px; padding: 2px 6px; border: 3px solid #17324d; border-radius: 16px; background: #fff; box-shadow: 0 5px 0 rgba(23, 50, 77, .3); color: #17324d; font-size: 18px; line-height: 1.15; }
+.gg-movil .gg-palabras.gg-pocas button { min-height: 72px; font-size: 22px; }
+.gg-movil .gg-palabras button:active { transform: translateY(3px); }
+.gg-movil .gg-palabras.gg-quieto button { opacity: .55; }
+.gg-movil .gg-palabras button.gg-mala { opacity: .35; background: #e9dfc4; box-shadow: none; text-decoration: line-through; }
+.gg-movil .gg-palabras button.gg-buena { opacity: 1; background: #37a84e; color: #fff; }
+
+/* Práctica: el dibujo arriba y las palabras en tres columnas. */
+.gg-ensayo { display: flex; flex-direction: column; align-items: center; }
+.gg-ensayo > .gg-adivina { flex: 1 0 auto; width: 100%; }
+.gg-muestra { width: 136px; height: 136px; border: 4px solid #8a5a2b; border-radius: 14px; background: #fffdf6; box-shadow: 0 0 0 2px #17324d; }
+.gg-muestra canvas { display: block; width: 100%; height: 100%; }
+.gg-practica .gg-dice { font-size: 18px; }
+.gg-practica .gg-castigo { margin-bottom: 2px; }
+.gg-movil.gg-practica .gg-palabras button { width: calc(33.33% - 8px); min-height: 42px; margin: 4px; border-width: 2px; border-radius: 12px; font-size: 13px; }
+.gg-movil.gg-practica .gg-palabras.gg-pocas button { width: calc(50% - 10px); min-height: 42px; font-size: 17px; }
+.gg-ensayo .gg-otra { min-height: 44px; margin-top: 4px; padding: 0 28px; background: #37a84e; box-shadow: 0 4px 0 #1f7a35; color: #fff; font-size: 18px; }
+@media (min-height: 680px) { .gg-muestra { width: 220px; height: 220px; } }
+/* Móvil bajo y mandando (con «Empezar ya» debajo): todo más junto para no desplazarse. */
+@media (max-height: 600px) {
+  .gg-practica .gg-hoja { max-width: calc(100vh - 388px); }
+  .movil .gg-practica .gg-toca { margin-bottom: 8px; }
+  .gg-practica .gg-toca b { display: inline; font-size: 19px; }
+  .gg-practica .gg-fila { margin-top: 10px; }
+  .gg-practica .gg-utiles { margin-top: 6px; }
+  .gg-muestra { width: 88px; height: 88px; }
+  .movil .gg-practica .gg-dice { margin-top: 4px; }
+  .gg-movil.gg-practica .gg-palabras button { min-height: 38px; margin-top: 3px; margin-bottom: 3px; }
+  .gg-movil.gg-practica .gg-palabras.gg-pocas button { min-height: 36px; }
+}
+
+/* Pantalla grande: el papel en un marco de madera. */
+.gg-pantalla { display: flex; flex-direction: column; align-items: center; margin: auto 0; }
+.gg-pantalla .gg-quien { margin: 0 0 2vmin; font-size: 5vmin; line-height: 1.2; }
+.gg-quien b { font-weight: 400; color: #ffcf3f; }
+.gg-marco { position: relative; border: 2vmin solid #b87a3a; border-radius: 3vmin; background: #fffdf6; box-shadow: 0 0 0 .7vmin #17324d, inset 0 0 0 .7vmin #17324d, 0 1.6vmin 0 .7vmin rgba(23, 50, 77, .35); }
+.gg-pantalla .gg-marco { width: 54vmin; height: 54vmin; }
+.gg-pantalla .gg-marco canvas { display: block; width: 100%; height: 100%; }
+.gg-pantalla .gg-reloj { width: 54vmin; height: 1.6vmin; margin-top: 3vmin; border-radius: .8vmin; background: rgba(23, 50, 77, .35); }
+.gg-pantalla .gg-reloj i { background: #ffcf3f; }
+/* Apaisada, la gente se encoge para que el papel sea grande y quepan los nombres. */
+@media (orientation: landscape) {
+  .juego .gg-pantalla ~ .gente.suelo { --f: 18vmin; --c: 20vmin; }
+  .juego .gg-pantalla ~ .gente.suelo.g8 { --c: 16vmin; }
+  .juego .gg-pantalla ~ .gente.suelo.g12 { --c: 11vmin; --f: 14vmin; }
+}
+@media (orientation: portrait) {
+  .gg-pantalla .gg-reloj { margin-bottom: 4vmin; }
+  .gg-pantalla .gg-marco { width: 76vmin; height: 76vmin; }
+  .gg-pantalla .gg-reloj { width: 76vmin; }
+  /* Y la gente cabe debajo: en una fila hasta ocho, y con más, en dos. */
+  .juego .gg-pantalla ~ .gente.suelo { --c: 25vmin; --f: 24vmin; }
+  .juego .gg-pantalla ~ .gente.suelo.g4 { --c: 23vmin; --f: 22vmin; }
+  .juego .gg-pantalla ~ .gente.suelo.g6 { --c: 16vmin; --f: 18vmin; }
+  .juego .gg-pantalla ~ .gente.suelo.g8 { --c: 12vmin; --f: 14vmin; }
+  .juego .gg-pantalla ~ .gente.suelo.g12 { --c: 16vmin; --f: 14vmin; }
+  .juego .gg-pantalla ~ .gente.g8 .persona b, .juego .gg-pantalla ~ .gente.g8 .persona span { padding-right: .3vmin; padding-left: .3vmin; font-size: 2.1vmin; }
+}
+
+/* La demostración: el pez aparece a trozos y alguien toca «Pez». */
+.gg-demo { display: flex; flex-direction: column; align-items: center; }
+.gg-escena { display: flex; align-items: center; }
+.gg-demo .gg-marco { width: 25vmin; height: 25vmin; margin-right: 7vmin; }
+.gg-demo .gg-marco > svg:first-child { display: block; width: 100%; height: 100%; }
+.gg-p1 { animation: gg-p1 6s linear infinite; }
+.gg-p2 { animation: gg-p2 6s linear infinite; }
+.gg-p3 { animation: gg-p3 6s linear infinite; }
+@keyframes gg-p1 { 0%, 14% { opacity: 0; } 15%, 100% { opacity: 1; } }
+@keyframes gg-p2 { 0%, 29% { opacity: 0; } 30%, 100% { opacity: 1; } }
+@keyframes gg-p3 { 0%, 44% { opacity: 0; } 45%, 100% { opacity: 1; } }
+.gg-lapiz { position: absolute; top: 0; left: 0; width: 8vmin; height: 8vmin; animation: gg-lapiz 6s ease-in-out infinite; }
+@keyframes gg-lapiz {
+  0% { transform: translate(4vmin, 8vmin); } 15% { transform: translate(12vmin, 11vmin); }
+  30% { transform: translate(17vmin, 5vmin); } 45% { transform: translate(6vmin, 9vmin); }
+  60%, 100% { transform: translate(18vmin, 16vmin); }
+}
+.gg-elige { display: flex; flex-direction: column; }
+.gg-elige b { position: relative; width: 22vmin; margin: .7vmin 0; border: .6vmin solid #17324d; border-radius: 2.4vmin; background: #fff8e6; box-shadow: 0 .9vmin 0 rgba(23, 50, 77, .35); color: #17324d; font-weight: 400; font-size: 4.4vmin; line-height: 6.4vmin; }
+.gg-elige .gg-esta { animation: gg-toca 6s linear infinite; }
+/* El acierto: un visto verde que aparece al tocar. */
+.gg-esta i { position: absolute; top: 1vmin; right: -3vmin; width: 5.6vmin; height: 5.6vmin; border: .6vmin solid #fff; border-radius: 50%; background: #37a84e; animation: gg-visto 6s linear infinite; }
+.gg-esta i::after { content: ""; position: absolute; top: .8vmin; left: 1.6vmin; width: 1.2vmin; height: 2.4vmin; border: solid #fff; border-width: 0 .7vmin .7vmin 0; transform: rotate(45deg); }
+@keyframes gg-toca { 0%, 65% { transform: translateY(0); } 70% { transform: translateY(.9vmin); } 75%, 100% { transform: translateY(0); } }
+@keyframes gg-visto { 0%, 72% { opacity: 0; } 73%, 100% { opacity: 1; } }

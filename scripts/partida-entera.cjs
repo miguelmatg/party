@@ -1,9 +1,10 @@
 /*
- * Una partida entera de cinco juegos (salen los cuatro que hay) con una pantalla y tres móviles, con
- * lo que suele pasar: un máster que cambia de nombre, dobles toques, un móvil que recarga a mitad del
- * juego, la pantalla que se recarga y un máster que se va. Después, en otra partida, uno sale desde
- * el menú a mitad de un juego, el máster la termina y al final cierra la sala desde el móvil. Los
- * juegos salen barajados: se juega al que diga el título.
+ * Una partida entera de cinco juegos con una pantalla y tres móviles, con lo que suele pasar: un
+ * máster que cambia de nombre, dobles toques, un móvil que recarga a mitad del juego, la pantalla que
+ * se recarga y un máster que se va. Después, con alguien nuevo, otra con los juegos que no han salido
+ * (se apagan los demás), y en una tercera uno sale desde el menú a mitad de un juego, el máster la
+ * termina y al final cierra la sala desde el móvil. Los juegos salen barajados: se juega al que diga
+ * el título.
  *
  *   node scripts/partida-entera.cjs
  *
@@ -39,10 +40,30 @@ async function responde(url) {
 
 const boton = (p, nombre) => p.getByRole('button', { name: nombre, exact: true });
 const ve = (p, texto) => p.getByText(texto).first().waitFor();
+/* Un trazo con el dedo por el papel, de un punto a otro (de 0 a 1). */
+async function trazo(p, [x1, y1], [x2, y2]) {
+  const papel = p.locator('.papel canvas');
+  await papel.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = await papel.boundingBox();
+  await p.mouse.move(x + x1 * width, y + y1 * height);
+  await p.mouse.down();
+  await p.mouse.move(x + x2 * width, y + y2 * height, { steps: 8 });
+  await p.mouse.up();
+  await espera(150);
+}
+/* «Eco»: apunta en la página los tambores según se iluminan, como quien mira. */
+const MIRAR_TAMBORES = () => {
+  window.__tambores = [];
+  new MutationObserver((cambios) => {
+    const nuevos = new Set(cambios.filter((c) => !/\bec-on\b/.test(c.oldValue || '') && c.target.classList.contains('ec-on')).map((c) => c.target));
+    nuevos.forEach((t) => window.__tambores.push(t.getAttribute('aria-label')));
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+};
 
 /*
  * Una función por juego: juega una vez en el móvil `p` con lo que se ve. `practica`: es la prueba.
- * `aMedias`: se llama una vez con algo ya hecho y guardado, para recargar ahí.
+ * `aMedias`: se llama una vez con algo ya hecho y guardado, para recargar ahí. `todos`: los móviles
+ * que juegan a la vez.
  */
 const JUGAR = {
   'En punto': async function enPunto(p, { practica, aMedias }) {
@@ -135,11 +156,93 @@ const JUGAR = {
       await espera(200);
     }
   },
+
+  'Eco': async function eco(p, { practica, aMedias }) {
+    if (practica) await boton(p, 'Probar').click();
+    const toca = p.locator('.ec-es-toca');
+    /* La serie que acaba de sonar: tantos como puntos hay bajo «Te toca». */
+    const serie = async () => {
+      await toca.waitFor({ timeout: 30000 });
+      const n = await p.locator('.ec-puntos i').count();
+      return (await p.evaluate(() => window.__tambores.splice(0))).slice(-n);
+    };
+    const tocar = (nombre) => p.getByRole('button', { name: nombre, exact: true }).dispatchEvent('pointerdown');
+    for (const nombre of await serie()) { await tocar(nombre); await espera(250); }
+    await p.locator('.ec-es-bien').waitFor();
+    if (practica) return;
+    if (aMedias) await aMedias();
+    /* Y a fallar hasta que se acabe (con ayudas se perdona una vez). */
+    const fin = p.locator('.ec-es-fin');
+    while (!(await fin.count())) {
+      await p.locator('.ec-es-toca, .ec-es-fin').waitFor({ timeout: 30000 });
+      if (await fin.count()) break;
+      const [primero] = await serie();
+      await tocar(['rojo', 'amarillo', 'azul', 'verde'].map((c) => `Tambor ${c}`).find((t) => t !== primero));
+      await toca.waitFor({ state: 'hidden' });
+    }
+  },
+
+  'Calcado': async function calcado(p, { practica, aMedias }) {
+    if (practica) await boton(p, 'Ver el dibujo').click();
+    /* El papel sale cuando el modelo se esconde. */
+    await p.locator('.papel canvas').waitFor();
+    await trazo(p, [0.2, 0.8], [0.5, 0.2]);
+    if (aMedias) {
+      await aMedias();
+      await p.locator('.papel canvas').waitFor();
+      comprueba(await boton(p, 'Deshacer').isEnabled(), 'Al recargar se ha perdido el dibujo');
+    }
+    await trazo(p, [0.5, 0.2], [0.8, 0.8]);
+    await boton(p, 'Ya está').click();
+    if (practica) await ve(p, 'el modelo');
+  },
+
+  'Mini garabatos': async function garabatos(p, { practica, aMedias, todos }) {
+    const dibuja = p.locator('.gg-dibuja');
+    await p.locator('.gg-dibuja, .gg-adivina').waitFor();
+    if (await dibuja.count()) {
+      await trazo(p, [0.2, 0.3], [0.8, 0.3]);
+      if (aMedias) {
+        await aMedias();
+        await p.locator('.papel canvas').waitFor();
+        comprueba(await boton(p, 'Deshacer').isEnabled(), 'Al recargar se ha perdido el dibujo');
+      }
+      await trazo(p, [0.8, 0.3], [0.5, 0.8]);
+      return;
+    }
+    const palabras = p.locator('.gg-palabras button');
+    if (practica) {
+      await palabras.first().click();
+      return;
+    }
+    /* La palabra está en el móvil de quien dibuja: se mira. */
+    let buena = '';
+    for (let i = 0; i < 50 && !buena; i++) {
+      for (const m of todos) {
+        const toca = m.locator('.gg-toca b');
+        if (await toca.count()) buena = (await toca.textContent()).trim().replace(/^(un|una|unos|unas) /i, '').toLowerCase();
+      }
+      if (!buena) await espera(200);
+    }
+    comprueba(buena, 'Nadie tiene la palabra');
+    const textos = (await palabras.allTextContents()).map((t) => t.trim().toLowerCase());
+    comprueba(textos.includes(buena), `«${buena}» no está entre las palabras`);
+    /* Primero una mala: se apaga y hay que esperar, también tras recargar. */
+    const mala = palabras.nth(textos.findIndex((t) => t !== buena));
+    await mala.click();
+    if (aMedias) {
+      await aMedias();
+      await palabras.first().waitFor();
+      comprueba(/gg-mala/.test(await mala.getAttribute('class')), 'Al recargar se puede volver a tocar la fallada');
+    }
+    await p.locator('.gg-quieto').waitFor({ state: 'detached' });
+    await palabras.nth(textos.indexOf(buena)).click();
+  },
 };
 
-/* Recarga el móvil a mitad del juego: lo guardado de la partida no cambia. */
+/* Recarga el móvil a mitad del juego: lo guardado de la partida no cambia (salvo la versión del dibujo). */
 async function recargar(p) {
-  const guardado = () => p.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf('party-partida-') === 0).map((k) => `${k} ${localStorage.getItem(k)}`).join());
+  const guardado = () => p.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf('party-partida-') === 0).map((k) => `${k} ${localStorage.getItem(k)}`).join().replace(/"v":\d+/g, 'v'));
   const antes = await guardado();
   comprueba(antes, 'No se ha guardado nada de la partida');
   await p.reload();
@@ -173,6 +276,7 @@ async function main() {
   async function abrir(nombre, viewport, movil) {
     const contexto = await navegador.newContext({ viewport, hasTouch: movil, isMobile: movil, locale: 'es-ES' });
     await contexto.addInitScript((port) => { globalThis.SALA_PEER = { host: '127.0.0.1', port, path: '/', secure: false, config: { iceServers: [] } }; }, puertoSala);
+    await contexto.addInitScript(MIRAR_TAMBORES);
     const p = await contexto.newPage();
     p.setDefaultTimeout(15000);
     p.on('pageerror', (e) => errores.push(`${nombre}: ${e.message}`));
@@ -251,7 +355,7 @@ async function main() {
     await foto(quienes.at(-1), `${marca}-juego-movil-ayudas`);
     await Promise.all(quienes.map(async (m, i) => {
       await espera(i * 500);
-      await JUGAR[titulo](m, { practica: false, aMedias: m === recarga ? () => recargar(m) : null });
+      await JUGAR[titulo](m, { practica: false, aMedias: m === recarga ? () => recargar(m) : null, todos: quienes });
     }));
     await tele.locator('.resultado').waitFor({ timeout: 75000 });
     await espera(2600);
@@ -279,7 +383,7 @@ async function main() {
   await asentar();
   comprueba(await tele.locator('.prueba').count() === 1, 'El doble toque en «Empezar» se ha saltado la prueba');
   await foto(mar, `${marca}-prueba-movil-ayudas`);
-  await JUGAR[titulo](luis, { practica: true });
+  await JUGAR[titulo](luis, { practica: true, todos: [] });
   await foto(luis, `${marca}-prueba-movil`);
   await boton(ana, 'Listo').click();
   await tele.locator('.persona.hecho').waitFor();
@@ -298,7 +402,7 @@ async function main() {
   async function probar() {
     await enPrueba();
     await foto(mar, `${marca}-prueba-movil-ayudas`);
-    await JUGAR[titulo](luis, { practica: true });
+    await JUGAR[titulo](luis, { practica: true, todos: [] });
     await foto(luis, `${marca}-prueba-movil`);
   }
 
@@ -334,8 +438,6 @@ async function main() {
     await listos([luis, mar]);
     await jugar([luis, mar]);
   }
-  comprueba(vistos.size === Object.keys(JUGAR).length, `Solo han salido: ${[...vistos].join(', ')}`);
-
   /* Doble toque en el último «Seguir»: el segundo cae en «Otra partida» y el podio se queda. */
   await asentar();
   await boton(luis, 'Seguir').click();
@@ -352,7 +454,7 @@ async function main() {
   await boton(mar, 'Cambiar').waitFor();
   paso('final y otra partida');
 
-  /* Otra partida con alguien nuevo: uno sale a mitad del juego y el máster la termina desde el menú. */
+  /* Con alguien nuevo, otra partida solo con los juegos que no han salido: se apagan los demás. */
   const menu = async (p, opcion, si) => {
     await boton(p, 'Menú').click();
     await boton(p, opcion).click();
@@ -366,6 +468,31 @@ async function main() {
   await noa.getByRole('button', { name: 'Mago' }).click();
   await boton(noa, 'Entrar').click();
   await tele.locator('.persona b', { hasText: 'Noa' }).waitFor();
+  const primeros = [...vistos];
+  for (const nombre of primeros) await boton(luis, nombre).click();
+  await boton(luis, '3').click();
+  await asentar();
+  await boton(luis, 'Empezar').click();
+  const segundos = [luis, mar, noa];
+  for (let i = 0; i < 3; i++) {
+    if (i) {
+      await asentar();
+      await boton(luis, 'Seguir').click();
+    }
+    await probar();
+    await listos(segundos);
+    await jugar(segundos);
+  }
+  comprueba(vistos.size === Object.keys(JUGAR).length, `Solo han salido: ${[...vistos].join(', ')}`);
+  await asentar();
+  await boton(luis, 'Seguir').click();
+  await tele.locator('.final').waitFor();
+  await asentar();
+  await boton(luis, 'Otra partida').click();
+  await tele.locator('.sala').waitFor();
+  paso('han salido todos los juegos');
+
+  /* Y en otra, uno sale a mitad del juego y el máster la termina desde el menú. */
   await asentar();
   await boton(luis, 'Empezar').click();
   await enPrueba();
