@@ -96,22 +96,31 @@
 
 /* Resultado */
 .gente.marcas { --m: 27vmin; }
-.gente.marcas.g12 { --m: 23vmin; }
 .gente.marcas:not(.g8):not(.g12) { --f: 33vmin; }
 .puesto { animation: sube .4s ease-out backwards; }
 .marcador { display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(var(--m) - 1vmin); margin: 0 .5vmin 1vmin; overflow: hidden; border-radius: 3vmin; background: #fff8e6; color: #17324d; }
 .marcador i { font-style: normal; font-size: 5vmin; line-height: 1.15; color: #f0476b; }
-.marcador small { font: 700 2.7vmin/1.25 "Sofia Sans", sans-serif; }
+.marcador small { font: 700 3vmin/1.25 "Sofia Sans", sans-serif; }
 .marcador em { margin: .6vmin 0; padding: 0 2vmin; border-radius: 2vmin; background: #37a84e; color: #fff; font-style: normal; font-size: 4vmin; line-height: 1.25; animation: salta-mas .5s ease-out backwards; }
 .marcador strong { font-weight: 400; font-size: 7vmin; line-height: 1.1; }
 .suma { animation: salta-mas .4s ease-out; }
-.g8 .marcador i { font-size: 4.4vmin; }
-.g8 .marcador small { font-size: 2.2vmin; }
-.g12 .marcador i, .g12 .marcador strong { font-size: 4.2vmin; }
-.g12 .marcador em { font-size: 2.8vmin; }
-.g12 .marcador small { font-size: 1.8vmin; }
 @keyframes sube { from { transform: translateY(8vmin); opacity: 0; } }
 @keyframes salta-mas { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.3); opacity: 1; } }
+
+/* Con más de seis, en dos columnas que se leen de arriba abajo. */
+.tabla { display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; width: 100%; height: calc(var(--filas) * 13vmin); margin: auto 0; padding: 0; list-style: none; color: #17324d; text-align: left; }
+.tabla li { display: flex; flex: none; align-items: center; width: calc(50% - 2vmin); height: 11.8vmin; margin: .6vmin 1vmin; border-radius: 3vmin; background: #fff8e6; animation: sube .4s ease-out backwards; }
+.tabla li.gana { background: #ffcf3f; }
+.tabla i { flex: none; width: 9vmin; font-style: normal; font-size: 4.4vmin; text-align: center; color: #c4254c; }
+.tabla .cara { flex: none; width: 10vmin; height: 11vmin; margin-right: 1vmin; overflow: hidden; }
+.tabla .figura { display: block; width: 10vmin; height: 12.1vmin; }
+.tabla .quien { flex: 1; min-width: 0; }
+.tabla b, .tabla small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tabla b { font-weight: 400; font-size: 3.6vmin; line-height: 1.25; }
+.tabla small { font: 700 3.2vmin/1.25 "Sofia Sans", sans-serif; }
+.tabla em { flex: none; min-width: 9vmin; border-radius: 2vmin; background: #37a84e; color: #fff; font-style: normal; font-size: 3.4vmin; line-height: 1.6; text-align: center; animation: salta-mas .5s ease-out backwards; }
+.tabla strong { flex: none; width: 11vmin; font-weight: 400; font-size: 5.4vmin; text-align: center; }
+@media (orientation: landscape) and (max-aspect-ratio: 3/2) { .tabla .cara { display: none; } }
 
 /* Final: el podio sobre el mapa del pueblo. */
 .final { background-color: #35bcd6; background-size: cover; background-position: 50% 50%; }
@@ -144,13 +153,13 @@
   .gente.suelo.g12 { --c: 16vmin; --f: 22vmin; }
   .gente.marcas:not(.g8):not(.g12) { --f: 36vmin; }
   .gente.marcas.g4, .gente.marcas.g6 { --f: 30vmin; --m: 26vmin; }
-  .gente.marcas.g8, .gente.marcas.g12 { --m: 25vmin; }
-  .gente.marcas.g8 { --f: 28vmin; }
-  .gente.marcas.g12 { --f: 22vmin; }
-  .cajon { --f: 40vmin; width: 31vmin; }
+    .cajon { --f: 40vmin; width: 31vmin; }
   .cajon .plantado { margin: 0 -4.5vmin; }
   .c1 .peana { height: 40vmin; }
   .c2 .peana { height: 31vmin; }
   .c3 .peana { height: 25vmin; }
   .final .podio { margin-bottom: auto; }
+  .tabla { flex-wrap: nowrap; height: auto; }
+  .tabla li { width: 100%; height: 10.4vmin; margin: .4vmin 0; }
+  .tabla .cara { height: 10vmin; }
 }

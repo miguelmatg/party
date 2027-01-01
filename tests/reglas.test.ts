@@ -274,6 +274,20 @@ test('tiempo agotado: quien no ha terminado se lleva 0', () => {
   assert.deepEqual(m.p.resultados.map((r) => [r.id, r.puntos, r.texto]), [['b', 10, '10,50 segundos'], ['a', 0, 'No ha terminado'], ['c', 0, 'No ha terminado']]);
 });
 
+test('sinTerminar: solo para quien manda null, no para quien se va o no manda nada', () => {
+  const juego = { ...enPunto, sinTerminar: 'Le han explotado las tres' };
+  const m = mesa();
+  ['a', 'b', 'c', 'd'].forEach((id) => m.entra(id));
+  m.empezar(); m.aJugar();
+  m.hacer({ t: 'movil', de: 'a', m: { t: 'jugada', n: 0, jugada: null }, juego });
+  m.hacer({ t: 'desconectar', id: 'b', juego });
+  m.juega('c', 10000);
+  m.hacer({ t: 'tiempo', n: 0, juego });
+  assert.deepEqual(m.p.resultados.map((r) => [r.id, r.texto]), [
+    ['c', '10,00 segundos'], ['a', 'Le han explotado las tres'], ['b', 'No ha terminado'], ['d', 'No ha terminado'],
+  ]);
+});
+
 test('entrar a mitad: espera a la siguiente prueba y empieza con 0', () => {
   const m = tres();
   m.empezar(); m.aJugar();
@@ -300,12 +314,24 @@ test('la pantalla se recarga en el juego: vuelve a la prueba de ese juego', () =
   m.empezar(); m.aJugar();
   m.juega('a', 10000);
   m.p = JSON.parse(JSON.stringify(m.p));
+  m.hacer({ t: 'recargada' });
+  assert.equal(m.p.fase, 'prueba');
+  /* El reto ya se ha visto: la pantalla saca otro. */
+  assert.equal(m.p.turno, null);
+  m.hacer({ t: 'preparar', reto: 7 });
+  assert.deepEqual(m.p.turno, { juego: 'en-punto', reto: 7, vez: 0 });
+  assert.equal(m.p.master, 'a');
+  assert.ok(m.p.jugadores.every((j) => !j.conectado && !j.listo && j.jugada === undefined));
+});
+
+test('la pantalla se recarga en la cuenta: el reto, que no se ha visto, se conserva', () => {
+  const m = tres();
+  m.empezar();
+  m.toca('empezar');
   const turno = m.p.turno;
   m.hacer({ t: 'recargada' });
   assert.equal(m.p.fase, 'prueba');
   assert.deepEqual(m.p.turno, turno);
-  assert.equal(m.p.master, 'a');
-  assert.ok(m.p.jugadores.every((j) => !j.conectado && !j.listo && j.jugada === undefined));
 });
 
 test('la recarga no cambia las otras fases', () => {

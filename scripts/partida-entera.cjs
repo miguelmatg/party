@@ -1,7 +1,8 @@
 /*
- * Una partida entera de tres juegos con una pantalla y tres móviles, con lo que suele pasar: un
- * máster que cambia de nombre, dobles toques, un móvil que recarga a mitad del juego, la pantalla que
- * se recarga y un máster que se va.
+ * Una partida entera de cinco juegos (salen los cuatro que hay) con una pantalla y tres móviles, con
+ * lo que suele pasar: un máster que cambia de nombre, dobles toques, un móvil que recarga a mitad del
+ * juego, la pantalla que se recarga y un máster que se va. Los juegos salen barajados: se juega al que
+ * diga el título.
  *
  *   node scripts/partida-entera.cjs
  *
@@ -35,6 +36,118 @@ async function responde(url) {
   throw new Error(`No responde ${url}`);
 }
 
+const boton = (p, nombre) => p.getByRole('button', { name: nombre, exact: true });
+const ve = (p, texto) => p.getByText(texto).first().waitFor();
+
+/*
+ * Una función por juego: juega una vez en el móvil `p` con lo que se ve. `practica`: es la prueba.
+ * `aMedias`: se llama una vez con algo ya hecho y guardado, para recargar ahí.
+ */
+const JUGAR = {
+  'En punto': async function enPunto(p, { practica, aMedias }) {
+    if (practica) await boton(p, 'Probar').dispatchEvent('pointerdown');
+    const para = boton(p, '¡Para!');
+    await para.waitFor();
+    await espera(1500);
+    if (aMedias) {
+      await aMedias();
+      await para.waitFor();
+      const marca = (await p.locator('.ep-marca').textContent()).trim();
+      comprueba(marca === '?' || parseFloat(marca.replace(',', '.')) >= 1.5, `El reloj ha vuelto a empezar: ${marca}`);
+    }
+    await para.dispatchEvent('pointerdown');
+    if (practica) await ve(p, 'Te faltaron');
+  },
+
+  'Mitad y mitad': async function mitad(p, { practica, aMedias }) {
+    const tabla = p.locator('.mm-tabla');
+    const marcas = p.locator('.mm-marcas span');
+    const hecho = (i) => marcas.nth(i).filter({ hasText: ',' });
+    for (let i = 0; i < (practica ? 1 : 3); i++) {
+      /* Un trazo de lado a lado por el centro del dibujo; si no corta, de arriba abajo. */
+      await tabla.scrollIntoViewIfNeeded();
+      const { x, y, width, height } = await tabla.boundingBox();
+      for (const [x1, y1, x2, y2] of [[x + 4, y + height / 2, x + width - 4, y + height / 2], [x + width / 2, y + 4, x + width / 2, y + height - 4]]) {
+        await p.mouse.move(x1, y1);
+        await p.mouse.down();
+        await p.mouse.move(x2, y2, { steps: 8 });
+        await p.mouse.up();
+        await espera(200);
+        if (await hecho(i).count()) break;
+      }
+      await hecho(i).waitFor({ timeout: 2000 });
+      /* Los trozos se quedan un momento antes de la forma siguiente. */
+      await espera(2000);
+      if (!i && aMedias) {
+        const antes = await marcas.nth(0).textContent();
+        await aMedias();
+        await hecho(0).waitFor();
+        comprueba(await marcas.nth(0).textContent() === antes, 'Al recargar se ha perdido el primer corte');
+      }
+    }
+  },
+
+  'El rebaño': async function rebano(p, { practica, aMedias }) {
+    if (practica) await boton(p, 'Probar').click();
+    if (aMedias) {
+      await espera(1500);
+      await aMedias();
+    }
+    /* El teclado (o, con ayudas, tres números) sale cuando han pasado las ovejas. */
+    const numeros = p.getByRole('button', { name: /^\d+$/ });
+    await numeros.first().waitFor({ timeout: 30000 });
+    /* El teclado acaba en 0; las tres opciones se contestan de un toque. */
+    if (await boton(p, 'Eso es').count()) {
+      await boton(p, '1').click();
+      await boton(p, '0').click();
+      await boton(p, 'Eso es').click();
+    } else await numeros.nth(1).click();
+    if (practica) await ve(p, /Has dicho|¡Las/);
+  },
+
+  'La mecha': async function mecha(p, { practica, aMedias }) {
+    const planto = boton(p, '¡Me planto!');
+    if (practica) {
+      await boton(p, 'Encender').click();
+      await espera(1200);
+      await planto.dispatchEvent('pointerdown');
+      await boton(p, 'Plantado').waitFor();
+      return;
+    }
+    /* Se planta en cada mecha que llegue a tiempo, hasta que se acaban. */
+    const fin = p.getByRole('button', { name: /Se acabó/ });
+    const limite = Date.now() + 60000;
+    while (!(await fin.isVisible()) && !(await p.locator('.puntos').isVisible())) {
+      comprueba(Date.now() < limite, 'Las mechas no se acaban');
+      if (await planto.isVisible()) {
+        await espera(1200);
+        if (await planto.isVisible()) await planto.dispatchEvent('pointerdown');
+        await planto.waitFor({ state: 'hidden', timeout: 30000 });
+        if (aMedias) {
+          const llevo = () => p.locator('.me-total').textContent();
+          const antes = await llevo();
+          await aMedias();
+          comprueba(await llevo() === antes, `Al recargar ha cambiado lo que llevaba: ${antes}`);
+          aMedias = null;
+        }
+      }
+      await espera(200);
+    }
+  },
+};
+
+/* Recarga el móvil a mitad del juego: lo guardado de la partida no cambia. */
+async function recargar(p) {
+  const guardado = () => p.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf('party-partida-') === 0).map((k) => `${k} ${localStorage.getItem(k)}`).join());
+  const antes = await guardado();
+  comprueba(antes, 'No se ha guardado nada de la partida');
+  await p.reload();
+  await p.locator('.movil h1').waitFor();
+  await espera(300);
+  const despues = await guardado();
+  comprueba(despues === antes, `Al recargar ha cambiado lo guardado: ${antes} -> ${despues}`);
+}
+
 /* El puerto pedido o, si ya lo usa otro, el siguiente libre. */
 const libre = (puerto) => new Promise((r) => {
   const s = net.createServer().once('error', () => r(libre(puerto + 1))).once('listening', () => s.close(() => r(puerto)));
@@ -66,8 +179,6 @@ async function main() {
     return p;
   }
   const foto = (p, nombre) => p.screenshot({ path: `${CAPTURAS}/${nombre}.png` });
-  const boton = (p, nombre) => p.getByRole('button', { name: nombre, exact: true });
-  const ve = (p, texto) => p.getByText(texto).first().waitFor();
 
   const tele = await abrir('pantalla', { width: 1280, height: 720 }, false);
   /* La pantalla en otros tamaños, para mirar que se lee. */
@@ -113,14 +224,39 @@ async function main() {
   await ve(mar, 'Juegas con ayudas.');
   paso('tres dentro');
 
-  /* Cada móvil para el reloj cuando le parece. */
-  const pararTodos = async (quienes, cada = 500) => {
-    for (const m of quienes) {
-      await espera(cada);
-      await m.locator('.ep-boton').dispatchEvent('pointerdown');
-    }
-  };
   const listos = async (quienes) => { for (const m of quienes) await boton(m, 'Listo').click(); };
+
+  /* El juego que toca, según el título de la pantalla, ya con su prueba cargada. */
+  const vistos = new Set();
+  let turno = 0, titulo = '', marca = '';
+  async function enPrueba() {
+    await tele.locator('.prueba .frase').filter({ hasNotText: 'Cargando' }).waitFor();
+    titulo = (await tele.locator('.prueba h1').textContent()).trim();
+    comprueba(JUGAR[titulo], `No sé jugar a «${titulo}»`);
+    vistos.add(titulo);
+    marca = `j${++turno}-${titulo.toLowerCase().replace(/ /g, '-')}`;
+    paso(`juego ${turno}: ${titulo}`);
+    await espera(600);
+    await foto(tele, `${marca}-prueba`);
+  }
+
+  /* De la cuenta al resultado. Juegan todos a la vez: el reloj de cada móvil ya corre. */
+  async function jugar(quienes, recarga) {
+    await tele.locator('.juego').waitFor();
+    await Promise.all(quienes.map((m) => m.locator('.movil h1', { hasText: titulo }).waitFor()));
+    await espera(900);
+    await foto(tele, `${marca}-juego`);
+    await foto(quienes[0], `${marca}-juego-movil`);
+    await foto(quienes.at(-1), `${marca}-juego-movil-ayudas`);
+    await Promise.all(quienes.map(async (m, i) => {
+      await espera(i * 500);
+      await JUGAR[titulo](m, { practica: false, aMedias: m === recarga ? () => recargar(m) : null });
+    }));
+    await tele.locator('.resultado').waitFor({ timeout: 75000 });
+    await espera(2600);
+    await foto(tele, `${marca}-resultado`);
+    await foto(quienes[0], `${marca}-resultado-movil`);
+  }
 
   /* El máster cambia de nombre sin salir de la sala ni perder el mando. */
   await boton(ana, 'Cambiar').click();
@@ -133,73 +269,54 @@ async function main() {
   await ve(tele, 'Ana Mari empieza desde su móvil.');
   paso('el máster ha cambiado de nombre');
 
+  await boton(ana, '5').click();
+
   /* Doble toque en «Empezar»: el segundo cae en «Empezar ya» y no se salta la prueba. */
   await boton(ana, 'Empezar').click();
   await boton(ana, 'Empezar ya').click();
-  await tele.locator('.prueba .ep-demo').waitFor();
+  await enPrueba();
   await asentar();
   comprueba(await tele.locator('.prueba').count() === 1, 'El doble toque en «Empezar» se ha saltado la prueba');
-  await boton(luis, 'Probar').dispatchEvent('pointerdown');
-  await foto(luis, '08-movil-prueba-corriendo');
-  await espera(1200);
-  await boton(luis, '¡Para!').dispatchEvent('pointerdown');
-  await ve(luis, 'Te faltaron');
+  await foto(mar, `${marca}-prueba-movil-ayudas`);
+  await JUGAR[titulo](luis, { practica: true });
+  await foto(luis, `${marca}-prueba-movil`);
   await boton(ana, 'Listo').click();
   await tele.locator('.persona.hecho').waitFor();
   await foto(tele, '07-prueba');
   await tamanos('07-prueba');
   await foto(ana, '08-movil-prueba-listo');
-  await foto(mar, '08-movil-prueba-ayudas');
   await listos([luis, mar]);
   await tele.locator('.cuenta').waitFor();
   await foto(tele, '09-cuenta');
   await foto(ana, '09-movil-cuenta');
-  await tele.locator('.juego').waitFor();
-  await ana.locator('.ep-boton').waitFor();
-  await espera(600);
-  await foto(ana, '11-movil-juego');
-  await pararTodos([ana]);
-  await tele.locator('.persona.hecho').waitFor();
-  await foto(tele, '10-juego');
-  await foto(ana, '11-movil-juego-parado');
-  await pararTodos([luis, mar]);
-  await tele.locator('.resultado').waitFor();
-  await espera(2600);
-  await foto(tele, '12-resultado');
-  await tamanos('12-resultado');
-  await foto(ana, '13-movil-resultado');
+  await jugar(moviles);
+  await tamanos(`${marca}-resultado`);
   await foto(luis, '13-movil-resultado-otro');
-  paso('juego 1');
 
-  await boton(ana, 'Seguir').click();
-  await tele.locator('.prueba .ep-demo').waitFor();
+  /* La prueba de los siguientes: Luis prueba, y capturas de su móvil y del de Mar, con ayudas. */
+  async function probar() {
+    await enPrueba();
+    await foto(mar, `${marca}-prueba-movil-ayudas`);
+    await JUGAR[titulo](luis, { practica: true });
+    await foto(luis, `${marca}-prueba-movil`);
+  }
+
   await asentar();
+  await boton(ana, 'Seguir').click();
+  await probar();
   await boton(ana, 'Listo').click();
   await tele.reload();
-  await tele.locator('.prueba .ep-demo').waitFor();
-  await tele.locator('.persona.fuera').first().waitFor({ state: 'detached', timeout: 30000 });
+  await tele.locator('.prueba .frase').filter({ hasNotText: 'Cargando' }).waitFor();
   await tele.waitForFunction(() => !document.querySelector('.persona.fuera') && document.querySelectorAll('.persona').length === 3, null, { timeout: 30000 });
   await foto(tele, '14-prueba-tras-recargar');
   paso('pantalla recargada');
   await listos(moviles);
-  await tele.locator('.juego').waitFor();
-  await luis.locator('.ep-boton').waitFor();
-  const reloj = () => luis.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf('party-reloj-') === 0).map((k) => `${k} ${localStorage.getItem(k)}`).join());
-  await espera(1500);
-  const antes = await reloj();
-  comprueba(antes, 'No se ha guardado cuándo arrancó el reloj');
-  await luis.reload();
-  await luis.locator('.ep-boton').waitFor();
-  const marca = (await luis.locator('.ep-marca').textContent()).trim();
-  comprueba(await reloj() === antes && (marca === '?' || parseFloat(marca.replace(',', '.')) >= 1.5), `El reloj ha vuelto a empezar: ${marca}`);
-  await foto(luis, '15-movil-tras-recargar');
-  await pararTodos(moviles);
-  await tele.locator('.resultado').waitFor();
-  paso('juego 2, con un móvil recargado');
+  await jugar(moviles, luis);
+  paso('un móvil ha recargado a mitad del juego');
 
   await asentar();
   await boton(ana, 'Seguir').click();
-  await tele.locator('.prueba .ep-demo').waitFor();
+  await probar();
   await ana.close({ runBeforeUnload: true });
   await boton(luis, 'Empezar ya').waitFor({ timeout: 30000 });
   await foto(luis, '16-movil-nuevo-master');
@@ -207,10 +324,17 @@ async function main() {
   await foto(tele, '16-master-fuera');
   paso('el máster se ha ido y manda Luis');
   await listos([luis, mar]);
-  await tele.locator('.juego').waitFor();
-  await luis.locator('.ep-boton').waitFor();
-  await pararTodos([luis, mar]);
-  await tele.locator('.resultado').waitFor();
+  await jugar([luis, mar]);
+
+  while (turno < 5) {
+    await asentar();
+    await boton(luis, 'Seguir').click();
+    await probar();
+    await listos([luis, mar]);
+    await jugar([luis, mar]);
+  }
+  comprueba(vistos.size === Object.keys(JUGAR).length, `Solo han salido: ${[...vistos].join(', ')}`);
+
   /* Doble toque en el último «Seguir»: el segundo cae en «Otra partida» y el podio se queda. */
   await asentar();
   await boton(luis, 'Seguir').click();

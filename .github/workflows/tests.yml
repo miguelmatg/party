@@ -1,17 +1,17 @@
 name: tests
 
 # En main los tests los pasa el workflow «publicar» antes de publicar.
-# El PR de release se fusiona solo en segundos: en él se salta el trabajo, porque si no
-# quedaría siempre una comprobación fallida.
+# La rama del PR de release se fusiona sola en segundos y queda fuera: en el PR dejaba siempre
+# una ejecución en rojo sin trabajos.
 on:
-  pull_request:
+  push:
+    branches-ignore: [main, 'release-please--**']
 
 permissions:
   contents: read
 
 jobs:
   test:
-    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
