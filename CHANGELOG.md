@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/miguelmatg/party/compare/v0.5.0...v0.6.0) (2027-01-01)
+
+
+### Novedades
+
+* añade el modo Tablero, con dados, copas, batallas y bingo ([53c7b71](https://github.com/miguelmatg/party/commit/53c7b712465d265836aaecd512d307f3bd97d26c))
+
 ## [0.5.0](https://github.com/miguelmatg/party/compare/v0.4.0...v0.5.0) (2027-01-01)
 
 
