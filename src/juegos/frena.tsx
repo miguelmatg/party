@@ -152,8 +152,12 @@ function Mesa({ reto, ayuda, partida, alTerminar, alMarcar, conexion, otra }: Pr
   /* Por si la página no pinta cuadros (móvil bloqueado). */
   const fin = total(reto, ayuda, tanda.frenadas);
   useEffect(() => {
-    const t = window.setTimeout(() => repinta((n) => n + 1), Math.max(0, fin - tanda.reloj()) + 20);
-    return () => clearTimeout(t);
+    const despierta = () => repinta((n) => n + 1);
+    const t = window.setTimeout(despierta, Math.max(0, fin - tanda.reloj()) + 20);
+    /* El reloj se para con el móvil dormido: al volver se mira la hora. */
+    document.addEventListener('visibilitychange', despierta);
+    window.addEventListener('pageshow', despierta);
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', despierta); window.removeEventListener('pageshow', despierta); };
   }, [fin]);
 
   const toque = () => {

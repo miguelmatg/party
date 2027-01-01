@@ -146,6 +146,18 @@ interface PropsTablero {
   alTerminar?(j: Jugada | null): void; alMarcar?(t: string): void; conexion?: number; otra?(): void;
 }
 
+/* La cuenta sin letras: cada bicho con cuántos y lo que vale, y el total. */
+function Suma({ j }: { j: Jugada }) {
+  const signo = (n: number) => (n < 0 ? `−${-n}` : `${n}`);
+  return (
+    <div class="mo-suma">
+      <p><Mosca /><span>{j.moscas} × 1</span><b>{j.moscas}</b></p>
+      <p class="mo-resta"><Abeja /><span>{j.abejas} × −2</span><b>{signo(-2 * j.abejas)}</b></p>
+      <p class="mo-total">{signo(puntos(j))}</p>
+    </div>
+  );
+}
+
 /* Una tanda: la de verdad, de 20 segundos, o la de la práctica, de seis bichos. */
 function Tablero({ reto, ayuda, partida, n, alTerminar, alMarcar, conexion, otra }: PropsTablero) {
   const lista = useMemo(() => bichos(reto, ayuda, n), [reto.semilla, reto.abejas, ayuda, n]);
@@ -177,7 +189,8 @@ function Tablero({ reto, ayuda, partida, n, alTerminar, alMarcar, conexion, otra
     mira(estado.castigo);
     const espera = window.setTimeout(repinta, Math.max(0, cuando - tanda.reloj()) + 2);
     document.addEventListener('visibilitychange', repinta);
-    return () => { clearTimeout(espera); document.removeEventListener('visibilitychange', repinta); };
+    window.addEventListener('pageshow', repinta);
+    return () => { clearTimeout(espera); document.removeEventListener('visibilitychange', repinta); window.removeEventListener('pageshow', repinta); };
   });
 
   useEffect(() => {
@@ -231,7 +244,7 @@ function Tablero({ reto, ayuda, partida, n, alTerminar, alMarcar, conexion, otra
         )}
         {fin && (
           <div class="mo-cartel">
-            <p>{llevo.moscas || llevo.abejas ? puro.texto(llevo, reto) : 'Ni una'}</p>
+            {llevo.moscas || llevo.abejas ? <Suma j={llevo} /> : <p>Ni una</p>}
             {otra && <button type="button" onClick={otra}>Otra vez</button>}
           </div>
         )}

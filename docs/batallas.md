@@ -59,9 +59,9 @@ Nueve sitios del pueblo en una rejilla de 3×3: barril, carro, arbusto, pozo, pu
 
 - **Reto**: `{ esperas, amagos }`: tres esperas por equipo, 1600-4200 ms, distintas: mirar el otro móvil no ayuda. Desde `vez` 1, un amago por duelo (gallina o planta rodadora), entre 600 ms y 700 antes de la señal.
 - **Móvil**: tres duelos de 5500 ms. Un cactus; la señal llena la escena con una campana amarilla y «¡YA!», sin vibrar. Al tocar sale su tiempo.
-- **Medida**: desde el cuadro que pinta la señal; tras recargar, desde la hora prevista. Un toque por duelo; antes de 100 ms, adelantado.
+- **Medida**: desde el cuadro que pinta la señal; tras recargar, o si ese cuadro llega más de 100 ms tarde (móvil dormido), desde la hora prevista. Pasados los 1300 ms, tocar apunta 1300. Un toque por duelo; antes de 100 ms, adelantado.
 - **Jugada**: tres enteros: −1 (adelantado) o 100-1300 (1300: sin tocar). Sin toques, `null`.
-- **Resolver**: adelantarse pierde; si no, gana el menor. ≤15 ms o dos adelantados: tablas. Más duelos gana; después, menor suma (−1 y `null` valen 1300); después, equipo 0.
+- **Resolver**: si solo un equipo ha jugado, gana (los duelos son suyos); si no, adelantarse pierde; si no, gana el menor. ≤15 ms o dos adelantados: tablas. Más duelos gana; después, menor suma (−1 y `null` valen 1300); después, equipo 0.
 - **Texto**: «2 duelos · 0,28 s» o «Siempre se adelanta».
 - **Ayuda**: manda `máx(240, redondeo(0,65·ms))` y perdona el primer adelanto. Con 310±50 y 520±110 ms, la niña gana el 29 % (sin ayuda, casi 0).
 - **Límite**: 20 s; entrega a los 16,5. **Guarda**: toques y perdón.

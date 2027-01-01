@@ -3,7 +3,7 @@
 .mo-movil svg { display: block; width: 100%; height: 100%; }
 
 .mo-marcador { display: flex; align-items: center; height: 34px; margin-bottom: 6px; }
-.mo-cuenta { display: flex; align-items: center; font-size: 22px; font-variant-numeric: tabular-nums; }
+.mo-cuenta { display: flex; align-items: center; font-family: "Titan One", sans-serif; font-size: 22px; font-variant-numeric: tabular-nums; }
 .mo-cuenta svg { width: 30px; height: 30px; }
 .mo-movil .mo-cuenta svg { width: 30px; height: 30px; }
 .mo-cuenta b { min-width: 30px; font-weight: 400; text-align: center; }
@@ -35,12 +35,24 @@
 .mo-hinchada { position: absolute; z-index: 3; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: rgba(211, 49, 63, .28); pointer-events: none; }
 .mo-hinchada svg { flex: none; width: 128px; height: 160px; margin-bottom: -6px; transform-origin: 50% 100%; animation: mo-hincha .35s cubic-bezier(.3, 1.8, .5, 1) both; }
 .mo-movil .mo-hinchada svg { width: 128px; height: 160px; }
-.mo-hinchada b { position: absolute; top: 14%; font-size: 42px; font-weight: 400; color: #fff8e6; text-shadow: 0 3px 0 #17324d, 2px 0 0 #17324d, -2px 0 0 #17324d, 0 -2px 0 #17324d; }
+.mo-hinchada b { position: absolute; top: 14%; font: 400 42px/1.2 "Titan One", sans-serif; color: #fff8e6; text-shadow: 0 3px 0 #17324d, 2px 0 0 #17324d, -2px 0 0 #17324d, 0 -2px 0 #17324d; }
 @keyframes mo-hincha { from { transform: scale(.4); } }
 
-.mo-cartel { position: absolute; top: 50%; right: 16px; left: 16px; padding: 12px 10px 16px; border: 4px solid #17324d; border-radius: 22px; background: #fff8e6; text-align: center; transform: translateY(-50%); }
+.mo-cartel { position: absolute; top: 50%; right: 16px; left: 16px; padding: 12px 10px 16px; border: 4px solid #17324d; border-radius: 22px; background: #fff8e6; font-family: "Titan One", sans-serif; text-align: center; transform: translateY(-50%); }
 .mo-cartel p { margin: 2px 0; font-size: 24px; }
-.mo-cartel button { margin-top: 8px; min-height: 50px; background: #4f9a3d; box-shadow: 0 5px 0 #2f6624; color: #fff; }
+.mo-cartel button { font-family: "Titan One", sans-serif; font-weight: 400; margin-top: 8px; min-height: 50px; background: #4f9a3d; box-shadow: 0 5px 0 #2f6624; color: #fff; }
+.mo-suma { max-width: 230px; margin: 0 auto; }
+.movil .mo-suma p { display: flex; align-items: center; margin: 0; font-size: 22px; line-height: 34px; }
+.mo-movil .mo-suma svg { flex: none; width: 34px; height: 34px; }
+.mo-suma span { flex: 1; white-space: nowrap; }
+.mo-suma b { min-width: 48px; font-weight: 400; text-align: right; }
+.mo-suma .mo-resta span, .mo-suma .mo-resta b { color: #d3313f; }
+.movil .mo-suma .mo-total { justify-content: center; margin-top: 2px; border-top: 3px solid #17324d; font-size: 44px; line-height: 50px; }
+@media (max-height: 640px) {
+  .movil .mo-suma p { line-height: 32px; }
+  .movil .mo-suma .mo-total { font-size: 38px; line-height: 42px; }
+  .mo-cartel { padding-top: 8px; padding-bottom: 12px; }
+}
 .mo-leyenda { display: flex; justify-content: center; }
 .mo-leyenda span { margin: 0 12px; font-size: 24px; line-height: 1.1; }
 .mo-movil .mo-leyenda svg { width: 58px; height: 58px; }
@@ -68,6 +80,10 @@
 .mo-caso > div { position: absolute; top: 6vmin; left: 4vmin; width: 14vmin; height: 14vmin; }
 .mo-caso > .mo-baja { top: 6vmin; left: 5vmin; width: 12vmin; height: 19.5vmin; transform-origin: 80% 100%; animation: mo-baja 4s ease-in infinite; }
 .mo-veredicto { position: absolute; top: -1vmin; right: 0; font-size: 8vmin; font-weight: 400; opacity: 0; animation: mo-sale 4s linear infinite; }
+/* Sobre el cielo y sobre las nubes: claros y con contorno. */
+.mo-veredicto { text-shadow: 0 .6vmin 0 #17324d, .4vmin 0 0 #17324d, -.4vmin 0 0 #17324d, 0 -.4vmin 0 #17324d; }
+.mo-veredicto.mo-si { color: #7be06a; }
+.mo-veredicto.mo-no { color: #f0476b; }
 .mo-antes { animation: mo-antes 4s linear infinite; }
 .mo-despues { opacity: 0; animation: mo-sale 4s linear infinite; }
 .mo-caso > .mo-pica { top: 13vmin; left: 7vmin; width: 11vmin; height: 14vmin; opacity: 0; animation: mo-sale 4s linear infinite; }

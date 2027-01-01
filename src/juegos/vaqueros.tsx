@@ -162,6 +162,9 @@ function Mesa({ esperas, amagos, ayuda, partida, alTerminar, alMarcar, conexion,
     return { caja, reloj, pintada };
   });
 
+  /* Lo que ha pasado desde la hora prevista de la señal del duelo i. */
+  const desdeHora = (i: number) => tanda.reloj() - (i * DUELO_MS + esperas[i]!);
+
   const momento = () => {
     const t = tanda.reloj();
     const i = Math.min(esperas.length - 1, Math.floor(t / DUELO_MS));
@@ -205,7 +208,11 @@ function Mesa({ esperas, amagos, ayuda, partida, alTerminar, alMarcar, conexion,
   /* El tiempo se mide desde el cuadro que pinta la señal. */
   useLayoutEffect(() => {
     if (fase !== 'ya' || tanda.pintada[i] !== undefined) return;
-    const c = requestAnimationFrame(() => { tanda.pintada[i] = performance.now(); });
+    /* Un cuadro que llega muy tarde (el móvil dormido) no regala tiempo. */
+    const c = requestAnimationFrame(() => {
+      const tarde = desdeHora(i);
+      tanda.pintada[i] = performance.now() - (tarde > 100 ? tarde : 0);
+    });
     return () => cancelAnimationFrame(c);
   }, [i, fase]);
 
@@ -222,7 +229,9 @@ function Mesa({ esperas, amagos, ayuda, partida, alTerminar, alMarcar, conexion,
     const m = momento();
     if (m.fase === 'fin' || m.toque !== null) return;
     const pintada = tanda.pintada[m.i];
-    const ms = medida(pintada === undefined ? 0 : performance.now() - pintada, ayuda);
+    const tarde = desdeHora(m.i);
+    const ms = m.fase === 'tarde' ? TOPE
+      : medida(pintada !== undefined ? performance.now() - pintada : tarde > 100 ? tarde : 0, ayuda);
     const v = tanda.caja.valor;
     if (ms < 0 && ayuda && !v.perdon) {
       tanda.caja.cambiar({ desde: v.desde, toques: v.toques, perdon: true });

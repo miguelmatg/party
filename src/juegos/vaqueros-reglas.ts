@@ -42,12 +42,15 @@ function duelo(a: number, b: number): Duelo {
 
 const de = (jugadas: JugadaDuelo<Jugada>[], equipo: 0 | 1) => jugadas.filter((j) => j.papel.equipo === equipo)[0];
 
-/** Los duelos que se llegan a ver: se corta con dos ganados. */
+/** Los duelos que se llegan a ver: se corta con dos ganados. Si solo un equipo ha jugado, todos son suyos. */
 export function duelos(jugadas: JugadaDuelo<Jugada>[]): Duelo[] {
+  const jugo = [!!de(jugadas, 0)?.jugada, !!de(jugadas, 1)?.jugada];
+  const solo = jugo[0] === jugo[1] ? null : jugo[0] ? 0 : 1;
   const r: Duelo[] = [];
   const ganados = [0, 0];
   for (let i = 0; i < DUELOS && ganados[0]! < 2 && ganados[1]! < 2; i++) {
     const d = duelo(de(jugadas, 0)?.jugada?.[i] ?? TOPE, de(jugadas, 1)?.jugada?.[i] ?? TOPE);
+    if (solo !== null) d.gana = solo;
     if (d.gana !== null) ganados[d.gana]!++;
     r.push(d);
   }

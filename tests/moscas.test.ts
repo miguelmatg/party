@@ -55,7 +55,8 @@ test('golpear: radio, gracia de la abeja y mano hinchada', () => {
 test('nota, texto y valida', () => {
   const j = { moscas: 18, abejas: 1, ms: 612 };
   assert.equal(moscas.nota(j, moscas.reto(Math.random, 0)), -15939);
-  assert.equal(moscas.texto(j, moscas.reto(Math.random, 0)), '16: 18 moscas, 1 abeja');
+  assert.equal(moscas.texto(j, moscas.reto(Math.random, 0)), '16 puntos · 18 moscas, 1 abeja');
+  assert.equal(moscas.texto({ moscas: 1, abejas: 1, ms: 1 }, moscas.reto(Math.random, 0)), '-1 punto · 1 mosca, 1 abeja');
   assert.equal(moscas.texto({ moscas: 18, abejas: 0, ms: 1 }, moscas.reto(Math.random, 0)), '18 moscas');
   assert.ok(moscas.valida(j));
   for (const mal of [null, {}, { ...j, moscas: 32 }, { ...j, abejas: 9 }, { ...j, ms: 2401 }, { ...j, moscas: 1.5 }, { ...j, ms: -1 }]) assert.ok(!moscas.valida(mal));

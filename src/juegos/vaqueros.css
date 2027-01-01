@@ -64,16 +64,17 @@
 /* ───── Pantalla y demostración ───── */
 .vq-pantalla, .vq-demo { display: flex; align-items: center; justify-content: center; }
 .juego .vq-pantalla { margin: auto 0; }
-.vq-plaza { position: relative; flex: none; width: 48vmin; height: 28vmin; overflow: hidden; border: .6vmin solid #17324d; border-radius: 3vmin; background: #ffb978; box-shadow: 0 1.2vmin 0 rgba(23, 50, 77, .35); }
-.vq-sol { position: absolute; top: 4vmin; left: 17.4vmin; width: 12vmin; height: 12vmin; border-radius: 50%; background: #ffcf3f; }
-.vq-plaza .vq-suelo { position: absolute; right: 0; bottom: 0; left: 0; height: 6vmin; border-top: .6vmin solid #17324d; background: #f3cd80; }
-.vq-plaza .vq-tipo { position: absolute; bottom: 0; width: 22vmin; height: 26.6vmin; }
-.vq-plaza .vq-lado0 { left: 5vmin; }
-.vq-plaza .vq-lado1 { right: 5vmin; }
-.vq-rueda { position: absolute; bottom: 1vmin; left: -8vmin; width: 6vmin; height: 6vmin; animation: vq-pasea 5s linear infinite; }
+.vq-plaza { --u: 1.3vmin; position: relative; flex: none; width: calc(var(--u) * 48); height: calc(var(--u) * 28); overflow: hidden; border: .6vmin solid #17324d; border-radius: 3vmin; background: #ffb978; box-shadow: 0 1.2vmin 0 rgba(23, 50, 77, .35); }
+.vq-sol { position: absolute; top: calc(var(--u) * 4); left: calc(var(--u) * 17.4); width: calc(var(--u) * 12); height: calc(var(--u) * 12); border-radius: 50%; background: #ffcf3f; }
+.vq-plaza .vq-suelo { position: absolute; right: 0; bottom: 0; left: 0; height: calc(var(--u) * 6); border-top: .6vmin solid #17324d; background: #f3cd80; }
+.vq-plaza .vq-tipo { position: absolute; bottom: 0; width: calc(var(--u) * 22); height: calc(var(--u) * 26.6); }
+.vq-plaza .vq-lado0 { left: calc(var(--u) * 5); }
+.vq-plaza .vq-lado1 { right: calc(var(--u) * 5); }
+.vq-rueda { position: absolute; bottom: calc(var(--u) * 1); left: calc(var(--u) * -8); width: calc(var(--u) * 6); height: calc(var(--u) * 6); animation: vq-pasea 5s linear infinite; }
 .vq-rueda div, .vq-rueda svg { display: block; width: 100%; height: 100%; }
 .vq-rueda div { animation: vq-gira 2.5s linear infinite; }
-@keyframes vq-pasea { to { transform: translateX(64vmin); } }
+@keyframes vq-pasea { to { transform: translateX(1067%); } }
+@media (orientation: portrait) { .vq-plaza { --u: 1.9vmin; } }
 
 .vq-carta { position: relative; flex: none; width: 23vmin; height: 27vmin; margin: 0 1vmin; overflow: hidden; border: .6vmin solid #17324d; border-radius: 3vmin; background: #a9dcf5; box-shadow: 0 1.2vmin 0 rgba(23, 50, 77, .35); }
 .vq-d-campana { position: absolute; top: 2vmin; left: 5vmin; width: 13vmin; height: 13vmin; animation: vq-d-campana 4s infinite; }
@@ -98,11 +99,11 @@
 .vq-rev .feria { z-index: 1; background: none; }
 .vq-escenario { position: absolute; top: 50%; left: 50%; width: 100vmin; height: 100vmin; margin: -50vmin 0 0 -50vmin; }
 .vq-escenario > * { position: absolute; }
-.vq-escenario > .vq-sol { top: 34vmin; left: 34vmin; width: 32vmin; height: 32vmin; }
+.vq-escenario > .vq-sol { top: 34vmin; left: 34vmin; width: 32vmin; height: 32vmin; background: #fff1b8; }
 .vq-escenario > .vq-suelo { top: 66vmin; right: -100vmin; left: -100vmin; height: 120vmin; border-top: .8vmin solid #17324d; background: #f3cd80; }
 .vq-rotulo { z-index: 5; top: 14vmin; left: 0; width: 100vmin; margin: 0; color: #fff; font: 400 10vmin/13vmin "Titan One", sans-serif; white-space: nowrap; text-shadow: 0 .8vmin 0 #17324d, .4vmin 0 0 #17324d, -.4vmin 0 0 #17324d, 0 -.4vmin 0 #17324d; animation: vq-pum .35s cubic-bezier(.3, 1.6, .5, 1); }
 .vq-rotulo.vq-largo { font-size: 7vmin; }
-.vq-r-campana { z-index: 4; top: 29vmin; left: 39vmin; width: 22vmin; animation: vq-pum .15s; }
+.vq-r-campana { z-index: 4; top: 24vmin; left: 39vmin; width: 22vmin; animation: vq-pum .15s; }
 .vq-r-campana .vq-campana { width: 22vmin; height: 22vmin; animation: vq-tolon .3s ease-in-out infinite; }
 .vq-r-campana b { display: block; color: #fff; font: 400 9vmin/11vmin "Titan One", sans-serif; text-shadow: 0 .8vmin 0 #17324d, .4vmin 0 0 #17324d, -.4vmin 0 0 #17324d, 0 -.4vmin 0 #17324d; }
 
@@ -149,5 +150,5 @@
 @media (prefers-reduced-motion: reduce) {
   .vq-movil *, .vq-rev *, .vq-pantalla *, .vq-demo * { animation: none !important; transition: none !important; }
   .vq-amago { left: 20px; }
-  .vq-rueda { left: 8vmin; }
+  .vq-rueda { left: 17%; }
 }

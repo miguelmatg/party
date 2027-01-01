@@ -181,6 +181,14 @@ function Mesa({ reto, ayuda, partida, practica, alTerminar, alMarcar, conexion }
     return () => clearTimeout(espera);
   });
 
+  /* Los relojes se paran con el móvil dormido: al volver se mira la hora, sin esperar a un toque. */
+  useEffect(() => {
+    const despierta = () => repinta((n) => n + 1);
+    document.addEventListener('visibilitychange', despierta);
+    window.addEventListener('pageshow', despierta);
+    return () => { document.removeEventListener('visibilitychange', despierta); window.removeEventListener('pageshow', despierta); };
+  }, []);
+
   useEffect(() => {
     if (!fin || practica || avisado.current) return;
     avisado.current = true;

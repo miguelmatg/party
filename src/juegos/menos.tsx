@@ -56,24 +56,25 @@ function Figura({ p }: { p: number }) {
 const Signo = ({ p }: { p: number }) => <svg class="mn-signo" viewBox="0 0 60 60" aria-hidden="true"><Figura p={p} /></svg>;
 
 /* El marco con lo oscuro de dentro y, encima, la hoja de madera pintada, que se abre sobre su bisagra. */
-function Porton({ p }: { p: number }) {
+function Porton({ p, largo = 0 }: { p: number; largo?: number }) {
+  const caja = `0 0 100 ${130 + largo}`;
   return (
     <div class="mn-porton">
-      <svg viewBox="0 0 100 130" aria-hidden="true">
-        <path d="M4 127V48a46 46 0 0 1 92 0v79z" fill="#c9bda3" stroke={O} stroke-width="4" stroke-linejoin="round" />
-        <path d="M12 127V49a38 38 0 0 1 76 0v78z" fill="#2a1c33" stroke={O} stroke-width="3" />
+      <svg viewBox={caja} aria-hidden="true">
+        <path d={`M4 ${127 + largo}V48a46 46 0 0 1 92 0v${79 + largo}z`} fill="#c9bda3" stroke={O} stroke-width="4" stroke-linejoin="round" />
+        <path d={`M12 ${127 + largo}V49a38 38 0 0 1 76 0v${78 + largo}z`} fill="#2a1c33" stroke={O} stroke-width="3" />
         <path d="M5 42l9 3M19 16l6 7M50 3v9M81 16l-6 7M95 42l-9 3M4 80h8M88 80h8" stroke={O} stroke-width="2.5" />
-        <path d="M2 127h96" stroke={O} stroke-width="6" stroke-linecap="round" />
+        <path d={`M2 ${127 + largo}h96`} stroke={O} stroke-width="6" stroke-linecap="round" />
       </svg>
       <div class="mn-hoja">
-        <svg viewBox="0 0 100 130" aria-hidden="true">
-          <path d="M13 126V49a37 37 0 0 1 74 0v77z" fill={TONOS[p]} stroke={O} stroke-width="3.5" />
-          <path d="M31 19v106M50 13v112M69 19v106" stroke={O} stroke-width="2" opacity=".35" />
-          <path d="M19 122V50a31 31 0 0 1 20-29" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".4" />
-          <path d="M13 58h14M13 108h14" stroke={O} stroke-width="6" stroke-linecap="round" />
-          <circle cx="50" cy="65" r="27" fill={CREMA} stroke={O} stroke-width="3.5" />
-          <g transform="translate(29 44) scale(.7)"><Figura p={p} /></g>
-          <circle cx="76" cy="95" r="5.5" fill="#ffcf3f" stroke={O} stroke-width="3" />
+        <svg viewBox={caja} aria-hidden="true">
+          <path d={`M13 ${126 + largo}V49a37 37 0 0 1 74 0v${77 + largo}z`} fill={TONOS[p]} stroke={O} stroke-width="3.5" />
+          <path d={`M31 19v${106 + largo}M50 13v${112 + largo}M69 19v${106 + largo}`} stroke={O} stroke-width="2" opacity=".35" />
+          <path d={`M19 ${122 + largo}V50a31 31 0 0 1 20-29`} fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".4" />
+          <path d={`M13 58h14M13 ${108 + largo}h14`} stroke={O} stroke-width="6" stroke-linecap="round" />
+          <circle cx="50" cy={65 + largo / 4} r="27" fill={CREMA} stroke={O} stroke-width="3.5" />
+          <g transform={`translate(29 ${44 + largo / 4}) scale(.7)`}><Figura p={p} /></g>
+          <circle cx="76" cy={95 + largo * 0.6} r="5.5" fill="#ffcf3f" stroke={O} stroke-width="3" />
         </svg>
       </div>
     </div>
@@ -111,17 +112,32 @@ const Monigote = ({ color }: { color: string }) => (
   </svg>
 );
 
+/* La regla sin letras: uno solo cobra; tres juntos, no. */
+const Regla = () => (
+  <div class="mn-regla" aria-hidden="true">
+    {[1, 3].map((n) => (
+      <div key={n} class={n === 1 ? 'mn-si' : 'mn-no'}>
+        <span>{Array.from({ length: n }, (_, i) => <Monigote key={i} color="#8b4fd0" />)}</span>
+        <svg viewBox="0 0 30 30">
+          <circle cx="15" cy="15" r="13" fill={n === 1 ? '#37a84e' : '#f0476b'} stroke={O} stroke-width="3" />
+          <path d={n === 1 ? 'M8 15l5 5 9-10' : 'M10 10l10 10M20 10L10 20'} fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+    ))}
+  </div>
+);
+
 /* ---------- Móvil ---------- */
 
 const etiqueta = (p: Puerta, valor: number) => `Puerta ${NOMBRES[p]}, ${estrellas(valor)}`;
 
-function Puertas({ valores, quieto, elegida, alElegir }: { valores: number[]; quieto: boolean; elegida?: Puerta; alElegir(p: Puerta): void }) {
+function Puertas({ valores, quieto, elegida, largo, alElegir }: { valores: number[]; quieto: boolean; elegida?: Puerta; largo?: number; alElegir(p: Puerta): void }) {
   return (
     <div class="mn-puertas">
       {PUERTAS.map((p) => (
         <button type="button" key={p} class={p === elegida ? 'mn-mia' : ''} aria-label={etiqueta(p, valores[p]!)} disabled={quieto} onClick={() => alElegir(p)}>
           <Estrellas n={valores[p]!} />
-          <Porton p={p} />
+          <Porton p={p} largo={largo} />
         </button>
       ))}
     </div>
@@ -146,7 +162,7 @@ function Practica({ ayuda }: { ayuda: boolean }) {
       </p>
       <Puertas valores={mesa.valores} quieto={dicho} elegida={mia} alElegir={setMia} />
       <div class="mn-bandos">
-        {PUERTAS.map((p) => (
+        {!dicho ? <Regla /> : PUERTAS.map((p) => (
           <div key={p} class={r && r.cobran[p] ? 'mn-cobra' : ''}>
             {mia === p && <Monigote color="#ffcf3f" />}
             {dicho && mesa.otros.filter((o) => o === p).map((_, i) => <Monigote key={i} color="#8b4fd0" />)}
@@ -212,7 +228,9 @@ function Jugando({ reto, ayuda, partida, alTerminar, alMarcar, conexion }: Props
           </li>
         ))}
       </ol>
-      <Puertas valores={reto.valores[i]!} quieto={fin || lleno} alElegir={pon} />
+      {/* En los móviles altos, puertas más largas. */}
+      <Puertas valores={reto.valores[i]!} quieto={fin || lleno} largo={window.innerHeight > 640 ? 40 : 0} alElegir={pon} />
+      <Regla />
       <p class="mn-nota">{fin ? 'Mira la pantalla' : 'Cobra la de menos gente'}</p>
       <div class="mn-botones">
         {!fin && (
@@ -269,23 +287,35 @@ const saltando = (imagen: string) => imagen.replace(/\/p-([a-z]+\.webp)/, '/s-$1
 /* El escenario mide 132 × 100 (en vmin). Cada puerta tiene su columna y su alfombra. */
 const CENTROS = [23, 66, 109];
 /* `img`: cuánto se sale el dibujo de su sitio, que tiene aire a los lados. */
-const tamanos = (n: number) => (n > 8 ? { w: 9.8, paso: 10.2, fila: 10.8, cols: 4, img: 1.15, fin: 1.05 }
-  : n > 4 ? { w: 10.2, paso: 10.4, fila: 16, cols: 4, img: 1.4, fin: 1.35 }
-    : { w: 13.4, paso: 13.8, fila: 16, cols: 3, img: 1.3, fin: 1.4 });
+const tamanos = (n: number) => (n > 8 ? { w: 9.8, img: 1.15, fin: 1.05 }
+  : n > 4 ? { w: 14, img: 1.4, fin: 1 }
+    : { w: 18, img: 1.5, fin: 1.05 });
+
+/* Cómo se colocan los `m` de una puerta: en cuántas columnas y, si no caben, cuánto encogen (`s`). */
+function reparto(m: number, n: number) {
+  if (n > 8) return { cols: 4, s: 1, paso: 10.2, fila: 10.8 };
+  if (m <= 2) return { cols: 2, s: 1, paso: n > 4 ? 18 : 19, fila: 0 };
+  if (n <= 4) return m === 3 ? { cols: 3, s: 0.7, paso: 13.8, fila: 0 } : { cols: 2, s: 0.57, paso: 15, fila: 19 };
+  if (m <= 4) return { cols: 2, s: 0.78, paso: 16, fila: 18.5 };
+  return m <= 6 ? { cols: 3, s: 0.72, paso: 13.8, fila: 18 } : { cols: 4, s: 0.68, paso: 10.4, fila: 17 };
+}
 
 /* Dónde se pone quien hace el número `k` de los `m` de una puerta. */
 function enPuerta(p: number, k: number, m: number, n: number) {
   const t = tamanos(n);
-  const fila = Math.floor(k / t.cols);
-  const enFila = Math.min(t.cols, m - fila * t.cols);
-  return { x: CENTROS[p]! + ((k % t.cols) - (enFila - 1) / 2) * t.paso - t.w / 2, y: (n > 4 ? 61 : 62) + fila * t.fila, s: 1 };
+  const r = reparto(m, n);
+  const fila = Math.floor(k / r.cols);
+  const enFila = Math.min(r.cols, m - fila * r.cols);
+  /* Al encoger desde el centro, se sube lo que baja la cabeza. */
+  const sube = ((t.w * t.img * 1.21 + 2.4) * (1 - r.s)) / 2;
+  return { x: CENTROS[p]! + ((k % r.cols) - (enFila - 1) / 2) * r.paso - t.w / 2, y: 61 + fila * r.fila - sube, s: r.s };
 }
 
 /* Todos en una fila, al pie. */
 function enFila(k: number, n: number, fin: boolean) {
   const t = tamanos(n);
   const paso = Math.min(132 / n, 20);
-  return { x: 66 + (k - (n - 1) / 2) * paso - t.w / 2, y: 68, s: fin ? t.fin : 1 };
+  return { x: 66 + (k - (n - 1) / 2) * paso - t.w / 2, y: n > 8 ? 68 : n > 4 ? 66 : 63, s: fin ? t.fin : 1 };
 }
 
 function titular(r: Ronda) {

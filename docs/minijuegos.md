@@ -145,7 +145,7 @@ Uno dibuja en su móvil y sale en la pantalla grande. Los demás aciertan qué e
 - **Gracia**: mosca plana con la lengua fuera; la abeja hincha la mano, que no pega en 1 s.
 - **Jugada**: `{ moscas, abejas, ms }`: enteros 0-31, 0-8 y 0-2400 (media desde que sale cada mosca). Sin moscas: `null`, «Ni una».
 - **Nota**: `−(moscas − 2·abejas)·1000 + redondeo(ms/10)`.
-- **Texto**: «18 moscas» o «16: 18 moscas, 1 abeja».
+- **Texto**: «18 moscas» o «16 puntos · 18 moscas, 1 abeja».
 - **Ayuda**: duran ×1,5, radio 0,15 W, hinchazón 0,5 s. Supuesto, de 27-31: adulto 24; niña, de 13 a 20.
 - **Límite**: 23 s. **Guarda**: índices golpeados, `suma` de ms y fin del castigo.
 - **Pantalla**: el `lugar` con otras moscas. Marca: los puntos.

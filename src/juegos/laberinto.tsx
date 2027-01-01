@@ -137,13 +137,25 @@ function Mesa({ reto, ayuda, partida, alTerminar, alMarcar, conexion, otra }: Pr
   useEffect(() => {
     if (!alTerminar) return;
     /* Recargado tras acabar: se vuelve a mandar lo mismo. */
-    if (g.jugada !== undefined) { acabar(g.jugada); return; }
-    const tope = window.setTimeout(() => {
-      const a = avance(t, memoria.valor);
-      acabar(a ? { ms: TIEMPO, avance: a } : null);
-    }, Math.max(0, g.desde + TIEMPO - Date.now()));
-    return () => clearTimeout(tope);
-  }, []);
+    if (memoria.valor.jugada !== undefined) { acabar(memoria.valor.jugada); return; }
+    /* Con el móvil dormido el temporizador no corre: al volver se reprograma con la hora. */
+    let tope = 0;
+    const programa = () => {
+      clearTimeout(tope);
+      tope = window.setTimeout(() => {
+        const a = avance(t, memoria.valor);
+        acabar(a ? { ms: TIEMPO, avance: a } : null);
+      }, Math.max(0, memoria.valor.desde + TIEMPO - Date.now()));
+    };
+    programa();
+    document.addEventListener('visibilitychange', programa);
+    window.addEventListener('pageshow', programa);
+    return () => {
+      clearTimeout(tope);
+      document.removeEventListener('visibilitychange', programa);
+      window.removeEventListener('pageshow', programa);
+    };
+  }, [conexion]);
 
   useEffect(() => alMarcar?.(`${va} %`), [va, conexion]);
 

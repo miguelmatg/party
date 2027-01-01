@@ -170,17 +170,18 @@ export function Juego({ p, juego, vivo, marcas }: { p: Partida; juego: UnJuego<a
 /** El revelado de un duelo o de un juego con `conjunta`, antes de las tarjetas: así no se sabe quién gana hasta que acaba. */
 export function Revelacion({ p, juego }: { p: Partida; juego: UnJuego<any, any> | null }) {
   const turno = p.turno!;
-  /* Quien se ha ido sigue en las jugadas, sin dibujo (y en un duelo, sin jugada). */
   const quien = (id: string) => {
     const j = p.jugadores.find((z) => z.id === id);
     return { nombre: j?.nombre ?? '?', imagen: imagenDe(j?.personaje ?? { tipo: 'hecho', nombre: 'Reina' }, 'quieto') };
   };
+  /* Se fijan al montar: si alguien sale o le echan a medias, sigue con su nombre y su dibujo. */
+  const [jugadas] = useState(() => (turno.conjuntas ?? jugadasDuelo(p)).map((x) => ({ ...x, ...quien(x.id) })));
   return (
     <div class="escena juego revelado" style={fondo(p)}>
       <Feria />
       {turno.conjuntas
-        ? juego?.RevelaTodos && <juego.RevelaTodos reto={turno.reto} jugadas={turno.conjuntas.map((x) => ({ ...x, ...quien(x.id) }))} />
-        : juego?.Revelado && <juego.Revelado reto={turno.reto} jugadas={jugadasDuelo(p).map((x) => ({ ...x, ...quien(x.id) }))} desenlace={turno.desenlace!} />}
+        ? juego?.RevelaTodos && <juego.RevelaTodos reto={turno.reto} jugadas={jugadas as any} />
+        : juego?.Revelado && <juego.Revelado reto={turno.reto} jugadas={jugadas as any} desenlace={turno.desenlace!} />}
     </div>
   );
 }

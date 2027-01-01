@@ -93,14 +93,14 @@ export function cuenta(lista: Bicho[], estado: Estado): Jugada {
 }
 
 export const puntos = (j: Jugada) => j.moscas - 2 * j.abejas;
-const varios = (n: number, uno: string) => `${n} ${uno}${n === 1 ? '' : 's'}`;
+const varios = (n: number, uno: string) => `${n} ${uno}${Math.abs(n) === 1 ? '' : 's'}`;
 const entero = (x: unknown, max: number) => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= max;
 
 export const moscas: Puro = {
   reto: (azar, vez) => ({ semilla: Math.floor(azar() * 1e9), abejas: vez === 0 ? 4 : 8, lugar: vez % 3 }),
   /* Primero los puntos; con los mismos, quien va más rápido. */
   nota: (j) => -puntos(j) * 1000 + Math.round(j.ms / 10),
-  texto: (j) => (j.abejas ? `${puntos(j)}: ${varios(j.moscas, 'mosca')}, ${varios(j.abejas, 'abeja')}` : varios(j.moscas, 'mosca')),
+  texto: (j) => (j.abejas ? `${varios(puntos(j), 'punto')} · ${varios(j.moscas, 'mosca')}, ${varios(j.abejas, 'abeja')}` : varios(j.moscas, 'mosca')),
   valida(j): j is Jugada {
     const x = j as Jugada | null;
     return !!x && typeof x === 'object' && entero(x.moscas, BICHOS - 4) && entero(x.abejas, 8) && entero(x.ms, 2400);

@@ -23,21 +23,30 @@
 .mn-rondas .mn-ahora { background: #ffcf3f; transform: translateY(-4px); }
 .mn-puertas { display: flex; justify-content: center; margin: auto 0; padding: 8px 0; }
 .movil .mn-puertas button { display: block; width: 31%; max-width: 108px; height: auto; min-height: 0; margin: 0 1%; padding: 4px 0 0; border: 0; background: none; box-shadow: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.mn-puertas .mn-porton { height: 144px; }
+.mn-puertas .mn-porton { height: 180px; }
+.mn-practica .mn-puertas .mn-porton { height: 144px; }
 .mn-puertas .mn-estrellas { height: 30px; }
 .mn-puertas .mn-estrella { width: 30px; height: 30px; }
 .movil .mn-puertas button:active { transform: scale(.94); }
 .movil .mn-puertas button:disabled { opacity: .55; }
 .movil .mn-puertas button.mn-mia { opacity: 1; transform: scale(1.06); }
+.mn-regla { display: flex; justify-content: center; align-items: flex-end; margin: 0 0 4px; }
+.mn-regla > div { display: flex; align-items: center; margin: 0 10px; padding: 3px 6px 0; border-bottom: 3px solid #17324d; border-radius: 10px; }
+.mn-regla .mn-si { background: #d3f0d6; }
+.mn-regla .mn-no { background: #fbd5d9; }
+.mn-regla span { display: flex; }
+.mn-regla .mn-monigote { width: 24px; height: 30px; }
+.mn-regla > div > svg { display: block; width: 24px; height: 24px; margin-left: 5px; }
 .movil .mn-nota { min-height: 24px; margin: 0 0 auto; font-weight: 700; }
 .mn-botones { display: flex; justify-content: center; min-height: 58px; margin: 8px 0 10px; }
-.movil .mn-botones button { flex: 1; height: 58px; min-height: 0; margin: 0 5px; padding: 0; border: 3px solid #17324d; border-radius: 20px; font-size: 22px; }
+.movil .mn-botones button { touch-action: manipulation; flex: 1; height: 58px; min-height: 0; margin: 0 5px; padding: 0; border: 3px solid #17324d; border-radius: 20px; font-size: 22px; }
 .mn-botones .mn-borrar { background: #fff; box-shadow: 0 5px 0 #17324d; color: #17324d; }
 .mn-botones .mn-listo { background: #37a84e; box-shadow: 0 5px 0 #17324d; color: #fff; }
 .movil .mn-botones .mn-azar { flex: none; width: 66px; background: #ffcf3f; box-shadow: 0 5px 0 #17324d; }
 .mn-azar .mn-dado { width: 40px; height: 40px; margin: 0 auto; }
 .movil .mn-botones button:disabled { opacity: .4; }
 .mn-bandos { display: flex; justify-content: center; }
+.mn-bandos > .mn-regla { flex-wrap: nowrap; align-items: center; width: 100%; max-width: none; height: 78px; margin: 0; border: 0; }
 .mn-bandos > div { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; width: 31%; max-width: 108px; height: 78px; margin: 0 1%; border: 3px solid transparent; border-radius: 14px; }
 .mn-bandos .mn-cobra { border-color: #17324d; background: #ffcf3f; }
 .mn-bandos .mn-monigote { width: 28px; height: 35px; margin: 1px; }
@@ -50,6 +59,10 @@
   .mn-puertas .mn-estrellas { height: 24px; }
   .mn-puertas .mn-estrella { width: 24px; height: 24px; }
   .movil .mn-nota { font-size: 15px; }
+  .mn-regla { margin: 0; }
+  .mn-regla .mn-monigote { width: 19px; height: 24px; }
+  .mn-regla > div > svg { width: 20px; height: 20px; }
+  .mn-bandos > .mn-regla { height: 70px; }
   .mn-botones { min-height: 48px; margin: 4px 0 8px; }
   .movil .mn-botones button { height: 48px; font-size: 20px; }
   .mn-azar .mn-dado { width: 32px; height: 32px; }
@@ -67,25 +80,27 @@
 .mn-tiembla b { position: absolute; top: -3vmin; right: -2vmin; width: 7vmin; height: 7vmin; border: .6vmin solid #17324d; border-radius: 50%; background: #ffcf3f; color: #17324d; font: 400 4.6vmin/6.4vmin "Titan One", sans-serif; text-align: center; }
 @keyframes mn-tiembla { 0%, 55%, 100% { transform: none; } 62% { transform: rotate(-3deg); } 70% { transform: rotate(3deg); } 78% { transform: rotate(-2deg) scale(1.03, .98); } 86% { transform: rotate(1deg); } }
 
-.mn-demo { position: relative; flex: none; width: 66vmin; height: 34vmin; margin: 2vmin auto 0; }
-.mn-d-puerta { position: absolute; top: 0; width: 16vmin; height: 20.8vmin; }
+.mn-demo { position: relative; flex: none; width: 60vmin; height: 28vmin; margin: 0 auto; }
+.mn-d-puerta { position: absolute; top: 0; width: 14vmin; height: 18.2vmin; }
 .mn-d-p0 { left: 3vmin; }
-.mn-d-p1 { left: 25vmin; }
-.mn-d-p2 { left: 47vmin; }
-.mn-d-quien { position: absolute; top: 0; left: 0; width: 7vmin; height: 9vmin; animation: mn-d-va0 5s ease-in-out infinite; transform: translate(3vmin, 19vmin); }
+.mn-d-p1 { left: 23vmin; }
+.mn-d-p2 { left: 43vmin; }
+.mn-d-quien { position: absolute; top: 0; left: 0; width: 6vmin; height: 7.6vmin; animation: mn-d-va0 5s ease-in-out infinite; transform: translate(3.5vmin, 15.4vmin); }
 .mn-d-quien svg { width: 100%; height: 100%; }
-.mn-d-q1 { animation-name: mn-d-va1; transform: translate(12vmin, 19vmin); }
-.mn-d-q2 { animation-name: mn-d-va2; transform: translate(51.5vmin, 19vmin); }
-@keyframes mn-d-va0 { 0%, 10% { transform: translate(20vmin, 25vmin); } 35%, 92% { transform: translate(3vmin, 19vmin); } 100% { transform: translate(20vmin, 25vmin); } }
-@keyframes mn-d-va1 { 0%, 10% { transform: translate(29.5vmin, 25vmin); } 35%, 92% { transform: translate(12vmin, 19vmin); } 100% { transform: translate(29.5vmin, 25vmin); } }
-@keyframes mn-d-va2 { 0%, 10% { transform: translate(39vmin, 25vmin); } 35%, 60% { transform: translate(51.5vmin, 19vmin); } 66% { transform: translate(51.5vmin, 15vmin); } 72%, 92% { transform: translate(51.5vmin, 19vmin); } 100% { transform: translate(39vmin, 25vmin); } }
-.mn-d-premio { position: absolute; top: -3vmin; left: 51.5vmin; width: 7vmin; height: 7vmin; animation: mn-d-premio 5s ease-out infinite; }
+.mn-d-q1 { animation-name: mn-d-va1; transform: translate(10.5vmin, 15.4vmin); }
+.mn-d-q2 { animation-name: mn-d-va2; transform: translate(47vmin, 15.4vmin); }
+@keyframes mn-d-va0 { 0%, 10% { transform: translate(18vmin, 20vmin); } 35%, 92% { transform: translate(3.5vmin, 15.4vmin); } 100% { transform: translate(18vmin, 20vmin); } }
+@keyframes mn-d-va1 { 0%, 10% { transform: translate(27vmin, 20vmin); } 35%, 92% { transform: translate(10.5vmin, 15.4vmin); } 100% { transform: translate(27vmin, 20vmin); } }
+@keyframes mn-d-va2 { 0%, 10% { transform: translate(36vmin, 20vmin); } 35%, 60% { transform: translate(47vmin, 15.4vmin); } 66% { transform: translate(47vmin, 12vmin); } 72%, 92% { transform: translate(47vmin, 15.4vmin); } 100% { transform: translate(36vmin, 20vmin); } }
+.mn-d-premio { position: absolute; top: -.5vmin; left: 47vmin; width: 6vmin; height: 6vmin; animation: mn-d-premio 5s ease-out infinite; }
 .mn-d-premio svg { width: 100%; height: 100%; }
-@keyframes mn-d-premio { 0%, 50% { opacity: 0; transform: translateY(-8vmin) scale(.4); } 62%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-.mn-demo > b { position: absolute; top: 28vmin; width: 6vmin; height: 6vmin; border: .5vmin solid #17324d; border-radius: 50%; color: #17324d; font: 400 3.6vmin/5vmin "Titan One", sans-serif; text-align: center; animation: mn-d-cifra 5s infinite; }
-.mn-demo > .mn-d-dos { left: 8vmin; background: #fff8e6; }
-.mn-demo > .mn-d-uno { left: 52vmin; background: #ffcf3f; }
+@keyframes mn-d-premio { 0%, 50% { opacity: 0; transform: translateY(-2vmin) scale(.4); } 62%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.mn-demo > b { position: absolute; top: 23vmin; width: 5vmin; height: 5vmin; border: .5vmin solid #17324d; border-radius: 50%; color: #17324d; font: 400 3vmin/4vmin "Titan One", sans-serif; text-align: center; animation: mn-d-cifra 5s infinite; }
+.mn-demo > .mn-d-dos { left: 7.5vmin; background: #fff8e6; }
+.mn-demo > .mn-d-uno { left: 47.5vmin; background: #ffcf3f; }
 @keyframes mn-d-cifra { 0%, 38% { opacity: 0; } 42%, 92% { opacity: 1; } 100% { opacity: 0; } }
+/* De pie sobra alto: centrada y más grande, como las demás. */
+@media (orientation: portrait) { .prueba .mn-demo { margin: auto; transform: scale(1.25); } }
 
 /* ---------- Revelado ---------- */
 /* Ocupa toda la pantalla; lo que pasa va en un cuadro de 132 × 100 vmin en el centro. */
@@ -145,11 +160,12 @@
 .mn-cuerpo { position: relative; }
 .mn-cuerpo img { display: block; }
 .mn-cuerpo span { position: relative; display: block; overflow: hidden; margin-top: -1vmin; border-radius: 2vmin; background: #17324d; color: #fff; font: 900 2.4vmin/3.4vmin "Sofia Sans", sans-serif; white-space: nowrap; text-overflow: ellipsis; }
-.mn-pocos .mn-cuerpo span { font-size: 2.9vmin; line-height: 4vmin; }
+.mn-pocos .mn-cuerpo span { font-size: 3.2vmin; line-height: 4.4vmin; }
+.mn-pocos .mn-llevan { font-size: 3.4vmin; line-height: 4.4vmin; }
 .mn-llevan { position: absolute; right: -.6vmin; display: flex; align-items: center; padding: 0 .8vmin 0 .3vmin; border: .4vmin solid #17324d; border-radius: 3vmin; background: #fff8e6; font: 400 2.8vmin/3.6vmin "Titan One", sans-serif; animation: mn-pum .35s cubic-bezier(.3, 1.8, .5, 1); }
 .mn-llevan .mn-estrella { width: 3vmin; height: 3vmin; margin-right: .3vmin; }
 .mn-final .mn-llevan { font-size: 3.8vmin; line-height: 5vmin; top: -4.6vmin; right: 0; left: 0; justify-content: center; }
-.mn-mas { position: absolute; z-index: 2; top: -1.6vmin; left: -1.4vmin; color: #ffe27a; font: 400 5.2vmin/6vmin "Titan One", sans-serif; font-style: normal; text-shadow: 0 .6vmin 0 #17324d, .4vmin 0 0 #17324d, -.4vmin 0 0 #17324d, 0 -.4vmin 0 #17324d; animation: mn-sube .5s ease-out; }
+.mn-mas { position: absolute; z-index: 2; top: -.8vmin; left: -1.4vmin; padding: 0 1vmin; border: .5vmin solid #17324d; border-radius: 3vmin; background: #1f7a35; color: #fff; font: 400 4vmin/5vmin "Titan One", sans-serif; font-style: normal; animation: mn-sube .5s ease-out; }
 @keyframes mn-sube { from { transform: translateY(5vmin) scale(.4); opacity: 0; } }
 /* Quien cobra, salta; a quien no, la cabra le aparta. */
 .mn-abre .mn-gana .mn-cuerpo { animation: mn-salta .45s ease-in-out .15s 2; }

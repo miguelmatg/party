@@ -39,8 +39,12 @@ test('a igualdad de duelos, menor suma; y si no, quien cayó en la casilla', () 
   assert.equal(resolver(mesa([200, 900, 500], [300, 300, 500])).gana, 1);
   assert.equal(resolver(mesa([-1, -1, -1], [-1, -1, -1])).gana, 0);
   assert.equal(resolver(mesa(null, null)).gana, 0);
-  const r = resolver(mesa([-1, -1, -1], null));
-  assert.deepEqual(r, { gana: 1, textos: { j0: 'Siempre se adelanta', j1: '2 duelos' } });
+});
+
+test('quien no ha jugado no gana', () => {
+  assert.deepEqual(resolver(mesa([-1, -1, -1], null)), { gana: 0, textos: { j0: 'Siempre se adelanta', j1: '0 duelos' } });
+  assert.deepEqual(resolver(mesa(null, [1300, 1300, -1])), { gana: 1, textos: { j0: '0 duelos', j1: '2 duelos' } });
+  assert.deepEqual(duelos(mesa(null, null)).map((d) => d.gana), [null, null, null]);
 });
 
 test('validez y lo que dura el revelado', () => {
