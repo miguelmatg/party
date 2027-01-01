@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/miguelmatg/party/compare/v0.4.0...v0.5.0) (2027-01-01)
+
+
+### Novedades
+
+* añade los juegos Eco, Calcado y Mini garabatos ([efdab35](https://github.com/miguelmatg/party/commit/efdab356201fa7dc1510dba2c5641e067db29cc6))
+
 ## [0.4.0](https://github.com/miguelmatg/party/compare/v0.3.0...v0.4.0) (2027-01-01)
 
 
