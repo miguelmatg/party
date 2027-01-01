@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/miguelmatg/party/compare/v0.2.0...v0.3.0) (2027-01-01)
+
+
+### Novedades
+
+* añade los juegos Mitad y mitad, El rebaño y La mecha ([d3c555c](https://github.com/miguelmatg/party/commit/d3c555c0cc688a8fe365025a415769dcc42382e2))
+
 ## [0.2.0](https://github.com/miguelmatg/party/compare/v0.1.0...v0.2.0) (2027-01-01)
 
 
