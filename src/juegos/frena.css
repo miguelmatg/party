@@ -1,0 +1,105 @@
+/* «Frena»: el móvil en píxeles y la pantalla grande en unidades de pantalla. */
+.fr-escena { position: relative; overflow: hidden; border: 3px solid #17324d; border-radius: 16px; background: linear-gradient(#8fd3f0, #dff4fb); color: #17324d; }
+.fr-escena > svg { position: absolute; left: 0; display: block; width: 100%; }
+.fr-montes { bottom: 36%; height: 30%; }
+.fr-suelo { bottom: 0; height: 40%; }
+/* Las ruedas pisan el asfalto, un poco por debajo de su borde de arriba. */
+.fr-auto { position: absolute; bottom: 34%; left: 0; width: 12.5%; }
+.fr-auto svg { display: block; width: 100%; height: auto; overflow: visible; }
+.fr-auto svg.fr-chute { position: absolute; bottom: 78%; left: 0; animation: fr-abre .25s ease-out; }
+.fr-mece { transform-origin: 50% 90%; }
+.fr-ala, .fr-humo { opacity: 0; }
+.fr-es-frena .fr-humo { opacity: .9; animation: fr-humo .3s linear infinite; }
+.fr-es-susto .fr-ala { opacity: 1; }
+.fr-es-susto .fr-ojo { opacity: 0; }
+.fr-es-susto .fr-mece { animation: fr-mece .6s ease-in-out 3; }
+.fr-es-va .fr-mece { animation: fr-traquetea .18s linear infinite; }
+.fr-es-flota .fr-mece { animation: fr-flota .25s ease-in-out infinite; }
+@keyframes fr-humo { 50% { transform: translateX(-5px); } }
+@keyframes fr-mece { 25% { transform: rotate(7deg); } 75% { transform: rotate(-5deg); } }
+@keyframes fr-traquetea { 50% { transform: translateY(-1px); } }
+@keyframes fr-flota { 50% { transform: rotate(-6deg); } }
+@keyframes fr-abre { from { transform: scale(.2); } }
+
+.fr-piso { position: absolute; top: 6px; left: 6px; margin: 0; padding: 0 8px; border: 2px solid #17324d; border-radius: 10px; background: #fff8e6; font: 400 14px/20px "Titan One", sans-serif; }
+.movil .fr-piso { margin: 0; }
+.fr-raya { position: absolute; bottom: 26%; width: 4px; height: 24%; margin-left: -2px; border: 1px solid #17324d; background: #ffcf3f; }
+.fr-raya::after { content: ""; position: absolute; bottom: 100%; left: 2px; border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 12px solid #ffcf3f; }
+.movil .fr-dicho { position: absolute; top: 30px; right: 0; left: 0; margin: 0; color: #fff; font: 400 34px/40px "Titan One", sans-serif; text-shadow: -2px -2px 0 #17324d, 2px -2px 0 #17324d, -2px 2px 0 #17324d, 2px 2px 0 #17324d, 0 4px 0 #17324d; animation: fr-sale .3s cubic-bezier(.3, 1.6, .5, 1); }
+.movil .fr-dicho.fr-mal { color: #ffcf3f; }
+@keyframes fr-sale { from { transform: scale(.4); opacity: 0; } }
+
+/* ---------- Móvil ---------- */
+.fr-movil { display: flex; flex-direction: column; width: 100%; max-width: 360px; margin: 0 auto; text-align: center; }
+.fr-movil > * { flex: none; }
+.fr-movil .fr-escena { height: 180px; margin-top: auto; }
+.fr-tres { display: flex; justify-content: center; margin: 0 0 8px; padding: 0; list-style: none; }
+.fr-tres li { width: 84px; margin: 0 4px; padding: 4px 0 2px; border: 3px solid #17324d; border-radius: 12px; background: #fff; }
+.fr-tres small { display: block; color: #5f2f9c; font: 900 12px/1 "Sofia Sans", sans-serif; }
+.fr-tres b { display: block; font: 400 22px/28px "Titan One", sans-serif; white-space: nowrap; }
+.fr-tres i { font: 700 12px "Sofia Sans", sans-serif; }
+.fr-tres .fr-ahora { background: #ffcf3f; }
+.fr-tres .fr-mejor { background: #b9ec9b; }
+.fr-tres .fr-mal b { color: #d3313f; }
+.movil .fr-nota { min-height: 24px; margin: 8px 0 auto; font-weight: 700; line-height: 24px; }
+.movil .fr-boton { display: block; width: 100%; max-width: 300px; height: 124px; margin: 8px auto 16px; padding: 0; border: 4px solid #17324d; border-radius: 40px; background: #b9ad92; box-shadow: 0 3px 0 #17324d; color: #fff; font-size: 40px; transform: translateY(7px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.movil .fr-boton.fr-listo { background: #d9482b; box-shadow: 0 10px 0 #17324d; transform: none; }
+.movil .fr-boton.fr-listo:active { box-shadow: 0 3px 0 #17324d; transform: translateY(7px); }
+.fr-practica .fr-escena { margin-top: 0; }
+.fr-aparcado { transform: translate3d(40px, 0, 0); }
+.movil .fr-practica .fr-nota { margin-top: 4px; }
+.movil .fr-practica .fr-boton { height: 92px; font-size: 32px; }
+@media (max-height: 640px) {
+  .fr-tres li { padding-top: 2px; }
+  .fr-movil .fr-escena { height: 150px; }
+  .movil .fr-nota { margin-top: 4px; font-size: 16px; }
+  .movil .fr-boton { height: 96px; margin-bottom: 14px; font-size: 32px; }
+  .fr-practica .fr-escena { height: 118px; }
+  .movil .fr-practica .fr-nota { margin-top: 2px; }
+  .movil .fr-practica .fr-boton { height: 72px; margin-top: 4px; border-radius: 24px; font-size: 26px; }
+}
+
+/* ---------- Pantalla y demostración ---------- */
+.fr-pantalla, .fr-demo { display: flex; align-items: center; justify-content: center; }
+.juego .fr-pantalla { margin: auto 0; }
+.fr-pantalla .fr-escena { width: 70vmin; height: 28vmin; border-width: .6vmin; border-radius: 3vmin; }
+.fr-pantalla .fr-piso { top: 1.5vmin; left: 1.5vmin; padding: 0 2vmin; border-width: .4vmin; border-radius: 2vmin; font-size: 3.4vmin; line-height: 5vmin; }
+.fr-pantalla .fr-auto { width: 16vmin; }
+/* El morro asoma sobre el barranco (a 63vmin) y recula. */
+.fr-asoma { animation: fr-asoma 3.2s ease-in-out infinite; }
+.fr-pantalla .fr-es-susto, .fr-asoma .fr-mece { animation: fr-susto 3.2s ease-in-out infinite; }
+.fr-asoma .fr-ala { animation: fr-tapa 3.2s linear infinite; }
+@keyframes fr-asoma { 0%, 12% { transform: translate3d(8vmin, 0, 0); } 50%, 66% { transform: translate3d(49vmin, 0, 0); } 88%, 100% { transform: translate3d(8vmin, 0, 0); } }
+@keyframes fr-susto { 0%, 48%, 68%, 100% { transform: rotate(0); } 53% { transform: rotate(6deg); } 58% { transform: rotate(-4deg); } 63% { transform: rotate(3deg); } }
+@keyframes fr-tapa { 0%, 45%, 70%, 100% { opacity: 0; } 50%, 66% { opacity: 1; } }
+
+.fr-carriles { width: 50vmin; }
+.fr-demo .fr-escena { height: 13vmin; margin: .6vmin 0; border-width: .5vmin; border-radius: 2vmin; }
+.fr-demo .fr-auto { width: 9vmin; }
+.fr-demo .fr-auto svg.fr-chute { bottom: 68%; left: 15%; width: 70%; }
+.fr-demo .fr-es-susto, .fr-d-bien { animation: fr-d-bien 4s linear infinite; }
+.fr-d-mal { animation: fr-d-mal 4s linear infinite; }
+.fr-demo .fr-chute { animation: fr-d-chute 4s linear infinite; }
+.fr-demo b { position: absolute; top: 0; left: 2vmin; font: 400 7vmin/8vmin "Titan One", sans-serif; opacity: 0; animation: fr-d-nota 4s linear infinite; }
+.fr-d-si { color: #1f7a35; }
+.fr-d-no { color: #d3313f; }
+.fr-lado { position: relative; width: 22vmin; margin-left: 4vmin; }
+.fr-pulsador { border: .6vmin solid #17324d; border-radius: 4vmin; background: #d9482b; box-shadow: 0 1.2vmin 0 #17324d; color: #fff; font: 400 4.6vmin/10vmin "Titan One", sans-serif; animation: fr-d-pulsa 4s linear infinite; }
+.fr-lado > svg { position: absolute; top: 9vmin; left: 14vmin; width: 9vmin; height: 12vmin; animation: fr-d-dedo 4s linear infinite; }
+/* El carril mide 49vmin por dentro y el borde cae en 44: con 9 de coche, el morro llega con 35. */
+@keyframes fr-d-bien { 0% { transform: translate3d(0, 0, 0); } 30% { transform: translate3d(25vmin, 0, 0); } 38% { transform: translate3d(31vmin, 0, 0); } 46%, 100% { transform: translate3d(34.4vmin, 0, 0); } }
+@keyframes fr-d-mal { 0% { transform: translate3d(0, 0, 0); } 48% { transform: translate3d(40vmin, 0, 0); } 64% { transform: translate3d(40vmin, 0, 0); } 96%, 100% { transform: translate3d(40vmin, 5.5vmin, 0); } }
+@keyframes fr-d-chute { 0%, 58% { opacity: 0; } 62%, 100% { opacity: 1; } }
+@keyframes fr-d-nota { 0%, 55% { opacity: 0; } 60%, 96% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fr-d-pulsa { 0%, 26% { transform: translateY(0); } 30%, 40% { transform: translateY(1vmin); } 44%, 100% { transform: translateY(0); } }
+@keyframes fr-d-dedo { 0%, 16% { transform: translate(0, 0); } 30%, 40% { transform: translate(-3vmin, -3vmin); } 52%, 100% { transform: translate(0, 0); } }
+
+@media (orientation: portrait) {
+  .fr-pantalla .fr-escena { width: 80vmin; }
+  @keyframes fr-asoma { 0%, 12% { transform: translate3d(8vmin, 0, 0); } 50%, 66% { transform: translate3d(57vmin, 0, 0); } 88%, 100% { transform: translate3d(8vmin, 0, 0); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fr-auto .fr-mece, .fr-auto .fr-humo, .movil .fr-dicho, .fr-auto svg.fr-chute { animation: none; }
+  .fr-asoma, .fr-asoma .fr-ala, .fr-pulsador, .fr-lado > svg { animation: none; }
+  .fr-asoma { transform: translate3d(40vmin, 0, 0); }
+}

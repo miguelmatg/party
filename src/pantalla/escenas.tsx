@@ -14,7 +14,7 @@ import { sonar } from '../sonido/sonido.ts';
 const primero = (p: Partida) => Math.min(...p.resultados.filter((r) => r.puntos > 0).map((r) => r.puesto));
 const color = (p: Partida) => ficha(p.juegos[p.n])?.color ?? '#8b4fd0';
 /* El color de cada juego, más oscuro, para el suelo. */
-const SUELOS: Record<string, string> = { 'en-punto': '#6a3aa8', mitad: '#2456b8', rebano: '#3d7a2f', mecha: '#b0401c', eco: '#0a5b5a', calcado: '#962360', garabatos: '#68421e', penaltis: '#226b42', escondite: '#5c438c', soga: '#9c4a1f' };
+const SUELOS: Record<string, string> = { 'en-punto': '#6a3aa8', mitad: '#2456b8', rebano: '#3d7a2f', mecha: '#b0401c', eco: '#0a5b5a', calcado: '#962360', garabatos: '#68421e', penaltis: '#226b42', escondite: '#5c438c', soga: '#9c4a1f', frena: '#a8341c', moscas: '#506b1a', laberinto: '#8f5912', intruso: '#503a99', menos: '#9c7000', vaqueros: '#7d3d20' };
 /* A quién le ha tocado el otro papel en este turno. */
 const protagonista = (p: Partida) => p.jugadores.find((j) => j.id === p.turno?.protagonista);
 const fondo = (p: Partida) => ({ background: color(p), '--suelo': SUELOS[p.juegos[p.n]!] ?? '#6a3aa8' });
@@ -167,18 +167,20 @@ export function Juego({ p, juego, vivo, marcas }: { p: Partida; juego: UnJuego<a
   );
 }
 
-/** El desenlace de un duelo, antes de las tarjetas: así no se sabe quién gana hasta que acaba. */
+/** El revelado de un duelo o de un juego con `conjunta`, antes de las tarjetas: así no se sabe quién gana hasta que acaba. */
 export function Revelacion({ p, juego }: { p: Partida; juego: UnJuego<any, any> | null }) {
   const turno = p.turno!;
-  /* Quien se ha ido sigue en las jugadas, sin jugada ni dibujo. */
-  const jugadas = jugadasDuelo(p).map((x) => {
-    const j = p.jugadores.find((z) => z.id === x.id);
-    return { ...x, nombre: j?.nombre ?? '?', imagen: imagenDe(j?.personaje ?? { tipo: 'hecho', nombre: 'Reina' }, 'quieto') };
-  });
+  /* Quien se ha ido sigue en las jugadas, sin dibujo (y en un duelo, sin jugada). */
+  const quien = (id: string) => {
+    const j = p.jugadores.find((z) => z.id === id);
+    return { nombre: j?.nombre ?? '?', imagen: imagenDe(j?.personaje ?? { tipo: 'hecho', nombre: 'Reina' }, 'quieto') };
+  };
   return (
     <div class="escena juego revelado" style={fondo(p)}>
       <Feria />
-      {juego?.Revelado && <juego.Revelado reto={turno.reto} jugadas={jugadas} desenlace={turno.desenlace!} />}
+      {turno.conjuntas
+        ? juego?.RevelaTodos && <juego.RevelaTodos reto={turno.reto} jugadas={turno.conjuntas.map((x) => ({ ...x, ...quien(x.id) }))} />
+        : juego?.Revelado && <juego.Revelado reto={turno.reto} jugadas={jugadasDuelo(p).map((x) => ({ ...x, ...quien(x.id) }))} desenlace={turno.desenlace!} />}
     </div>
   );
 }

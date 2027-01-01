@@ -1,31 +1,50 @@
 /*
- * Una partida entera de cinco juegos con una pantalla y tres móviles, con lo que suele pasar: un
- * máster que cambia de nombre, dobles toques, un móvil que recarga a mitad del juego, la pantalla que
- * se recarga y un máster que se va. Después, con alguien nuevo, otra con los juegos que no han salido
- * (se apagan los demás), y en una tercera uno sale desde el menú a mitad de un juego, el máster la
- * termina y al final cierra la sala desde el móvil. Los juegos salen barajados: se juega al que diga
- * el título.
+ * Partidas enteras con una pantalla y tres móviles por sala, en tres partes con cuatro juegos cada una.
  *
- *   node scripts/partida-entera.cjs [--parte 1|2] [--sin-compilar]
+ * La 1 lleva lo que suele pasar, en una sala: un máster que cambia de nombre, dobles toques, un móvil
+ * que recarga a mitad del juego, la pantalla que se recarga y un máster que se va; una partida de tres
+ * juegos y otra con el cuarto. La 2 y la 3 abren dos salas a la vez, con dos juegos cada una (si no,
+ * no caben en el tiempo) y un móvil de 320×568; el máster termina la partida desde el menú. En la 3,
+ * además, uno sale a mitad de un juego y se cierra la sala desde el móvil. Los juegos salen
+ * barajados: se juega al que diga el título.
  *
- * Con `--parte` hace solo una mitad, y las dos pueden ir a la vez: la 1 es la primera partida, con
- * cinco juegos fijos; la 2, todo lo demás, con los otros dos.
+ *   node scripts/partida-entera.cjs [--parte 1|2|3] [--sin-compilar]
+ *
+ * Sin `--parte` hace las tres seguidas. Las tres pueden ir a la vez.
  *
  * Necesita Playwright instalado aparte, como `npm run arte`. Compila él solo (salvo con
- * `--sin-compilar`) y deja las capturas de cada fase en /tmp/party-capturas/ (o …-parte1 y 2).
+ * `--sin-compilar`) y deja las capturas de cada fase en /tmp/party-capturas/ (o …-parte1, 2 y 3).
  */
 const { JUGAR, asentar, boton, comprueba, correr, espera, montar, recargar, ve } = require('./comun-partida.cjs');
 
 const i = process.argv.indexOf('--parte');
 const PARTE = i < 0 ? 0 : Number(process.argv[i + 1]);
 const CAPTURAS = `/tmp/party-capturas${PARTE ? `-parte${PARTE}` : ''}`;
-/* Los dos juegos que por partes solo salen en la 2. */
-/* No están en «Cuáles». */
-const SOLO_BATALLA = ['Penaltis', 'Escondite', 'La soga'];
-const APARTE = ['Eco', 'Calcado'];
+/* Los de cada parte y sala, repartidos por lo que tardan. Los que piden tres jugadores, en la 2 o la 3. */
+const PRIMERA = ['En punto', 'Mitad y mitad', 'Frena', 'Calcado'];
+const SALAS = {
+  2: [['La mecha', 'Laberinto'], ['El intruso', 'Mini garabatos']],
+  3: [['Moscas', 'Eco'], ['El rebaño', 'La menos pensada']],
+};
+const TODOS = PRIMERA.concat(...SALAS[2], ...SALAS[3]);
 
 async function main() {
-  const { WEB, paso, abrir, foto, cerrar } = await montar(CAPTURAS);
+  comprueba([0, 1, 2, 3].indexOf(PARTE) >= 0, 'No hay esa parte');
+  const web = await montar(CAPTURAS);
+  if (PARTE <= 1) await sala(web, { nombre: 'p1' });
+  for (const parte of [2, 3]) {
+    if (PARTE && PARTE !== parte) continue;
+    /* El cierre de la sala, en la última de la 3. */
+    await Promise.all(SALAS[parte].map((juegos, i) => sala(web, { nombre: `p${parte}${'ab'[i]}`, juegos, cierra: parte === 3 && i === 1 })));
+  }
+  return web.cerrar();
+}
+
+/* Una sala entera. Sin `juegos`, la de la parte 1. */
+async function sala(web, { nombre: cual, juegos, cierra }) {
+  const { WEB, abrir } = web;
+  const paso = (t) => web.paso(`${cual}: ${t}`);
+  const foto = (p, n) => web.foto(p, `${cual}-${n}`);
 
   const tele = await abrir('pantalla', { width: 1280, height: 720 }, false);
   /* La pantalla en otros tamaños, para mirar que se lee. */
@@ -48,7 +67,7 @@ async function main() {
 
   const moviles = [];
   for (const [nombre, personaje] of [['Ana', null], ['Luis', 'Pirata'], ['Mar', 'Reina']]) {
-    const m = await abrir(nombre, { width: 375, height: 720 }, true);
+    const m = await abrir(nombre, juegos && nombre === 'Mar' ? { width: 320, height: 568 } : { width: 375, height: 720 }, true);
     await m.goto(`${WEB}?sala=${codigo}`);
     await m.getByPlaceholder('Tu nombre').fill(nombre);
     if (!moviles.length) await foto(m, '02-movil-nombre');
@@ -70,8 +89,16 @@ async function main() {
   await ana.locator('.lista li', { hasText: 'Mar' }).getByRole('switch', { name: 'Ayudas' }).click();
   await ve(mar, 'Juegas con ayudas.');
   paso('tres dentro');
-  /* Por partes, los juegos quedan repartidos: así entre las dos salen todos. */
-  if (PARTE === 1) for (const nombre of APARTE) await boton(ana, nombre).click();
+
+  /* Deja encendidos solo esos juegos: primero enciende, que uno tiene que quedar siempre. */
+  async function elegir(master, nombres) {
+    for (const si of [true, false]) {
+      for (const nombre of TODOS) {
+        const b = boton(master, nombre);
+        if ((nombres.indexOf(nombre) >= 0) === si && (await b.getAttribute('aria-pressed') === 'true') !== si) await b.click();
+      }
+    }
+  }
 
   const listos = async (quienes) => { for (const m of quienes) await boton(m, 'Listo').click(); };
 
@@ -85,7 +112,8 @@ async function main() {
     vistos.add(titulo);
     marca = `j${++turno}-${titulo.toLowerCase().replace(/ /g, '-')}`;
     paso(`juego ${turno}: ${titulo}`);
-    await espera(600);
+    /* Los botones de abajo no hacen caso recién cambiada la pantalla, y alguna práctica es un toque. */
+    await asentar();
     await foto(tele, `${marca}-prueba`);
   }
 
@@ -107,19 +135,6 @@ async function main() {
     await foto(quienes[0], `${marca}-resultado-movil`);
   }
 
-  /* El máster cambia de nombre sin salir de la sala ni perder el mando. */
-  await boton(ana, 'Cambiar').click();
-  await ana.getByPlaceholder('Tu nombre').fill('Ana Mari');
-  await foto(ana, '06-movil-cambiar');
-  comprueba(await tele.locator('.persona.fuera').count() === 0, 'Al cambiar se ha desconectado');
-  await boton(ana, 'Guardar').click();
-  await tele.locator('.persona b', { hasText: 'Ana Mari' }).waitFor();
-  await ve(ana, 'Mandas tú, Ana Mari');
-  await ve(tele, 'Ana Mari empieza desde su móvil.');
-  paso('el máster ha cambiado de nombre');
-
-  await boton(ana, '5').click();
-
   /* La prueba de los siguientes: Luis prueba, y capturas de su móvil y del de Mar, con ayudas. */
   async function probar() {
     await enPrueba();
@@ -128,16 +143,56 @@ async function main() {
     await foto(luis, `${marca}-prueba-movil`);
   }
 
-  if (PARTE !== 2) await primera();
-  else {
-    await ana.close({ runBeforeUnload: true });
-    await boton(luis, 'Empezar').waitFor({ timeout: 30000 });
-    paso('el máster se ha ido y manda Luis');
+  const menu = async (p, opcion, si) => {
+    await boton(p, 'Menú').click();
+    await boton(p, opcion).click();
+    await boton(p, si).click();
+  };
+  await boton(ana, '3').click();
+  if (!juegos) return primera();
+  await grupo();
+  if (cierra) await final();
+  return;
+
+  async function terminar(master) {
+    await asentar();
+    await menu(master, 'Terminar la partida', 'Sí, terminar');
+    await tele.locator('.sala').waitFor();
+    await boton(master, 'Empezar').waitFor();
+    paso(`han salido: ${[...vistos].join(', ')}`);
   }
-  if (PARTE !== 1) await resto();
-  return cerrar();
+
+  /* Los dos de esta sala, de una partida de tres que se termina desde el menú. */
+  async function grupo() {
+    await elegir(ana, juegos);
+    await asentar();
+    await boton(ana, 'Empezar').click();
+    for (let i = 0; i < juegos.length; i++) {
+      if (i) {
+        await asentar();
+        await boton(ana, 'Seguir').click();
+      }
+      await probar();
+      await listos(moviles);
+      await jugar(moviles);
+    }
+    await terminar(ana);
+    comprueba(juegos.every((j) => vistos.has(j)), `Han salido: ${[...vistos].join(', ')}`);
+  }
 
   async function primera() {
+    /* El máster cambia de nombre sin salir de la sala ni perder el mando. */
+    await boton(ana, 'Cambiar').click();
+    await ana.getByPlaceholder('Tu nombre').fill('Ana Mari');
+    await foto(ana, '06-movil-cambiar');
+    comprueba(await tele.locator('.persona.fuera').count() === 0, 'Al cambiar se ha desconectado');
+    await boton(ana, 'Guardar').click();
+    await tele.locator('.persona b', { hasText: 'Ana Mari' }).waitFor();
+    await ve(ana, 'Mandas tú, Ana Mari');
+    await ve(tele, 'Ana Mari empieza desde su móvil.');
+    paso('el máster ha cambiado de nombre');
+
+    await elegir(ana, PRIMERA);
     /* Doble toque en «Empezar»: el segundo cae en «Empezar ya» y no se salta la prueba. */
     await boton(ana, 'Empezar').click();
     await boton(ana, 'Empezar ya').click();
@@ -185,7 +240,7 @@ async function main() {
     await listos([luis, mar]);
     await jugar([luis, mar]);
 
-    while (turno < 5) {
+    while (turno < 3) {
       await asentar();
       await boton(luis, 'Seguir').click();
       await probar();
@@ -207,55 +262,27 @@ async function main() {
     await tele.locator('.sala').waitFor();
     await boton(mar, 'Cambiar').waitFor();
     paso('final y otra partida');
-    if (PARTE === 1) comprueba(vistos.size === 7 - APARTE.length, `Han salido: ${[...vistos].join(', ')}`);
+
+    /* Y otra solo con el que no ha salido, que el máster termina desde el menú. */
+    const falta = PRIMERA.filter((n) => !vistos.has(n));
+    comprueba(falta.length === 1, `Tenía que quedar uno: ${falta.join(', ')}`);
+    await elegir(luis, falta);
+    await asentar();
+    await boton(luis, 'Empezar').click();
+    await probar();
+    await listos([luis, mar]);
+    await jugar([luis, mar]);
+    await terminar(luis);
   }
 
-  async function resto() {
-
-    /* Con alguien nuevo, otra partida solo con los juegos que no han salido: se apagan los demás. */
-    const menu = async (p, opcion, si) => {
-      await boton(p, 'Menú').click();
-      await boton(p, opcion).click();
-      await boton(p, si).click();
-    };
-    const noa = await abrir('Noa', { width: 320, height: 568 }, true);
-    await noa.goto(`${WEB}?sala=${codigo}`);
-    await noa.getByPlaceholder('Tu nombre').fill('Noa');
-    await boton(noa, 'Elegir personaje').click();
-    await noa.getByRole('button', { name: 'Elegir uno hecho' }).click();
-    await noa.getByRole('button', { name: 'Mago' }).click();
-    await boton(noa, 'Entrar').click();
-    await tele.locator('.persona b', { hasText: 'Noa' }).waitFor();
-    const primeros = PARTE === 2 ? Object.keys(JUGAR).filter((n) => APARTE.indexOf(n) < 0 && SOLO_BATALLA.indexOf(n) < 0) : [...vistos];
-    for (const nombre of primeros) await boton(luis, nombre).click();
-    await boton(luis, '3').click();
-    await asentar();
-    await boton(luis, 'Empezar').click();
-    const segundos = [luis, mar, noa];
-    for (let i = 0; i < 3; i++) {
-      if (i) {
-        await asentar();
-        await boton(luis, 'Seguir').click();
-      }
-      await probar();
-      await listos(segundos);
-      await jugar(segundos);
-    }
-    comprueba(vistos.size === (PARTE === 2 ? APARTE.length : Object.keys(JUGAR).length - SOLO_BATALLA.length), `Solo han salido: ${[...vistos].join(', ')}`);
-    await asentar();
-    await boton(luis, 'Seguir').click();
-    await tele.locator('.final').waitFor();
-    await asentar();
-    await boton(luis, 'Otra partida').click();
-    await tele.locator('.sala').waitFor();
-    paso('han salido todos los juegos');
-
+  async function final() {
+    await elegir(ana, TODOS);
     /* Y en otra, uno sale a mitad del juego y el máster la termina desde el menú. */
     await asentar();
-    await boton(luis, 'Empezar').click();
+    await boton(ana, 'Empezar').click();
     await enPrueba();
     await asentar();
-    await listos([luis, mar, noa]);
+    await listos(moviles);
     await tele.locator('.juego').waitFor();
 
     await boton(mar, 'Menú').click();
@@ -265,15 +292,15 @@ async function main() {
     await boton(mar, 'Sí, salir').click();
     await mar.getByRole('button', { name: 'Esta es la pantalla' }).waitFor();
     comprueba(!new URL(mar.url()).search, `Al salir se queda en ${mar.url()}`);
-    await tele.waitForFunction(() => [...document.querySelectorAll('.juego .persona b')].map((b) => b.textContent).join() === 'Ana Mari,Luis,Noa');
+    await tele.waitForFunction(() => [...document.querySelectorAll('.juego .persona b')].map((b) => b.textContent).join() === 'Ana,Luis');
     paso('uno ha salido a mitad del juego y la partida sigue');
 
-    await boton(luis, 'Menú').click();
-    await foto(luis, '20-menu-master');
-    await boton(luis, 'Seguir jugando').click();
-    await menu(luis, 'Terminar la partida', 'Sí, terminar');
+    await boton(ana, 'Menú').click();
+    await foto(ana, '20-menu-master');
+    await boton(ana, 'Seguir jugando').click();
+    await menu(ana, 'Terminar la partida', 'Sí, terminar');
     await tele.locator('.sala').waitFor();
-    await boton(luis, 'Empezar').waitFor();
+    await boton(ana, 'Empezar').waitFor();
     comprueba(await tele.locator('.persona:not(.fuera)').count() === 2, 'Al terminar no está la misma gente');
     paso('partida terminada desde el móvil');
 
@@ -285,9 +312,9 @@ async function main() {
     await tele.keyboard.press('Enter');
     await tele.locator('.confirma').waitFor({ state: 'detached' });
 
-    await menu(luis, 'Cerrar la sala', 'Sí, cerrar');
-    await ve(noa, 'Se ha cerrado la sala');
-    await foto(noa, '22-movil-cerrada');
+    await menu(ana, 'Cerrar la sala', 'Sí, cerrar');
+    await ve(luis, 'Se ha cerrado la sala');
+    await foto(luis, '22-movil-cerrada');
     await tele.getByRole('button', { name: 'Esta es la pantalla' }).waitFor();
     paso('sala cerrada desde el móvil');
   }

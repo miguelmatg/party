@@ -34,6 +34,8 @@ export interface ReglasDeJuego {
   textoProtagonista?(acierto: boolean, reto: any): string;
   resolver?(jugadas: JugadaDuelo<any>[], reto: any): Desenlace;
   revelado?(jugadas: JugadaDuelo<any>[], reto: any): number;
+  conjunta?(jugadas: { id: string; jugada: any }[], reto: any): Record<string, { nota: number | null; texto: string }>;
+  revelaTodosMs?: number;
 }
 
 interface Entorno {
@@ -185,19 +187,26 @@ function puntuar(p: Partida, juego: ReglasDeJuego) {
   const { protagonista } = p.turno!;
   const juegan = p.jugadores.filter((j) => !j.espera && j.id !== protagonista);
   const ayuda = (j: Jugador) => (j.ayudas && !j.sinAyudaAhora ? PUNTOS_AYUDA : 0);
-  const hechos = juegan
-    .filter((j) => vale(j, juego, reto))
-    .map((j) => ({ j, nota: juego.nota(j.jugada, reto) }))
+  const validos = juegan.filter((j) => vale(j, juego, reto));
+  /* Con `conjunta`, lo de cada uno depende de lo de todos: una sola llamada. */
+  const jugadas = validos.map((j) => ({ id: j.id, jugada: j.jugada }));
+  const juntas = juego.conjunta && validos.length ? juego.conjunta(jugadas, reto) : undefined;
+  const hechos = validos
+    .map((j) => juntas
+      ? { j, nota: juntas[j.id]!.nota, texto: juntas[j.id]!.texto }
+      : { j, nota: juego.nota(j.jugada, reto), texto: juego.texto(j.jugada, reto) })
+    .filter((h): h is { j: Jugador; nota: number; texto: string } => h.nota !== null)
     .sort((a, b) => a.nota - b.nota);
-  const resultados: Resultado[] = hechos.map(({ j, nota }) => {
+  const resultados: Resultado[] = hechos.map(({ j, nota, texto }) => {
     const puesto = hechos.findIndex((h) => h.nota === nota) + 1;
     const puntos = (PUNTOS[puesto - 1] || 1) + ayuda(j);
-    return { id: j.id, puesto, puntos, texto: juego.texto(j.jugada, reto) };
+    return { id: j.id, puesto, puntos, texto };
   });
   for (const j of juegan) {
     /* null: lo ha mandado su móvil. undefined: se ha ido, no ha llegado nada u otro ha sido antes. */
-    if (!vale(j, juego, reto)) {
-      const texto = j.jugada !== undefined && j.jugada !== null ? juego.texto(j.jugada, reto)
+    if (!hechos.some((h) => h.j === j)) {
+      const texto = juntas?.[j.id] ? juntas[j.id]!.texto
+        : j.jugada !== undefined && j.jugada !== null ? juego.texto(j.jugada, reto)
         : ((j.jugada === null || juego.soloElPrimero) && juego.sinTerminar) || 'No ha terminado';
       resultados.push({ id: j.id, puesto: hechos.length + 1, puntos: 0, texto });
     }
@@ -215,6 +224,7 @@ function puntuar(p: Partida, juego: ReglasDeJuego) {
     tablero.puntuarBatalla(p, resultados, hechos.length > 0, notas);
   }
   else for (const r of resultados) buscar(p, r.id)!.puntos += r.puntos;
+  if (juntas && juego.revelaTodosMs) p.turno = { ...p.turno!, conjuntas: jugadas, revela: juego.revelaTodosMs };
   p.resultados = resultados;
   p.fase = 'resultado';
 }

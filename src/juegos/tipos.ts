@@ -87,6 +87,12 @@ export interface Juego<Reto = unknown, Jugada = unknown> {
   Revelado?: ComponentType<{ reto: Reto; jugadas: (JugadaDuelo<Jugada> & { nombre: string; imagen: string })[]; desenlace: Desenlace }>;
   /** Cuánto dura el revelado, en ms. */
   revelado?(jugadas: JugadaDuelo<Jugada>[], reto: Reto): number;
+  /** Puntúa viendo a la vez todas las jugadas válidas, en vez de con `nota` y `texto`. nota null: no puntúa. Pura. */
+  conjunta?(jugadas: { id: string; jugada: Jugada }[], reto: Reto): Record<string, { nota: number | null; texto: string }>;
+  /** Con `conjunta`: la pantalla lo enseña al empezar `resultado`, antes de las tarjetas. */
+  RevelaTodos?: ComponentType<{ reto: Reto; jugadas: { id: string; jugada: Jugada; nombre: string; imagen: string }[] }>;
+  /** Cuánto dura `RevelaTodos`, en ms. */
+  revelaTodosMs?: number;
 }
 
 /** Lo que se sabe de un juego sin descargarlo. */

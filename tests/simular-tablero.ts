@@ -2,14 +2,15 @@
 import assert from 'node:assert/strict';
 import { nueva, reducir, type Accion } from '../src/partida/reglas.ts';
 import type { Partida } from '../src/partida/tipos.ts';
-import { DUELOS } from '../src/juegos/catalogo.ts';
+import { DUELOS, JUEGOS } from '../src/juegos/catalogo.ts';
 import { enPunto } from '../src/juegos/en-punto-reglas.ts';
 
 const PARTIDAS = Number(process.argv[2]) || 500;
 const TOPE_RONDAS = 300;
 const SEGUNDOS = { turno: 9, batalla: 45, juego: 60 };
-const catalogo = ['en-punto', 'mitad', 'rebano', 'mecha', 'eco', 'calcado', 'garabatos'];
-const minimos = { garabatos: 3 };
+const catalogo = JUEGOS.map((j) => j.id);
+const minimos: Record<string, number> = {};
+for (const j of JUEGOS) minimos[j.id] = j.minimo ?? 0;
 const personaje = { tipo: 'hecho', nombre: 'Reina' } as const;
 
 let s = 12345;

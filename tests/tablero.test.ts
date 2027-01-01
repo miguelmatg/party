@@ -599,10 +599,10 @@ test('duelos: la mitad de las batallas, según el formato y sin repetir; nunca f
     return m.p.juegos.at(-1)!;
   };
   assert.ok(catalogo.includes(juegoDe(0, 0.6)));
-  assert.ok(['penaltis', 'escondite', 'soga'].includes(juegoDe(0, 0.4)));
+  assert.ok(['penaltis', 'escondite', 'soga', 'vaqueros'].includes(juegoDe(0, 0.4)));
   assert.ok(['penaltis', 'escondite'].includes(juegoDe(0.3, 0.4)), '1 contra 2');
   assert.equal(juegoDe(0.9, 0.4), 'soga', '2 contra 2');
-  assert.equal(juegoDe(0, 0.4, ['penaltis', 'en-punto', 'soga']), 'escondite');
+  assert.equal(juegoDe(0, 0.4, ['penaltis', 'en-punto', 'soga', 'vaqueros']), 'escondite');
   /* Forzado: sale ese, con un formato que le valga. */
   for (const d of DUELOS) for (const formato of [0, 0.4, 0.9]) {
     const m = aDuelo(ids, formato, d.id);

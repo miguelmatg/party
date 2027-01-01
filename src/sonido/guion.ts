@@ -2,8 +2,10 @@
 import type { Efecto, Pieza } from './lista.ts';
 import type { Fase } from '../partida/tipos.ts';
 
-/* En «En punto» la música ayudaría a contar, en «Eco» taparía los tambores y en «La soga» marca el aro. */
-const SIN_MUSICA = ['en-punto', 'eco', 'soga'];
+/*
+ * En «En punto» la música ayudaría a contar, en «Eco» taparía los tambores,
+ * en «La soga» marca el aro y en «Vaqueros» se espera la campana. */
+const SIN_MUSICA = ['en-punto', 'eco', 'soga', 'vaqueros'];
 
 /** La música de cada fase y si va más floja. */
 export function musicaDe(fase: Fase, juego?: string): [Pieza | null, boolean] {

@@ -284,6 +284,10 @@ const JUGAR = {
   },
 };
 
+/* Los demás traen la suya en scripts/juegos/<id>.cjs, por el nombre que se ve. */
+const APARTE = { Frena: 'frena', Moscas: 'moscas', Laberinto: 'laberinto', 'El intruso': 'intruso', 'La menos pensada': 'menos', Vaqueros: 'vaqueros' };
+for (const nombre of Object.keys(APARTE)) JUGAR[nombre] = (p, como) => require(`./juegos/${APARTE[nombre]}.cjs`)(p, como);
+
 /* Recarga el móvil a mitad del juego: lo guardado de la partida no cambia (salvo la versión del dibujo). */
 async function recargar(p) {
   const guardado = () => p.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf('party-partida-') === 0).map((k) => `${k} ${localStorage.getItem(k)}`).join().replace(/"v":\d+/g, 'v'));
