@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/miguelmatg/party/compare/v0.7.0...v0.8.0) (2027-01-01)
+
+
+### Novedades
+
+* bingo automático, garabatos escribiendo y pasarse en «En punto» no vale ([ca9bba7](https://github.com/miguelmatg/party/commit/ca9bba7ab7d219d805937953eb4b823ef828e130))
+
 ## [0.7.0](https://github.com/miguelmatg/party/compare/v0.6.0...v0.7.0) (2027-01-01)
 
 
