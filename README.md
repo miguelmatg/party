@@ -41,6 +41,8 @@ npm run build && npm run preview
 
 `npm run arte` vuelve a dibujar el mapa y los personajes. Necesita Playwright instalado aparte (`npm install -g playwright && playwright install chromium`) y conexión para la letra. Al terminar imprime las casillas que van en `src/tablero/pueblo.ts`.
 
+`npm run icono` saca de `arte/icono.svg` los iconos de `public/` (la pestaña y la pantalla de inicio).
+
 ## Carpetas
 
 | Carpeta | Qué hay |
