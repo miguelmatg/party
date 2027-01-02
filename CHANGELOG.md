@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/miguelmatg/party/compare/v0.9.0...v0.10.0) (2027-01-02)
+
+
+### Novedades
+
+* icono para la pestaña y la pantalla de inicio ([a08f52e](https://github.com/miguelmatg/party/commit/a08f52e98a3973e38bd50b7e9ca4d86b93b824e8))
+
 ## [0.9.0](https://github.com/miguelmatg/party/compare/v0.8.0...v0.9.0) (2027-01-02)
 
 
