@@ -2,7 +2,7 @@
 import type { Juego } from './tipos.ts';
 
 /* El reto es un número de segundos y la jugada, los milisegundos que ha tardado en pararlo. */
-type Puro = Pick<Juego<number, number>, 'reto' | 'nota' | 'texto' | 'valida' | 'frase' | 'limite'>
+type Puro = Pick<Juego<number, number>, 'reto' | 'nota' | 'texto' | 'valida' | 'frase' | 'limite' | 'voz'>
   & { nula(ms: number, reto: number): boolean };
 
 /* La primera vez, 10. Después se turnan impares y pares: así nunca sale dos veces seguidas el
@@ -34,6 +34,7 @@ export const enPunto: Puro = {
   nula: pasado,
   texto: (ms, reto) => `${pasado(ms, reto) ? 'Se pasa: ' : ''}${segundos(ms)} segundos`,
   valida: (j): j is number => typeof j === 'number' && j > 0 && j <= topeMs(Math.max(...IMPARES)),
+  voz: (reto) => `en-punto-${reto}`,
   frase: (reto) => `Para el reloj en ${reto} segundos justos. Si te pasas, no vale. A los ${seEsconde(reto, false)} se esconde.`,
   /* Un margen sobre el tope para que llegue lo que mandan los móviles. */
   limite: (reto) => topeMs(reto) + 3000,

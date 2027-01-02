@@ -11,12 +11,15 @@ export type { Efecto, Pieza };
 
 /* Apagado, bajo y normal. */
 const MUSICA = [0, 0.3, 0.6], FUERZA = [0, 0.45, 0.9];
-const FUNDIDO = 0.6, FLOJO = 0.4, REPITE = 0.06;
+const FUNDIDO = 0.6, FLOJO = 0.4, TAPADA = 0.35, REPITE = 0.06;
 
 interface Mesa { ctx: AudioContext; musica: GainNode; flojo: GainNode; efectos: GainNode }
 let mesa: Mesa | null = null;
-let niveles: Ajustes = { musica: 2, efectos: 2 };
+let niveles: Ajustes = { musica: 2, efectos: 2, voz: 1 };
 let bajada = false;
+/* Mientras habla la voz. */
+let tapada = false;
+const fondo = () => (bajada ? FLOJO : 1) * (tapada ? TAPADA : 1);
 
 let quiere: Pieza | null = null;
 let sonando: { pieza: Pieza; fuente: AudioBufferSourceNode; gana: GainNode } | null = null;
@@ -77,7 +80,7 @@ function montar(): Mesa | null {
     const musica = ctx.createGain(), flojo = ctx.createGain(), efectos = ctx.createGain();
     musica.gain.value = MUSICA[niveles.musica]!;
     efectos.gain.value = FUERZA[niveles.efectos]!;
-    flojo.gain.value = bajada ? FLOJO : 1;
+    flojo.gain.value = fondo();
     flojo.connect(musica);
     musica.connect(limite);
     efectos.connect(limite);
@@ -138,7 +141,13 @@ export function musica(p: Pieza | null): void {
 /** La música, más floja (en la prueba y el resultado). */
 export function flojo(si: boolean): void {
   bajada = si;
-  if (mesa) rampa(mesa.ctx, mesa.flojo.gain, si ? FLOJO : 1, FUNDIDO);
+  if (mesa) rampa(mesa.ctx, mesa.flojo.gain, fondo(), FUNDIDO);
+}
+
+/** Aún más baja mientras habla la voz. Los efectos siguen igual. */
+export function tapar(si: boolean): void {
+  tapada = si;
+  if (mesa) rampa(mesa.ctx, mesa.flojo.gain, fondo(), 0.25);
 }
 
 export function sonar(e: Efecto, opciones: { tono?: number; volumen?: number } = {}): void {
@@ -167,7 +176,7 @@ export function sonar(e: Efecto, opciones: { tono?: number; volumen?: number } =
 }
 
 export function volumen(v: Ajustes): void {
-  niveles = { musica: v.musica, efectos: v.efectos };
+  niveles = v;
   if (!mesa) return;
   rampa(mesa.ctx, mesa.musica.gain, MUSICA[v.musica]!, 0.15);
   rampa(mesa.ctx, mesa.efectos.gain, FUERZA[v.efectos]!, 0.15);

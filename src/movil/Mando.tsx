@@ -268,6 +268,14 @@ function Fase(props: PropsFase) {
       return (
         <div class="movil">
           <Tira color={color} alta>
+            {yo.ayudas && !!vista.sonido?.voz && (
+              <button type="button" class="escuchar" aria-label="Escuchar" onClick={() => enviar({ t: 'repetir' })}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor" />
+                  <path d="M16 8.500q3 3.500 0 7M19 6q5 6 0 12" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" />
+                </svg>
+              </button>
+            )}
             <h1>{titulo ?? 'Siguiente juego'}</h1>
             <p class="rotulo una">{yo.listo ? `Estás listo: ${listos} de ${total}` : batalla ? contra(vista, batalla) : 'Prueba sin puntos'}</p>
           </Tira>
