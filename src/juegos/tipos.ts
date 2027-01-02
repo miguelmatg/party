@@ -62,6 +62,8 @@ export interface Juego<Reto = unknown, Jugada = unknown> {
   /** Comprueba lo que llega por la red antes de guardarlo. */
   valida(jugada: unknown): jugada is Jugada;
   frase(reto: Reto): string;
+  /** La clave de su voz, si depende del reto (docs/voz.md). Sin ella, el id del juego. */
+  voz?(reto: Reto): string;
   /** Milisegundos desde «¡Ya!» hasta dar el juego por acabado. */
   limite(reto: Reto): number;
   Movil: ComponentType<PropsMovil<Reto, Jugada>>;

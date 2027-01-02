@@ -11,7 +11,8 @@ import { Escena, precargarMapa } from '../tablero/Escena.tsx';
 import { DUELO, azar } from '../tablero/ensayo.ts';
 import { AnuncioBingo, Cuenta, Final, Juego, PruebaDeJuego, Resultados, Revelacion, Sala as Espera } from './escenas.tsx';
 import { alDespertar, despertar, dormido, flojo, musica, sonar, volumen } from '../sonido/sonido.ts';
-import { musicaDe } from '../sonido/guion.ts';
+import { callar, decir } from '../sonido/voz.ts';
+import { habla, musicaDe } from '../sonido/guion.ts';
 import { alternar, apagado, efectivo, elegir, limpiar, pedido, type Guardado as Volumen } from '../sonido/ajustes.ts';
 import './pantalla.css';
 
@@ -123,6 +124,13 @@ export function Pantalla() {
   const [ajustes, setAjustes] = useState(() => limpiar(leer(SONIDO)));
   const ajustado = useRef(ajustes);
   const [despierto, setDespierto] = useState(true);
+  /* La frase que toca decir en esta prueba. */
+  const clave = p.fase === 'prueba' && p.turno && juego ? juego.voz?.(p.turno.reto) ?? p.turno.juego : undefined;
+  const frase = useRef(clave);
+  frase.current = clave;
+  const instrucciones = () => {
+    if (frase.current && habla(efectivo(ajustado.current).voz, partida.current.jugadores)) decir(frase.current);
+  };
 
   const enviar = (id: string) => host.current?.enviar(id, { t: 'vista', vista: { ...vistaPara(partida.current, id), sonido: efectivo(ajustado.current) } });
 
@@ -130,6 +138,7 @@ export function Pantalla() {
     ajustado.current = v;
     guardar(SONIDO, v);
     volumen(efectivo(v));
+    if (!efectivo(v).voz) callar();
     setAjustes(v);
     for (const c of host.current?.clientes() ?? []) enviar(c.id);
   };
@@ -163,6 +172,13 @@ export function Pantalla() {
     flojo(baja);
     musica(pieza);
   }, [p.fase, idJuego]);
+
+  /* Medio segundo después de salir el juego, una vez; al salir de la prueba se corta. */
+  useEffect(() => {
+    if (!clave) return;
+    const t = window.setTimeout(instrucciones, 500);
+    return () => { clearTimeout(t); callar(); };
+  }, [clave, p.n]);
 
   /* Quién entra, quién está listo y quién ha hecho su jugada. */
   const gente = useRef(p.jugadores);
@@ -213,6 +229,10 @@ export function Pantalla() {
         if (m?.t === 'sonido') {
           const v = pedido(m);
           if (v && c.id === partida.current.master) ajustar(elegir(ajustado.current, v));
+          return;
+        }
+        if (m?.t === 'repetir') {
+          if (partida.current.jugadores.some((j) => j.id === c.id && j.ayudas && !j.espera)) instrucciones();
           return;
         }
         if (m?.t === 'marca' || m?.t === 'vivo') return enDirecto(c.id, m);

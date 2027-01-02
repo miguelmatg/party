@@ -1,6 +1,7 @@
 /* Qué suena en cada momento. Puro (docs/sonido.md). */
 import type { Efecto, Pieza } from './lista.ts';
-import type { Fase } from '../partida/tipos.ts';
+import type { Fase, Jugador } from '../partida/tipos.ts';
+import type { Nivel } from './ajustes.ts';
 
 /*
  * En «En punto» la música ayudaría a contar, en «Eco» taparía los tambores,
@@ -33,3 +34,7 @@ export function saltos(de: number, n: number, casillas: number): { efecto: Efect
 
 /** Las monedas suenan una por una, hasta cinco. */
 export const veces = (n: number) => Math.min(5, Math.abs(n));
+
+/** Si la pantalla lee las instrucciones: «Con ayudas», solo si juega alguien conectado con ellas. */
+export const habla = (voz: Nivel, jugadores: readonly Pick<Jugador, 'conectado' | 'espera' | 'ayudas'>[]) =>
+  voz === 2 || (voz === 1 && jugadores.some((j) => j.conectado && !j.espera && j.ayudas));

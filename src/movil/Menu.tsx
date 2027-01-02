@@ -18,7 +18,9 @@ interface Props {
 }
 
 const NIVELES = ['Apagado', 'Bajo', 'Normal'];
-const CANALES: [keyof Ajustes, string][] = [['musica', 'Música'], ['efectos', 'Efectos']];
+const CANALES: [keyof Ajustes, string, string[]][] = [
+  ['musica', 'Música', NIVELES], ['efectos', 'Efectos', NIVELES], ['voz', 'Voz', ['No', 'Con ayudas', 'Siempre']],
+];
 
 const TEXTOS: Record<Accion, [opcion: string, pregunta: string, si: string]> = {
   salir: ['Salir de la sala', '¿Salir de la sala?', 'Sí, salir'],
@@ -70,10 +72,10 @@ export function Menu({ enSala, master, alSalir, alTerminar, alCerrar, sonido, al
                 {master && sonido && (
                   <div class="sonido">
                     <h2>Sonido</h2>
-                    {CANALES.map(([canal, nombre]) => (
+                    {CANALES.map(([canal, nombre, niveles]) => (
                       <div class="niveles" role="group" aria-label={nombre} key={canal}>
                         <b>{nombre}</b>
-                        {NIVELES.map((texto, n) => (
+                        {niveles.map((texto, n) => (
                           <button type="button" key={texto} class={sonido[canal] === n ? '' : 'segundo'} aria-pressed={sonido[canal] === n}
                             onClick={() => alSonido({ ...sonido, [canal]: n as Nivel })}>{texto}</button>
                         ))}

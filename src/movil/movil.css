@@ -106,9 +106,13 @@ body { background: #fff8e6; }
 .dentro .movil .tira { padding-right: 48px; padding-left: 48px; }
 .dentro .cabeza { align-self: stretch; margin-left: -36px; }
 .dentro .sin-red { padding-right: 52px; padding-left: 52px; }
-.menu-boton { display: flex; position: fixed; top: 2px; right: 2px; z-index: 6; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 12px; background: rgba(23, 50, 77, .35); box-shadow: none; color: #fff; }
+.menu-boton, .escuchar { display: flex; position: fixed; top: 2px; z-index: 6; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 12px; background: rgba(23, 50, 77, .35); box-shadow: none; color: #fff; }
+/* Arriba, uno a cada lado: así «Escuchar» no quita sitio al juego. */
+.menu-boton { right: 2px; }
+.escuchar { left: 2px; }
 .menu-boton svg { width: 22px; height: 18px; }
-@media (min-width: 480px) { .menu-boton { right: calc(50% - 238px); } }
+.escuchar svg { width: 24px; height: 24px; }
+@media (min-width: 480px) { .menu-boton { right: calc(50% - 238px); } .escuchar { left: calc(50% - 238px); } }
 .velo-menu { display: flex; flex-direction: column; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 7; align-items: center; justify-content: flex-end; background: rgba(23, 50, 77, .6); animation: velo-menu .2s ease-out; }
 .hoja { width: 100%; max-width: 480px; max-height: 100%; overflow: auto; padding: 12px 16px 20px; border-radius: 28px 28px 0 0; background: #fff8e6; color: #17324d; font: 500 18px/1.35 "Sofia Sans", system-ui, sans-serif; text-align: center; animation: hoja-menu .25s ease-out; }
 .hoja h2 { margin: 8px 0; font: 400 26px/1.15 "Titan One", sans-serif; }

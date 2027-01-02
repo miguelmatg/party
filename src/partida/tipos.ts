@@ -97,7 +97,9 @@ export type DelMovil =
   | { t: 'voto'; equipo: 0 | 1; tirada: number }
   /* Solo del máster */
   /** El volumen de la pantalla: lo guarda ella, no las reglas. */
-  | { t: 'sonido'; musica: Nivel; efectos: Nivel }
+  | { t: 'sonido'; musica: Nivel; efectos: Nivel; voz: Nivel }
+  /** De quien juega con ayudas, en la prueba: que la pantalla lo vuelva a decir. Tampoco pasa por las reglas. */
+  | { t: 'repetir' }
   | { t: 'modo'; modo: Modo }
   | { t: 'copas'; copas: number }
   | { t: 'largo'; largo: number }

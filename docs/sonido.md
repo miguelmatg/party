@@ -18,7 +18,8 @@ export function sonar(e: Efecto, opciones?: { tono?: number; volumen?: number })
 export function musica(p: Pieza | null): void;        // pasa de una a otra con un fundido de 0,6 s; la misma no reinicia
 export function flojo(si: boolean): void;             // música más baja
 export function dormido(): boolean;                   // aún no le dejan sonar
-export function volumen(v: { musica: 0 | 1 | 2; efectos: 0 | 1 | 2 }): void;  // apagada, baja, normal
+export function volumen(v: { musica: 0 | 1 | 2; efectos: 0 | 1 | 2; voz: 0 | 1 | 2 }): void;  // apagada, baja, normal (voz: docs/voz.md)
+export function tapar(si: boolean): void;             // música aún más baja mientras habla la voz
 export function despertar(): void;                     // dentro de un toque
 export function alDespertar(oye: (despierto: boolean) => void): () => void;
 ```

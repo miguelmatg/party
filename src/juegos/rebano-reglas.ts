@@ -3,7 +3,7 @@ import type { Juego } from './tipos.ts';
 
 export interface Reto { n: number; semilla: number; negras: number }
 export interface Jugada { n: number; ms: number }
-type Puro = Pick<Juego<Reto, Jugada>, 'reto' | 'nota' | 'texto' | 'valida' | 'frase' | 'limite'>;
+type Puro = Pick<Juego<Reto, Jugada>, 'reto' | 'nota' | 'texto' | 'valida' | 'frase' | 'limite' | 'voz'>;
 
 /** Lo que tarda en pasar el rebaño, y el rato para contestar después. */
 export const PASAN = 11000, CONTESTAR = 15000;
@@ -41,6 +41,7 @@ export const rebano: Puro = {
     return !!x && typeof x === 'object' && Number.isInteger(x.n) && x.n >= 0 && x.n <= 99
       && typeof x.ms === 'number' && x.ms >= 0 && x.ms <= CONTESTAR + RECARGO;
   },
+  voz: (reto) => (reto.negras ? 'rebano-negras' : 'rebano'),
   frase: (reto) => (reto.negras ? 'Van a pasar ovejas. Cuenta solo las negras.' : 'Van a pasar ovejas. ¿Cuántas son?'),
   limite: () => PASAN + CONTESTAR + 3000,
 };
