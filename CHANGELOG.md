@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/miguelmatg/party/compare/v0.10.0...v0.11.0) (2027-01-02)
+
+
+### Novedades
+
+* la pantalla lee en alto cómo se juega para quien tiene ayudas ([bee671d](https://github.com/miguelmatg/party/commit/bee671d54275e69e67b95dbfa4fab90031ff5da5))
+
 ## [0.10.0](https://github.com/miguelmatg/party/compare/v0.9.0...v0.10.0) (2027-01-02)
 
 
