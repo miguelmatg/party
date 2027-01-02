@@ -277,9 +277,11 @@ const JUGAR = {
   'La soga': async function soga(p, { practica }) {
     const tira = p.locator('.so-boton');
     await tira.waitFor();
-    for (let i = 0; i < (practica ? 3 : 10); i++) {
-      await tira.dispatchEvent('pointerdown');
-      await espera(550);
+    /* Solo se toca encendido: apagado se resbala. */
+    for (let i = 0; i < (practica ? 2 : 6); i++) {
+      await p.locator('.so-boton[data-e="ya"]').waitFor();
+      await tira.dispatchEvent('pointerdown', { isPrimary: true });
+      await p.locator('.so-boton:not([data-e="ya"])').waitFor();
     }
   },
 };

@@ -3,45 +3,56 @@
 
 /* ───── Móvil ───── */
 .so-movil { display: flex; flex-direction: column; align-items: center; width: 100%; text-align: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-.so-tiempo { flex: none; width: 100%; height: 12px; overflow: hidden; border: 3px solid #17324d; border-radius: 8px; background: #fff; }
-.so-tiempo i { display: block; height: 100%; background: #c9622b; transform-origin: 0 50%; }
-.so-medidor { position: relative; flex: none; width: 100%; height: 64px; margin-top: 14px; overflow: hidden; }
-.so-medidor > div { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
-.so-cuerda { position: absolute; top: 10px; right: -40px; left: -40px; animation: so-mece .9s ease-in-out infinite; height: 12px; border: 3px solid #17324d; border-radius: 9px; background: repeating-linear-gradient(115deg, #e9b568 0, #e9b568 7px, #b87a3a 7px, #b87a3a 11px); }
-@keyframes so-mece { 50% { transform: translate(-7px, 3px); } }
-/* Cada toque da un tirón a la cuerda; si resbala, se va hacia el otro lado. */
-.so-medidor > .so-jala0 { animation: so-jala0 .3s ease-out; }
-.so-medidor > .so-jala1 { animation: so-jala1 .3s ease-out; }
-.so-medidor > .so-flojo { animation-direction: reverse; }
-@keyframes so-jala0 { 35% { transform: translate(24px, -4px); } 70% { transform: translateX(-6px); } }
-@keyframes so-jala1 { 35% { transform: translate(24px, -4px); } 70% { transform: translateX(-6px); } }
-/* Con toda la fuerza llega de un lado al otro. */
-.so-marca { position: absolute; top: 0; right: 44px; left: 0; height: 52px; transition: transform .25s; }
-.so-marca .so-panuelo { position: absolute; top: 2px; left: 0; width: 44px; height: 52px; }
-.so-movil .so-boton { position: relative; display: block; flex: none; width: 288px; height: 288px; margin: auto 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; touch-action: none; }
+.so-tiempo { position: relative; flex: none; width: 100%; height: 14px; margin-bottom: 10px; border: 3px solid #17324d; border-radius: 8px; background: #fff; }
+.so-tiempo i { position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 5px; background: #c9622b; transform: scaleX(0); transform-origin: 0 50%; }
+.so-tiempo s { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: #17324d; }
+.so-tiempo em { display: none; position: absolute; z-index: 3; top: 14px; left: 50%; width: 200px; margin-left: -100px; border: 3px solid #17324d; border-radius: 12px; background: #ffcf3f; color: #17324d; font: 400 20px/30px "Titan One", sans-serif; font-style: normal; }
+.so-rapido .so-tiempo em { display: block; animation: so-pop .25s ease-out; }
+
+/* El botón: apagado, hundido y gris; encendido, fuera, más grande y verde. */
+.so-movil .so-boton { position: relative; display: block; flex: 1 1 0; width: 100%; min-height: 200px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: #fff8e6; touch-action: none; }
 .so-movil .so-boton:active { transform: none; }
-.so-diana, .so-aro { position: absolute; top: 50%; left: 50%; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%; }
-.so-diana { border: 5px solid #17324d; background: #c9622b; box-shadow: inset 0 -10px 0 rgba(23, 50, 77, .25), 0 7px 0 rgba(23, 50, 77, .3); }
-/* El aro se ve por encima de la diana: cuando coinciden, es el momento. */
-.so-aro { z-index: 1; border: 10px solid #ffcf3f; box-shadow: 0 0 0 3px #17324d, inset 0 0 0 3px #17324d; transform: scale(1.35); }
-.so-ayuda .so-aro { border-width: 16px; }
-.so-boton b { position: absolute; z-index: 2; top: 50%; right: 0; left: 0; margin-top: -28px; color: #fff; font: 400 48px/56px "Titan One", sans-serif; text-shadow: 0 3px 0 #17324d; }
-.so-onda { position: absolute; top: 50%; left: 50%; width: 220px; height: 220px; margin: -110px 0 0 -110px; border: 14px solid #37a84e; border-radius: 50%; opacity: 0; animation: so-onda .35s ease-out; }
-.so-onda.so-mal { border-color: #d3313f; border-style: dashed; }
-@keyframes so-onda { from { opacity: 1; } to { opacity: 0; transform: scale(1.3); } }
-.so-movil .so-nota { flex: none; min-height: 34px; margin: 0 0 8px; font: 400 22px/34px "Titan One", sans-serif; color: #1f7a35; white-space: nowrap; }
-.so-movil .so-nota.so-mal { color: #d3313f; animation: so-resbala .25s; }
-@keyframes so-resbala { 30% { transform: translateX(8px); } 70% { transform: translateX(-6px); } }
+.so-cara { position: absolute; top: 8px; right: 12px; bottom: 8px; left: 12px; display: block; overflow: hidden; border: 5px solid #17324d; border-radius: 34px; background: #4b5662; box-shadow: inset 0 14px 0 rgba(23, 50, 77, .55); }
+.so-lleno { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #8796a6; border-top: 6px solid #fff8e6; transform: scaleY(0); transform-origin: 50% 100%; }
+.so-rayos, .so-octogono, .so-mano, .so-cara > b { display: none; position: absolute; }
+.so-mano { top: 12%; left: 5%; width: 90%; height: 46%; }
+.so-cara > b { right: 0; bottom: 11%; left: 0; font: 400 40px/1.2 "Titan One", sans-serif; text-shadow: 0 3px 0 #17324d; white-space: nowrap; }
+[data-e="espera"] .so-m-espera, [data-e="espera"] .so-t-espera { display: block; }
+
+[data-e="ya"] .so-cara { top: 0; right: 0; bottom: 12px; left: 0; border-width: 7px; background: #2fc04a; box-shadow: 0 12px 0 #17324d, inset 0 8px 0 rgba(255, 248, 230, .5); animation: so-salta-fuera .12s ease-out; }
+[data-e="ya"] .so-m-ya, [data-e="ya"] .so-t-ya, [data-e="ya"] .so-rayos { display: block; }
+.so-rayos { top: 50%; left: 50%; width: 520px; height: 520px; margin: -260px 0 0 -260px; opacity: .75; animation: so-gira 3s linear infinite; }
+[data-e="ya"] .so-t-ya { font-size: 66px; bottom: 9%; text-shadow: 0 5px 0 #17324d, 3px 0 0 #17324d, -3px 0 0 #17324d, 0 -3px 0 #17324d; }
+
+/* De mentira: otra forma, un octógono. */
+[data-e="quieto"] .so-cara { border-color: transparent; background: none; box-shadow: none; }
+[data-e="quieto"] .so-octogono { display: block; top: 0; left: 0; width: 100%; height: 100%; }
+[data-e="quieto"] .so-m-quieto, [data-e="quieto"] .so-t-quieto { display: block; }
+[data-e="quieto"] .so-t-quieto { bottom: 17%; color: #17324d; font-size: 36px; text-shadow: none; }
+.so-practica [data-e="quieto"] .so-t-quieto { font-size: 24px; }
+
+[data-e="resbala"] .so-cara { border-style: dashed; background: #d3313f; animation: so-resbala .25s; }
+[data-e="resbala"] .so-m-resbala, [data-e="resbala"] .so-t-resbala { display: block; }
+
+/* El golpe al tirar: se hunde y estalla. */
+.so-pum { display: none; position: absolute; z-index: 2; top: 50%; left: 50%; width: 180px; height: 180px; margin: -90px 0 0 -90px; border: 10px solid #ffcf3f; border-radius: 50%; color: #ffcf3f; font: 400 42px/160px "Titan One", sans-serif; text-shadow: 0 4px 0 #17324d; pointer-events: none; }
+.so-bien .so-pum { display: block; animation: so-pum .35s ease-out forwards; }
+.so-bien .so-cara { animation: so-golpe .2s ease-out; }
+@keyframes so-pum { from { transform: scale(.4); } 60% { opacity: 1; } to { opacity: 0; transform: scale(1.35); } }
+@keyframes so-golpe { 40% { transform: scale(.9); } }
+@keyframes so-pop { from { transform: scale(.4); } }
+@keyframes so-salta-fuera { from { transform: scale(.9); } }
+@keyframes so-gira { to { transform: rotate(360deg); } }
+@keyframes so-resbala { 30% { transform: translateX(10px); } 70% { transform: translateX(-8px); } }
+
+.so-movil .so-nota { flex: none; margin: 6px 0 4px; font: 400 18px/24px "Titan One", sans-serif; white-space: nowrap; }
 /* En la práctica comparte la pantalla con los botones. */
-.so-movil.so-practica .so-boton { width: 180px; height: 180px; }
-.so-practica .so-diana, .so-practica .so-aro, .so-practica .so-onda { width: 110px; height: 110px; margin: -55px 0 0 -55px; }
-.so-practica .so-boton b { margin-top: -20px; font-size: 26px; line-height: 40px; }
-.so-movil.so-practica .so-nota { min-height: 24px; margin: 4px 0 0; font-size: 17px; line-height: 24px; }
-@media (max-height: 640px) {
-  .so-movil .so-boton { width: 260px; height: 260px; }
-  .so-movil.so-practica .so-boton { width: 140px; height: 140px; }
-  .so-practica .so-diana, .so-practica .so-aro, .so-practica .so-onda { width: 84px; height: 84px; margin: -42px 0 0 -42px; }
-}
+.so-movil.so-practica .so-boton { min-height: 150px; }
+.so-practica .so-cara > b { bottom: 6%; font-size: 26px; }
+.so-practica [data-e="ya"] .so-t-ya { bottom: 5%; font-size: 36px; }
+.so-practica .so-mano { top: 6%; }
+.so-practica .so-pum { width: 120px; height: 120px; margin: -60px 0 0 -60px; font-size: 28px; line-height: 100px; }
+.so-movil.so-practica .so-nota { margin: 2px 0 0; font-size: 15px; line-height: 20px; }
 
 /* ───── La tele ───── */
 /* Los personajes están en la cuerda: la fila de siempre sobra. */
@@ -131,9 +142,20 @@
 @keyframes so-tirad0 { 40% { transform: translateX(2vmin) translateY(.8vmin); } }
 @keyframes so-tirad1 { 40% { transform: translateX(2vmin) translateY(.8vmin); } }
 
-.so-reloj { position: fixed; top: 12vmin; left: 50%; width: 50vmin; height: 3.4vmin; margin-left: -25vmin; overflow: hidden; border: .6vmin solid #17324d; border-radius: 2vmin; background: #fff8e6; }
-.so-reloj i { display: block; height: 100%; background: #ffcf3f; transform-origin: 0 50%; animation: so-reloj linear forwards; }
-@keyframes so-reloj { to { transform: scaleX(0); } }
+/* Las muescas, clavadas delante de la cuerda. */
+.so-muesca { z-index: 1; bottom: -8.4vmin; width: .9vmin; height: 3.4vmin; border: .35vmin solid #17324d; border-radius: .5vmin; background: #fff8e6; transform: translateX(-50%); }
+.so-linea > .so-muesca { left: 0; }
+.so-muesca.so-e0 { background: #ffb3c1; }
+.so-muesca.so-e1 { background: #b3ccff; }
+.so-muesca.so-centro { bottom: -10vmin; width: 1.6vmin; height: 6.6vmin; background: #ffcf3f; }
+
+.so-banderas { position: fixed; top: 11.5vmin; left: 50%; display: flex; width: 40vmin; margin-left: -20vmin; }
+.so-bandera { display: block; width: 8vmin; height: 9.3vmin; }
+.so-ahora { animation: so-ondea .8s ease-in-out infinite; transform-origin: 15% 90%; }
+.so-cartel { position: fixed; top: 22vmin; left: 50%; z-index: 2; margin: 0; padding: .6vmin 3vmin; border: .7vmin solid #17324d; border-radius: 3vmin; background: #fff8e6; color: #17324d; font: 400 5.4vmin/1.3 "Titan One", sans-serif; white-space: nowrap; transform: translateX(-50%); animation: so-cartel 1.6s ease-out forwards; }
+.so-cartel.so-e0 { box-shadow: 0 1.2vmin 0 #f0476b; }
+.so-cartel.so-e1 { box-shadow: 0 1.2vmin 0 #2f6fed; }
+@keyframes so-cartel { 0% { opacity: 0; transform: translateX(-50%) scale(.5); } 12%, 80% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: 0; transform: translateX(-50%) scale(1); } }
 
 @media (orientation: portrait) {
   .so-campo { --pies: 52vmin; }
@@ -143,24 +165,35 @@
   .so-nombre { max-width: 28vmin; font-size: 5.2vmin; }
   /* En 2 contra 2 no caben a la misma altura. */
   .so-nombre.so-i1 { top: 11vmin; }
-  .so-reloj { top: 30vmin; width: 70vmin; height: 5vmin; margin-left: -35vmin; }
+  .so-banderas { top: 28vmin; width: 60vmin; margin-left: -30vmin; }
+  .so-bandera { width: 12vmin; height: 14vmin; }
+  .so-cartel { top: 45vmin; font-size: 6vmin; }
+  .so-muesca { width: .5vmin; border-width: .2vmin; }
 }
 
 /* ───── Demostración ───── */
 .so-demo { display: flex; flex-direction: column; align-items: center; }
-.so-demo-aro { position: relative; width: 30vmin; height: 20vmin; }
-.so-demo .so-diana, .so-demo .so-aro { width: 11vmin; height: 11vmin; margin: -5.5vmin 0 0 -5.5vmin; border-width: .8vmin; }
-.so-demo .so-aro { border-width: 1.2vmin; box-shadow: 0 0 0 .4vmin #17324d; animation: so-cierra 1s linear infinite; }
-.so-demo-aro svg { position: absolute; z-index: 2; top: 10vmin; left: 17vmin; width: 8vmin; height: 10.6vmin; animation: so-dedo 1s linear infinite; }
-@keyframes so-cierra { 0% { transform: scale(1.8); } 80%, 100% { transform: scale(1); } }
-@keyframes so-dedo { 0%, 55% { transform: translate(0, 0); } 80%, 88% { transform: translate(-3vmin, -3vmin); } 100% { transform: translate(0, 0); } }
+.so-demo-botones { display: flex; }
+.so-demo-botones > div { position: relative; width: 24vmin; height: 19vmin; margin: 0 3vmin; }
+.so-demo-botones i { position: absolute; top: 0; right: 0; left: 0; display: block; height: 16vmin; overflow: hidden; border: .8vmin solid #17324d; border-radius: 4vmin; color: #fff8e6; font: 400 5.4vmin/14.4vmin "Titan One", sans-serif; font-style: normal; text-align: center; text-shadow: 0 .4vmin 0 #17324d; }
+.so-demo-apagado { background: #4b5662; box-shadow: inset 0 1.6vmin 0 rgba(23, 50, 77, .55); }
+.so-demo-apagado u { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #8796a6; border-top: .6vmin solid #fff8e6; transform-origin: 50% 100%; animation: so-demo-llena 2s linear infinite; }
+.so-demo-verde { background: #2fc04a; box-shadow: 0 1.4vmin 0 #17324d; opacity: 0; animation: so-demo-verde 2s linear infinite; }
+.so-demo-rojo { background: #d3313f; font-size: 10vmin !important; opacity: 0; animation: so-demo-rojo 2s linear infinite; }
+.so-dedo { position: absolute; z-index: 2; top: 10vmin; left: 14vmin; width: 7vmin; height: 9.3vmin; animation: so-dedo 2s linear infinite; }
+.so-demo-no .so-dedo { animation-name: so-dedo-no; }
+@keyframes so-demo-llena { 0% { transform: scaleY(0); } 55%, 100% { transform: scaleY(1); } }
+@keyframes so-demo-verde { 0%, 54% { opacity: 0; transform: scale(.9); } 55%, 74% { opacity: 1; transform: scale(1.1); } 75%, 100% { opacity: 0; transform: scale(1); } }
+@keyframes so-demo-rojo { 0%, 39% { opacity: 0; } 40%, 70% { opacity: 1; } 71%, 100% { opacity: 0; } }
+@keyframes so-dedo { 0%, 58% { transform: translate(0, 0); } 70%, 76% { transform: translate(-4vmin, -4vmin); } 90%, 100% { transform: translate(0, 0); } }
+@keyframes so-dedo-no { 0%, 25% { transform: translate(0, 0); } 40%, 48% { transform: translate(-4vmin, -4vmin); } 65%, 100% { transform: translate(0, 0); } }
 .so-demo-cuerda { position: relative; width: 60vmin; height: 9vmin; overflow: hidden; }
-.so-demo-cuerda > div { position: absolute; top: 0; left: 50%; width: 0; height: 100%; animation: so-demo-tira 1s ease-out infinite; }
+.so-demo-cuerda > div { position: absolute; top: 0; left: 50%; width: 0; height: 100%; animation: so-demo-tira 2s ease-out infinite; }
 .so-demo .so-soga { top: 1vmin; left: -40vmin; width: 80vmin; height: 2.4vmin; }
 .so-demo .so-nudo { top: 0; left: -3.5vmin; width: 7vmin; height: 8.2vmin; }
-@keyframes so-demo-tira { 0%, 79% { transform: translateX(3vmin); } 90%, 100% { transform: translateX(-3vmin); } }
+@keyframes so-demo-tira { 0%, 69% { transform: translateX(3vmin); } 76%, 100% { transform: translateX(-3vmin); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .so-campo *, .so-cuerda, .so-medidor > div, .so-onda, .so-movil .so-nota.so-mal { animation: none !important; }
-  .so-salpica, .so-onda, .so-polvo { display: none; }
+  .so-campo *, .so-boton *, .so-rapido .so-tiempo em, .so-ahora { animation: none !important; }
+  .so-salpica, .so-polvo { display: none; }
 }

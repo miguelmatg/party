@@ -5,7 +5,7 @@ import type { Nivel } from './ajustes.ts';
 
 /*
  * En «En punto» la música ayudaría a contar, en «Eco» taparía los tambores,
- * en «La soga» marca el aro y en «Vaqueros» se espera la campana. */
+ * en «La soga» marca el botón y en «Vaqueros» se espera la campana. */
 const SIN_MUSICA = ['en-punto', 'eco', 'soga', 'vaqueros'];
 
 /** La música de cada fase y si va más floja. */

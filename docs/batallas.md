@@ -47,13 +47,18 @@ Nueve sitios del pueblo en una rejilla de 3×3: barril, carro, arbusto, pozo, pu
 
 ## La soga (`soga`, #c9622b) · 1v1, 2v2
 
-- **Móvil**: una cuerda y un aro que late al ritmo. Hay que tocar cuando el aro se cierra. 15 s, acelerando de 90 a 150 pulsos. Cada toque a tiempo tira; fuera de tiempo, resbala. Tocar sin parar no sirve.
-- **Jugada**: `{ fuerza }`, de 0 a 100. **Gana** el equipo con más fuerza media; si empatan, el de quien cayó en la casilla.
-- **Pantalla**: a toda pantalla, con público de papel: los dos equipos tirando de una cuerda sobre un charco, que se mueve en vivo según los toques que llegan. Al acabar, el que pierde cae al charco (eso es el revelado, 2,5 s).
-- **Ayuda**: el margen para acertar es 1,6 veces más ancho (176 ms en vez de 110), y cada resbalón resta más, para que tocar a ritmo fijo no pase de 40.
-- Quien sale de la sala no cuenta en la media de su equipo. Si un móvil no llega a mandar su jugada (bloqueado), cuenta la última fuerza que mandó en vivo.
-- **Práctica**: el mismo aro, sin límite.
-- Música callada: el ritmo es el del aro. El móvil da un golpe suave en cada pulso.
+- **Móvil**: un botón que ocupa casi toda la pantalla. **Apagado** (gris, hundido, «Espera…») se va llenando por abajo y, al llegar al borde, se **enciende** (verde, fuera, «¡TIRA!»). La señal es solo visual y cada móvil la lleva con su reloj. Encendido, tocar tira, una vez: cuanto antes, más (entero hasta 180 ms; baja hasta la mitad). Apagado, **resbala**: rojo, 700 ms bloqueado y se pierde el encendido que empiece mientras; seguir tocando alarga el bloqueo, así que aporrear no da nada.
+- **Ritmo**: 20 s en 5 tramos de 4 s, encendiéndose cada 1300, 1100, 950, 800 y 650 ms (±8 %), el 45 % de ese tiempo y nunca menos de 330 ms. Al cambiar de tramo: «¡Más rápido!».
+- **Nivel** (`reto(azar, vez, nivel)`): fácil, 20 % más lento; difícil, 12 % más rápido y tres encendidos de mentira (octógono amarillo, «¡Quieto!») en los que tocar es resbalar.
+- **Jugada**: `{ tramos: [n,n,n,n,n] }`, de 0 a 100. En cada tramo gana el equipo con más fuerza media (menos de 2, empate) y la cuerda avanza una muesca hacia él; el último vale dos. **Gana** quien tenga la cuerda de su lado; en medio, quien más sume; si empatan, quien cayó en la casilla.
+- **En vivo**: `{ tramos, k, tira }` (`k`: tramos cerrados), dos por segundo como mucho.
+- **Pantalla**: a toda pantalla, con público de papel y los dos equipos tirando sobre un charco. Muescas en el suelo y cinco banderitas que se pintan de quien gana cada tramo. La cuerda se mueve un poco en vivo y al cerrar el tramo se asienta en su muesca, con un cartel. Al acabar, el que pierde cae al charco (el revelado, 2,5 s).
+- **Ayuda**: encendido el 70 % del tiempo, un toque tarde vale al menos 0,75 (también 200 ms después de apagarse), sin encendidos de mentira, y un resbalón suelto bloquea solo 250 ms sin costar el siguiente (dos en menos de 1,4 s van como sin ayuda).
+- Con 250±60 ms un adulto saca 91; una peque con ayuda (550±150 ms y un toque de más cada cuatro) le gana el 35 % (fácil 57 %, difícil 21 %).
+- Quien sale de la sala no cuenta en la media de su equipo. Si un móvil no llega a mandar su jugada (bloqueado), cuenta lo último que mandó en vivo.
+- **Práctica**: el mismo botón al ritmo lento, sin fin.
+- **Demo**: el botón se llena, se enciende y el dedo toca; otro dedo toca apagado y sale ✗.
+- Música callada.
 
 ## Vaqueros (`vaqueros`, #a5522d) · 1v1
 
