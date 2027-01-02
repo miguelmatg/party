@@ -66,3 +66,5 @@ Para añadir un juego basta con su archivo y una línea en el catálogo.
 - **Miniatura**: lo que ha hecho cada uno, en su tarjeta del resultado de la pantalla.
 - **Jugada nula** (`nula(jugada, reto)`): ha jugado pero no puntúa (en «En punto», pasarse). Va detrás de quienes sí, con 0 y su `texto`, y en una batalla cuenta como no haber terminado.
 - **Solo el primero** (`soloElPrimero`): con la primera jugada buena se acaba el juego. Los demás, 0 y `sinTerminar`.
+- **Conjunta** (`conjunta(jugadas, reto)`): lo de cada uno depende de lo de todos. Al puntuar se llama una vez con las jugadas válidas y devuelve la nota y el texto de cada una (en lugar de `nota` y `texto`); con nota `null` no se puntúa.
+- **Revelado de todos** (`RevelaTodos` y `revelaTodosMs`, con `conjunta`): si hay alguna jugada, la pantalla lo enseña antes de las tarjetas. Mientras tanto los móviles dicen «Mira la pantalla» y no hay «Seguir». Las jugadas se guardan en el turno, así que salir a medias no lo cambia; si la pantalla se recarga, va directa a los resultados.

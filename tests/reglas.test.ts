@@ -640,3 +640,65 @@ test('solo el primero: la primera jugada buena acaba el juego', () => {
     ['c', 10, enPunto.texto(9000)], ['b', 10, 'true 10'], ['a', 0, enPunto.texto(12000)], ['d', 0, 'Sin acertar'],
   ]);
 });
+
+/* Inventado: gana quien dice un número que nadie más ha dicho; el menor de ellos, primero. */
+const raros = {
+  ...enPunto, revelaTodosMs: 5000,
+  nota: () => { throw new Error('con conjunta no se usa'); },
+  conjunta: (jugadas: { id: string; jugada: number }[]) => {
+    const salida: Record<string, { nota: number | null; texto: string }> = {};
+    for (const x of jugadas) {
+      const solo = jugadas.filter((y) => y.jugada === x.jugada).length === 1;
+      salida[x.id] = { nota: solo ? x.jugada : null, texto: solo ? `Solo: ${x.jugada}` : `Repetido: ${x.jugada}` };
+    }
+    return salida;
+  },
+};
+const raros4 = (juego: object = raros) => {
+  const m = mesa();
+  const hacer = m.hacer;
+  m.hacer = (a) => hacer({ ...a, juego } as Accion);
+  ['a', 'b', 'c', 'd'].forEach((id) => m.entra(id));
+  m.de('a', { t: 'ayudas', id: 'b', si: true });
+  m.de('a', { t: 'ayudas', id: 'c', si: true });
+  m.empezar(); m.aJugar();
+  return m;
+};
+
+test('conjunta: una sola llamada con las jugadas válidas, y con su nota y su texto', () => {
+  let llamadas = 0;
+  const m = raros4({ ...raros, conjunta: (j: { id: string; jugada: number }[]) => { llamadas++; assert.deepEqual(j.map((x) => x.id), ['a', 'b', 'c']); return raros.conjunta(j); } });
+  m.juega('a', 7000); m.juega('b', 3000); m.juega('c', 7000); m.juega('d', null);
+  assert.equal(llamadas, 1);
+  assert.deepEqual(m.p.resultados.map((r) => [r.id, r.puesto, r.puntos, r.texto]), [
+    ['b', 1, 12, 'Solo: 3000'], ['a', 2, 0, 'Repetido: 7000'], ['c', 2, 0, 'Repetido: 7000'], ['d', 2, 0, 'No ha terminado'],
+  ]);
+  assert.equal(m.yo('b').puntos, 12);
+  assert.equal(m.yo('c').puntos, 0, 'sin puntuar no hay ni ayuda');
+});
+
+test('conjunta: el revelado guarda las jugadas, no deja seguir y aguanta que alguien salga', () => {
+  const m = raros4();
+  m.juega('a', 1); m.juega('b', 2); m.juega('c', 3); m.juega('d', 4);
+  assert.equal(m.p.turno!.revela, 5000);
+  m.toca('seguir');
+  assert.equal(m.p.fase, 'resultado');
+  m.de('d', { t: 'salir' });
+  assert.deepEqual(m.p.turno!.conjuntas!.map((x) => x.id), ['a', 'b', 'c', 'd']);
+  m.hacer({ t: 'revelado', n: 0 });
+  assert.equal(m.p.turno!.revela, undefined);
+});
+
+test('conjunta: sin ninguna jugada no hay revelado, y al recargar se va a los resultados', () => {
+  const m = raros4();
+  ['a', 'b', 'c', 'd'].forEach((id) => m.juega(id, null));
+  assert.equal(m.p.fase, 'resultado');
+  assert.equal(m.p.turno!.revela, undefined);
+  const otra = raros4();
+  ['a', 'b', 'c', 'd'].forEach((id) => otra.juega(id, 5));
+  otra.p = JSON.parse(JSON.stringify(otra.p));
+  otra.hacer({ t: 'recargada' });
+  assert.equal(otra.p.fase, 'resultado');
+  assert.equal(otra.p.turno!.revela, undefined);
+  assert.equal(otra.p.resultados.length, 4);
+});

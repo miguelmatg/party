@@ -25,7 +25,7 @@ export function alDespertar(oye: (despierto: boolean) => void): () => void;
 
 ## Qué suena
 
-- **Música**: `sala` en la sala; `tablero` en tirada y mueve; `juego` en la prueba, el juego y el resultado, más floja fuera del juego; `final` en el podio. Callada en la cuenta atrás, en el juego de En punto (ayudaría a contar) y en el de Eco.
+- **Música**: `sala` en la sala; `tablero` en tirada y mueve; `juego` en la prueba, el juego y el resultado, más floja fuera del juego; `final` en el podio. Callada en la cuenta atrás, en el juego de En punto (ayudaría a contar), en el de Eco, en La soga y en Vaqueros.
 - **Efectos**: los pasos suben de tono casilla a casilla. Las monedas suenan una por una, hasta cinco.
 - Nada repite el mismo efecto más de una vez cada 60 ms. Qué suena en cada momento está en `src/sonido/guion.ts`. Los tambores del escenario de Eco no suenan, y en En punto tampoco el «hecho». Con el audio dormido, el primer gesto solo lo despierta. El móvil suspende el suyo tras cada sonido. Solo hay dos músicas decodificadas a la vez, y con la música apagada no se descarga.
 

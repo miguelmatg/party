@@ -41,6 +41,8 @@ export interface Turno {
   ultimo?: Record<string, unknown>;
   /** En los duelos: quién ha ganado, al puntuar. */
   desenlace?: Desenlace;
+  /** Con `conjunta`: las jugadas que se puntuaron, para revelarlas aunque alguien se vaya. */
+  conjuntas?: { id: string; jugada: unknown }[];
   /** Milisegundos de revelado; está solo mientras la pantalla lo enseña. */
   revela?: number;
 }

@@ -1,0 +1,154 @@
+/* «Vaqueros»: el móvil en píxeles y la pantalla grande en vmin. */
+.vq-campana, .vq-flor { display: block; width: 100%; height: 100%; }
+
+/* ───── Móvil ───── */
+.vq-movil { display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 360px; margin: 0 auto; text-align: center; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.vq-movil > * { flex: none; }
+.vq-tres { display: flex; margin: 0 -3px 10px; padding: 0; list-style: none; }
+.vq-tres li { flex: 1; margin: 0 3px; padding: 2px 0 4px; border: 3px solid #17324d; border-radius: 12px; background: #fff; }
+.vq-tres small { display: block; font: 900 13px/18px "Sofia Sans", sans-serif; }
+.vq-tres b { display: block; font: 400 18px/24px "Titan One", sans-serif; white-space: nowrap; }
+.vq-tres .vq-este { background: #ffcf3f; }
+.vq-tres .vq-bien { background: #b6f0a0; }
+.vq-tres .vq-mal { background: #ffc2cf; }
+.movil .vq-escena { position: relative; display: block; width: 100%; height: 330px; margin: 0; padding: 0; overflow: hidden; border: 4px solid #17324d; border-radius: 22px; background: #a9dcf5; box-shadow: 0 5px 0 #17324d; color: #17324d; touch-action: none; }
+.movil .vq-escena:active { transform: none; }
+.vq-desierto { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.vq-senal, .vq-tiempo { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.vq-senal { background: #ffcf3f; }
+.vq-senal .vq-campana { width: 170px; height: 170px; animation: vq-tolon .3s ease-in-out infinite; }
+.vq-senal b { font: 400 72px/80px "Titan One", sans-serif; }
+@keyframes vq-tolon { 25% { transform: rotate(12deg); } 75% { transform: rotate(-12deg); } }
+.vq-tiempo b { min-width: 180px; padding: 6px 14px; border: 4px solid #17324d; border-radius: 20px; background: #b6f0a0; box-shadow: 0 5px 0 #17324d; font: 400 44px/56px "Titan One", sans-serif; animation: vq-pum .3s cubic-bezier(.3, 1.6, .5, 1); }
+.vq-tiempo.vq-mal b { background: #ffc2cf; }
+.vq-tiempo .vq-flor { width: 110px; height: 110px; margin-bottom: 8px; animation: vq-pum .4s cubic-bezier(.3, 1.8, .5, 1); }
+@keyframes vq-pum { from { transform: scale(.3); opacity: 0; } }
+.vq-muestra { position: absolute; top: 12px; left: 12px; width: 70px; height: 70px; }
+.vq-amago { position: absolute; bottom: 6px; left: -80px; animation: vq-cruza .7s linear both; }
+.vq-amago > div { width: 70px; height: 60px; }
+.vq-amago svg { display: block; width: 100%; height: 100%; }
+.vq-planta > div { width: 60px; animation: vq-gira .7s linear; }
+.vq-gallina > div { animation: vq-brinca .18s ease-in-out infinite; }
+@keyframes vq-cruza { to { transform: translateX(440px); } }
+@keyframes vq-gira { to { transform: rotate(720deg); } }
+@keyframes vq-brinca { 50% { transform: translateY(-10px); } }
+.movil .vq-nota { min-height: 28px; margin: 10px 0 4px; font: 400 18px/28px "Titan One", sans-serif; white-space: nowrap; }
+.movil .vq-nota.vq-roja { color: #d3313f; }
+.movil .vq-boton { height: 52px; margin: 4px 0 6px; border: 3px solid #17324d; border-radius: 20px; background: #37a84e; box-shadow: 0 5px 0 #17324d; color: #fff; font-size: 22px; }
+.movil .vq-practica .vq-escena { height: 250px; }
+.vq-practica .vq-senal .vq-campana { width: 130px; height: 130px; }
+.vq-practica .vq-senal b { font-size: 56px; line-height: 62px; }
+@media (max-height: 640px) {
+  .vq-tres { margin-bottom: 8px; }
+  .movil .vq-escena { height: 270px; }
+  .vq-senal .vq-campana { width: 130px; height: 130px; }
+  .movil .vq-nota { margin: 8px 0 2px; font-size: 16px; }
+  .movil .vq-practica .vq-escena { height: 170px; }
+  .vq-practica .vq-senal .vq-campana { width: 90px; height: 90px; }
+  .vq-practica .vq-senal b { font-size: 40px; line-height: 46px; }
+  .vq-practica .vq-tiempo .vq-flor { width: 70px; height: 70px; }
+  .vq-practica .vq-tiempo b { font-size: 32px; line-height: 40px; }
+  .movil .vq-practica .vq-boton { height: 42px; font-size: 19px; }
+}
+
+/* ───── El vaquero: todo en tantos por ciento de su caja, de 380 × 460 ───── */
+.vq-tipo { position: relative; }
+.vq-tipo > * { position: absolute; display: block; }
+.vq-tipo img { top: 0; left: 0; width: 100%; height: 100%; }
+.vq-sombrero { top: 7%; left: 15%; width: 70%; height: 34%; }
+.vq-calzon, .vq-pantalon { top: 68%; left: 32%; width: 36%; height: 20%; }
+.vq-pistola { top: 64%; left: 64%; width: 36%; height: 21%; }
+.vq-pantalla .vq-lado0 .vq-pistola { left: 0; transform: scaleX(-1); }
+.vq-rev .vq-lado1 .vq-pistola { left: 0; transform: scaleX(-1); }
+
+/* ───── Pantalla y demostración ───── */
+.vq-pantalla, .vq-demo { display: flex; align-items: center; justify-content: center; }
+.juego .vq-pantalla { margin: auto 0; }
+.vq-plaza { --u: 1.3vmin; position: relative; flex: none; width: calc(var(--u) * 48); height: calc(var(--u) * 28); overflow: hidden; border: .6vmin solid #17324d; border-radius: 3vmin; background: #ffb978; box-shadow: 0 1.2vmin 0 rgba(23, 50, 77, .35); }
+.vq-sol { position: absolute; top: calc(var(--u) * 4); left: calc(var(--u) * 17.4); width: calc(var(--u) * 12); height: calc(var(--u) * 12); border-radius: 50%; background: #ffcf3f; }
+.vq-plaza .vq-suelo { position: absolute; right: 0; bottom: 0; left: 0; height: calc(var(--u) * 6); border-top: .6vmin solid #17324d; background: #f3cd80; }
+.vq-plaza .vq-tipo { position: absolute; bottom: 0; width: calc(var(--u) * 22); height: calc(var(--u) * 26.6); }
+.vq-plaza .vq-lado0 { left: calc(var(--u) * 5); }
+.vq-plaza .vq-lado1 { right: calc(var(--u) * 5); }
+.vq-rueda { position: absolute; bottom: calc(var(--u) * 1); left: calc(var(--u) * -8); width: calc(var(--u) * 6); height: calc(var(--u) * 6); animation: vq-pasea 5s linear infinite; }
+.vq-rueda div, .vq-rueda svg { display: block; width: 100%; height: 100%; }
+.vq-rueda div { animation: vq-gira 2.5s linear infinite; }
+@keyframes vq-pasea { to { transform: translateX(1067%); } }
+@media (orientation: portrait) { .vq-plaza { --u: 1.9vmin; } }
+
+.vq-carta { position: relative; flex: none; width: 23vmin; height: 27vmin; margin: 0 1vmin; overflow: hidden; border: .6vmin solid #17324d; border-radius: 3vmin; background: #a9dcf5; box-shadow: 0 1.2vmin 0 rgba(23, 50, 77, .35); }
+.vq-d-campana { position: absolute; top: 2vmin; left: 5vmin; width: 13vmin; height: 13vmin; animation: vq-d-campana 4s infinite; }
+.vq-d-dedo { position: absolute; top: 14vmin; left: 9vmin; width: 8vmin; height: 11vmin; animation: vq-d-dedo 4s infinite; }
+.vq-d-si, .vq-d-no { position: absolute; right: 1vmin; bottom: 0; color: #fff; font: 400 9vmin/11vmin "Titan One", sans-serif; text-shadow: 0 .6vmin 0 #17324d, .4vmin 0 0 #17324d, -.4vmin 0 0 #17324d, 0 -.4vmin 0 #17324d; animation: vq-d-si 4s infinite; }
+.vq-d-si { color: #7be06a; }
+.vq-d-no { color: #f0476b; animation-name: vq-d-no; }
+.vq-d-flor { position: absolute; top: 4vmin; left: 2vmin; width: 10vmin; height: 10vmin; animation: vq-d-flor 4s infinite; }
+.vq-d-despues { top: 1vmin; left: 12vmin; width: 9vmin; height: 9vmin; animation-name: vq-d-despues; }
+.vq-d-pronto { animation-name: vq-d-pronto; }
+@keyframes vq-d-campana { 0%, 39% { opacity: 0; transform: scale(.3); } 45% { opacity: 1; transform: rotate(14deg) scale(1.15); } 52% { transform: rotate(-14deg); } 60%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes vq-d-dedo { 0%, 45% { transform: translate(5vmin, 9vmin); } 56% { transform: none; } 60% { transform: translateY(-2vmin) scale(.9); } 66%, 92% { transform: none; } 100% { transform: translate(5vmin, 9vmin); } }
+@keyframes vq-d-si { 0%, 59% { opacity: 0; transform: scale(.3); } 66%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes vq-d-pronto { 0%, 8% { transform: translate(5vmin, 9vmin); } 19% { transform: none; } 23% { transform: translateY(-2vmin) scale(.9); } 30%, 92% { transform: none; } 100% { transform: translate(5vmin, 9vmin); } }
+@keyframes vq-d-flor { 0%, 22% { opacity: 0; transform: scale(.2); } 30% { opacity: 1; transform: scale(1.2); } 36%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes vq-d-despues { 0%, 44% { opacity: 0; } 52%, 92% { opacity: .55; } 100% { opacity: 0; } }
+@keyframes vq-d-no { 0%, 30% { opacity: 0; transform: scale(.3); } 38%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+/* ───── Revelado ───── */
+/* A toda pantalla; lo que pasa va en un cuadro de 100 × 100 vmin en el centro. */
+.vq-rev { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 3; overflow: hidden; background: #ffb978; color: #17324d; text-align: center; }
+.vq-rev .feria { z-index: 1; background: none; }
+.vq-escenario { position: absolute; top: 50%; left: 50%; width: 100vmin; height: 100vmin; margin: -50vmin 0 0 -50vmin; }
+.vq-escenario > * { position: absolute; }
+.vq-escenario > .vq-sol { top: 34vmin; left: 34vmin; width: 32vmin; height: 32vmin; background: #fff1b8; }
+.vq-escenario > .vq-suelo { top: 66vmin; right: -100vmin; left: -100vmin; height: 120vmin; border-top: .8vmin solid #17324d; background: #f3cd80; }
+.vq-rotulo { z-index: 5; top: 14vmin; left: 0; width: 100vmin; margin: 0; color: #fff; font: 400 10vmin/13vmin "Titan One", sans-serif; white-space: nowrap; text-shadow: 0 .8vmin 0 #17324d, .4vmin 0 0 #17324d, -.4vmin 0 0 #17324d, 0 -.4vmin 0 #17324d; animation: vq-pum .35s cubic-bezier(.3, 1.6, .5, 1); }
+.vq-rotulo.vq-largo { font-size: 7vmin; }
+.vq-r-campana { z-index: 4; top: 24vmin; left: 39vmin; width: 22vmin; animation: vq-pum .15s; }
+.vq-r-campana .vq-campana { width: 22vmin; height: 22vmin; animation: vq-tolon .3s ease-in-out infinite; }
+.vq-r-campana b { display: block; color: #fff; font: 400 9vmin/11vmin "Titan One", sans-serif; text-shadow: 0 .8vmin 0 #17324d, .4vmin 0 0 #17324d, -.4vmin 0 0 #17324d, 0 -.4vmin 0 #17324d; }
+
+.vq-rival { top: 35vmin; width: 34vmin; }
+.vq-r0 { left: 6vmin; }
+.vq-r1 { left: 60vmin; }
+.vq-rival .vq-tipo { width: 34vmin; height: 41.2vmin; }
+.vq-rival p { margin: 0; }
+.vq-nombre { overflow: hidden; color: #17324d; font: 900 3.6vmin/5vmin "Sofia Sans", sans-serif; white-space: nowrap; text-overflow: ellipsis; }
+.vq-puntos { display: flex; justify-content: center; }
+.vq-puntos i { width: 4.4vmin; height: 4.4vmin; margin: 0 .8vmin; border: .6vmin solid #17324d; border-radius: 50%; background: #fff8e6; }
+.vq-puntos .vq-lleno { background: #37a84e; animation: vq-pum .4s cubic-bezier(.3, 1.8, .5, 1); }
+.vq-rival .vq-marca { display: inline-block; margin-top: 1.2vmin; padding: 0 2.4vmin; border: .6vmin solid #17324d; border-radius: 2.4vmin; background: #fff8e6; font: 400 5vmin/7.4vmin "Titan One", sans-serif; animation: vq-pum .3s; }
+.vq-rival .vq-mejor { background: #b6f0a0; }
+.vq-tablas { top: 40vmin; left: 0; width: 100vmin; margin: 0; color: #fff; font: 400 8vmin/10vmin "Titan One", sans-serif; text-shadow: 0 .8vmin 0 #17324d; animation: vq-pum .3s; }
+
+.vq-r-flor { position: absolute; z-index: 3; top: 22vmin; width: 10vmin; height: 10vmin; animation: vq-pum .4s .35s both cubic-bezier(.3, 1.8, .5, 1); }
+.vq-r0 .vq-r-flor { left: 29vmin; }
+.vq-r1 .vq-r-flor { left: -5vmin; }
+
+/* El corcho sale de la boca de la pistola y le da en la cabeza al de enfrente. */
+.vq-corcho { position: absolute; z-index: 4; top: 27.6vmin; width: 4vmin; height: 3.4vmin; animation: vq-sale .3s linear; }
+.vq-corcho i { display: block; height: 100%; border: .5vmin solid #17324d; border-radius: 1vmin; background: #d99a55; }
+.vq-r0 .vq-corcho { left: 32vmin; transform: translate(40vmin, -12vmin) rotate(200deg); }
+.vq-r1 .vq-corcho { left: -2vmin; transform: translate(-40vmin, -12vmin) rotate(-200deg); }
+.vq-r0 .vq-choca { transform: translate(12vmin, 14vmin) rotate(150deg); }
+.vq-r1 .vq-choca { transform: translate(-12vmin, 14vmin) rotate(-150deg); }
+@keyframes vq-sale { from { transform: none; } }
+
+.vq-retrocede.vq-r0 .vq-tipo { animation: vq-culata0 .3s ease-out; }
+.vq-retrocede.vq-r1 .vq-tipo { animation: vq-culata1 .3s ease-out; }
+@keyframes vq-culata0 { 35% { transform: translateX(-2vmin) rotate(-5deg); } }
+@keyframes vq-culata1 { 35% { transform: translateX(2vmin) rotate(5deg); } }
+.vq-herido .vq-tipo { animation: vq-golpe .4s ease-in-out; }
+@keyframes vq-golpe { 30% { transform: translateY(2vmin) scale(1.08, .9); } 65% { transform: translateY(-1vmin); } }
+/* Sin sombrero; y, al perder del todo, sin pantalones. */
+.vq-rival .vq-sombrero, .vq-rival .vq-pantalon { transition: transform .45s cubic-bezier(.3, .9, .5, 1); }
+.vq-herido.vq-r0 .vq-sombrero, .vq-pierde.vq-r0 .vq-sombrero { transform: translate(-9vmin, -11vmin) rotate(-55deg); }
+.vq-herido.vq-r1 .vq-sombrero, .vq-pierde.vq-r1 .vq-sombrero { transform: translate(9vmin, -11vmin) rotate(55deg); }
+.vq-pierde .vq-pantalon { transform: translateY(6vmin) scale(1.25, .55); }
+.vq-gana .vq-tipo { animation: vq-salta .5s ease-in-out infinite; }
+@keyframes vq-salta { 50% { transform: translateY(-4vmin); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .vq-movil *, .vq-rev *, .vq-pantalla *, .vq-demo * { animation: none !important; transition: none !important; }
+  .vq-amago { left: 20px; }
+  .vq-rueda { left: 17%; }
+}

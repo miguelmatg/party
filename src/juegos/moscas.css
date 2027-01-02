@@ -1,0 +1,98 @@
+/* «Moscas»: el móvil en píxeles y la pantalla grande en unidades de pantalla. */
+.mo-movil { width: 100%; max-width: 360px; margin: 0 auto; }
+.mo-movil svg { display: block; width: 100%; height: 100%; }
+
+.mo-marcador { display: flex; align-items: center; height: 34px; margin-bottom: 6px; }
+.mo-cuenta { display: flex; align-items: center; font-family: "Titan One", sans-serif; font-size: 22px; font-variant-numeric: tabular-nums; }
+.mo-cuenta svg { width: 30px; height: 30px; }
+.mo-movil .mo-cuenta svg { width: 30px; height: 30px; }
+.mo-cuenta b { min-width: 30px; font-weight: 400; text-align: center; }
+.mo-picotazos b { color: #d3313f; }
+.mo-tiempo { flex: 1; height: 14px; margin: 0 8px; overflow: hidden; border: 3px solid #17324d; border-radius: 8px; background: #fff8e6; }
+.mo-tiempo i { display: block; width: 100%; height: 100%; background: #6b8e23; transform-origin: 0 50%; animation: mo-tiempo linear both; }
+@keyframes mo-tiempo { to { transform: scaleX(0); } }
+
+.mo-tablero { position: relative; width: 100%; height: 400px; height: calc(100vh - 220px); min-height: 220px; max-height: 400px; overflow: hidden; border: 4px solid #17324d; border-radius: 22px; background: #fff8e6; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.mo-practica .mo-tablero { height: calc(100vh - 352px); min-height: 200px; }
+@media (max-width: 360px) { .mo-tablero { max-height: 360px; } }
+.mo-movil .mo-fondo { position: absolute; top: 0; left: 0; pointer-events: none; }
+
+.mo-bicho { position: absolute; width: 66px; height: 66px; margin: -33px 0 0 -33px; pointer-events: none; }
+.mo-bicho > div { width: 100%; height: 100%; }
+.mo-vivo { width: 100%; height: 100%; animation: mo-posa .18s ease-out; }
+@keyframes mo-posa { from { transform: scale(1.8); opacity: 0; } }
+.mo-alas { transform-origin: 32px 34px; animation: mo-aleteo .16s ease-in-out infinite alternate; }
+@keyframes mo-aleteo { to { transform: scaleX(.86); } }
+.mo-plasta { animation: mo-plasta .6s ease-out both; }
+@keyframes mo-plasta { 0% { transform: scale(.7); } 15% { transform: scale(1.2); } 30%, 75% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+.mo-enfado { animation: mo-enfado .6s ease-in both; }
+@keyframes mo-enfado { 0% { transform: scale(1.4); } 25% { transform: scale(1.4) rotate(-20deg); } 45% { transform: scale(1.4) rotate(20deg); } 100% { transform: translateY(-90px) scale(1); opacity: 0; } }
+
+/* El golpe: la paleta cae donde se toca. */
+.mo-golpe { position: absolute; z-index: 2; width: 64px; height: 104px; margin: -32px 0 0 -32px; pointer-events: none; transform-origin: 50% 100%; animation: mo-golpe .22s ease-out both; }
+@keyframes mo-golpe { 0% { transform: rotate(25deg) scale(1.35); opacity: .4; } 40%, 75% { transform: rotate(0) scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+
+.mo-hinchada { position: absolute; z-index: 3; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: rgba(211, 49, 63, .28); pointer-events: none; }
+.mo-hinchada svg { flex: none; width: 128px; height: 160px; margin-bottom: -6px; transform-origin: 50% 100%; animation: mo-hincha .35s cubic-bezier(.3, 1.8, .5, 1) both; }
+.mo-movil .mo-hinchada svg { width: 128px; height: 160px; }
+.mo-hinchada b { position: absolute; top: 14%; font: 400 42px/1.2 "Titan One", sans-serif; color: #fff8e6; text-shadow: 0 3px 0 #17324d, 2px 0 0 #17324d, -2px 0 0 #17324d, 0 -2px 0 #17324d; }
+@keyframes mo-hincha { from { transform: scale(.4); } }
+
+.mo-cartel { position: absolute; top: 50%; right: 16px; left: 16px; padding: 12px 10px 16px; border: 4px solid #17324d; border-radius: 22px; background: #fff8e6; font-family: "Titan One", sans-serif; text-align: center; transform: translateY(-50%); }
+.mo-cartel p { margin: 2px 0; font-size: 24px; }
+.mo-cartel button { font-family: "Titan One", sans-serif; font-weight: 400; margin-top: 8px; min-height: 50px; background: #4f9a3d; box-shadow: 0 5px 0 #2f6624; color: #fff; }
+.mo-suma { max-width: 230px; margin: 0 auto; }
+.movil .mo-suma p { display: flex; align-items: center; margin: 0; font-size: 22px; line-height: 34px; }
+.mo-movil .mo-suma svg { flex: none; width: 34px; height: 34px; }
+.mo-suma span { flex: 1; white-space: nowrap; }
+.mo-suma b { min-width: 48px; font-weight: 400; text-align: right; }
+.mo-suma .mo-resta span, .mo-suma .mo-resta b { color: #d3313f; }
+.movil .mo-suma .mo-total { justify-content: center; margin-top: 2px; border-top: 3px solid #17324d; font-size: 44px; line-height: 50px; }
+@media (max-height: 640px) {
+  .movil .mo-suma p { line-height: 32px; }
+  .movil .mo-suma .mo-total { font-size: 38px; line-height: 42px; }
+  .mo-cartel { padding-top: 8px; padding-bottom: 12px; }
+}
+.mo-leyenda { display: flex; justify-content: center; }
+.mo-leyenda span { margin: 0 12px; font-size: 24px; line-height: 1.1; }
+.mo-movil .mo-leyenda svg { width: 58px; height: 58px; }
+.mo-leyenda b { display: block; font-weight: 400; }
+.mo-si { color: #1f7a35; }
+.mo-no { color: #d3313f; }
+
+/* La pantalla grande: el sitio y unas moscas dando vueltas, que no son las de los móviles. */
+.mo-pantalla { display: flex; align-items: center; justify-content: center; }
+.mo-pantalla svg, .mo-demo svg { display: block; width: 100%; height: 100%; }
+.mo-puesto { position: relative; width: 64vmin; height: 48vmin; }
+.mo-ronda { position: absolute; width: 0; height: 0; animation: mo-vuelta 5s linear infinite; }
+.mo-ronda > div { width: 10vmin; height: 10vmin; margin: -5vmin 0 0 -5vmin; transform: translateX(5vmin); }
+.mo-r0 { top: 12vmin; left: 12vmin; }
+.mo-r1 { top: 8vmin; left: 47vmin; animation-duration: 6.5s; animation-direction: reverse; }
+.mo-r2 { top: 30vmin; left: 55vmin; animation-duration: 4.2s; }
+.mo-r3 { top: 32vmin; left: 9vmin; animation-duration: 7s; animation-direction: reverse; }
+.mo-r4 { top: 22vmin; left: 33vmin; animation-duration: 9s; }
+.mo-ronda:nth-of-type(odd) > div { transform: translateX(8vmin); }
+@keyframes mo-vuelta { to { transform: rotate(360deg); } }
+.juego .mo-pantalla { margin: auto 0; }
+
+.mo-demo { display: flex; align-items: center; justify-content: center; }
+.mo-caso { position: relative; width: 22vmin; height: 26vmin; margin: 0 5vmin; }
+.mo-caso > div { position: absolute; top: 6vmin; left: 4vmin; width: 14vmin; height: 14vmin; }
+.mo-caso > .mo-baja { top: 6vmin; left: 5vmin; width: 12vmin; height: 19.5vmin; transform-origin: 80% 100%; animation: mo-baja 4s ease-in infinite; }
+.mo-veredicto { position: absolute; top: -1vmin; right: 0; font-size: 8vmin; font-weight: 400; opacity: 0; animation: mo-sale 4s linear infinite; }
+/* Sobre el cielo y sobre las nubes: claros y con contorno. */
+.mo-veredicto { text-shadow: 0 .6vmin 0 #17324d, .4vmin 0 0 #17324d, -.4vmin 0 0 #17324d, 0 -.4vmin 0 #17324d; }
+.mo-veredicto.mo-si { color: #7be06a; }
+.mo-veredicto.mo-no { color: #f0476b; }
+.mo-antes { animation: mo-antes 4s linear infinite; }
+.mo-despues { opacity: 0; animation: mo-sale 4s linear infinite; }
+.mo-caso > .mo-pica { top: 13vmin; left: 7vmin; width: 11vmin; height: 14vmin; opacity: 0; animation: mo-sale 4s linear infinite; }
+.mo-segundo > div, .mo-segundo > b { animation-delay: -2s !important; }
+@keyframes mo-baja { 0%, 25% { transform: translate(8vmin, -6vmin) rotate(40deg); opacity: 1; } 35%, 45% { transform: translate(0, 0) rotate(0); opacity: 1; } 55%, 90% { transform: translate(8vmin, -6vmin) rotate(40deg); opacity: 0; } 100% { transform: translate(8vmin, -6vmin) rotate(40deg); opacity: 1; } }
+@keyframes mo-antes { 0%, 34.9% { opacity: 1; } 35%, 94% { opacity: 0; } 95%, 100% { opacity: 1; } }
+@keyframes mo-sale { 0%, 34.9% { opacity: 0; } 35%, 90% { opacity: 1; } 91%, 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mo-alas, .mo-vivo, .mo-ronda, .mo-hinchada svg { animation: none; }
+  .mo-golpe { transform: none; }
+}

@@ -3,7 +3,7 @@
  * tocando solo lo que se ve. Por el camino: la pantalla se recarga mientras alguien mueve, se
  * recarga el móvil de quien tiene el turno, Eva se va y Noa entra a mitad.
  *
- *   node scripts/partida-tablero.cjs [--sin-compilar] [--duelo penaltis|escondite|soga] [--bingo]
+ *   node scripts/partida-tablero.cjs [--sin-compilar] [--duelo penaltis|escondite|soga|vaqueros] [--bingo]
  *
  * Con `--duelo`, las batallas son de ese y la partida acaba en cuanto se ha jugado una (un minuto).
  * Con `--bingo`, se deja un cartón a punto en la partida guardada y se comprueba el bingo (menos de un minuto).
@@ -14,13 +14,13 @@
  */
 const { JUGAR, asentar, boton, comprueba, correr, espera, montar, ve } = require('./comun-partida.cjs');
 
-const DUELOS = { penaltis: 'Penaltis', escondite: 'Escondite', soga: 'La soga' };
+const DUELOS = { penaltis: 'Penaltis', escondite: 'Escondite', soga: 'La soga', vaqueros: 'Vaqueros' };
 const DUELO = process.argv.includes('--duelo') ? process.argv[process.argv.indexOf('--duelo') + 1] : undefined;
 const BINGO = process.argv.includes('--bingo');
 const CAPTURAS = `/tmp/party-capturas-tablero${DUELO ? `-${DUELO}` : BINGO ? '-bingo' : ''}`;
 /* Con la 15 y un duelo, la primera tirada es batalla y alguien mira. */
 const ENSAYO = { semilla: Number(process.env.SEMILLA) || (DUELO ? 15 : 81), ritmo: DUELO ? 3 : 2, duelo: DUELO };
-const TOPE = 4 * 60 * 1000;
+const TOPE = 7 * 60 * 1000;
 
 const hay = (p, selector) => p.locator(selector).first().isVisible();
 
@@ -62,8 +62,8 @@ async function main() {
   await nuevo('Eva', 'Al azar');
   await boton(ana, 'Tablero').click();
   await boton(ana, '1').click();
-  /* La mecha es el más largo: fuera, que ya lo juega partida-entera. */
-  await boton(ana, 'La mecha').click();
+  /* Los más largos, fuera, que ya los juega partida-entera. */
+  for (const largo of ['La mecha', 'Moscas', 'El intruso', 'La menos pensada']) await boton(ana, largo).click();
   await ana.locator('.lista li', { hasText: 'Mar' }).getByRole('switch', { name: 'Ayudas' }).click();
   await ve(mar, 'Juegas con ayudas.');
   await foto(ana, 'movil-sala-master');
@@ -257,7 +257,7 @@ async function main() {
   }
 
   while (!(await hay(tele, '.final')) && !(DUELO && cuenta.duelos)) {
-    comprueba(Date.now() < limite, 'La partida no se acaba en 4 minutos');
+    comprueba(Date.now() < limite, 'La partida no se acaba en 7 minutos');
     if (await hay(tele, '.tira-t')) await tirada();
     else if (await hay(tele, '.prueba')) await juego();
     else {

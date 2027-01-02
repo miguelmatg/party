@@ -37,7 +37,7 @@ npm test
 npm run build && npm run preview
 ```
 
-`node scripts/partida-entera.cjs` juega una partida entera con una pantalla y tres móviles (recargas y cambio de máster incluidos) y deja las capturas en `/tmp/party-capturas/`. Necesita Playwright, como `npm run arte`, y levanta él la web y un servidor de PeerJS.
+`node scripts/partida-entera.cjs` juega una partida entera con una pantalla y tres móviles (recargas y cambio de máster incluidos) y deja las capturas en `/tmp/party-capturas/`. Con `--parte 1`, `2` o `3` hace un tercio de los juegos (menos de 100 s), y las tres pueden ir a la vez. Necesita Playwright, como `npm run arte`, y levanta él la web y un servidor de PeerJS.
 
 `npm run arte` vuelve a dibujar el mapa y los personajes. Necesita Playwright instalado aparte (`npm install -g playwright && playwright install chromium`) y conexión para la letra. Al terminar imprime las casillas que van en `src/tablero/pueblo.ts`.
 
