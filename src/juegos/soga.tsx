@@ -1,6 +1,6 @@
-/* «La soga»: tocar cuando el aro se cierra y tirar de la cuerda sobre el charco. */
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { CADA, DURA, MARGEN_AYUDA, RETARDO, fuerza, juzga, media, pulso, soga, type Jugada, type Reto, type Vivo } from './soga-reglas.ts';
+/* «La soga»: el botón del móvil se enciende y se tira de la cuerda sobre el charco. */
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { AYUDA, CADA, DURA, PESOS, TRAMO, TRAMOS, calendario, cerrados, juzga, marcha, media, soga, type Jugada, type Luz, type Reto, type Vivo } from './soga-reglas.ts';
 import type { DelEquipo, Desenlace, Juego, JugadaDuelo, PropsMovil, PropsPantalla } from './tipos.ts';
 import { recordado } from './guardado.ts';
 import { sonar } from '../sonido/sonido.ts';
@@ -19,40 +19,118 @@ const Panuelo = () => (
   </svg>
 );
 
+/* ───── El móvil ───── */
+
+/* Un puño agarrando la cuerda, centrado en (x, y). */
+const Puno = ({ x, y, gira = 0 }: { x: number; y: number; gira?: number }) => (
+  <g transform={`translate(${x} ${y}) rotate(${gira})`} fill="#ffd9b3" stroke={TINTA} stroke-width="5" stroke-linejoin="round">
+    <rect x="-23" y="-24" width="46" height="48" rx="17" />
+    <path d="M-9-23v25M7-23v25" fill="none" stroke-linecap="round" />
+    <rect x="-17" y="5" width="30" height="15" rx="7" />
+  </g>
+);
+const Cuerda = ({ d }: { d: string }) => (
+  <g fill="none" stroke-linecap="round">
+    <path d={d} stroke={TINTA} stroke-width="22" />
+    <path d={d} stroke="#e9b568" stroke-width="13" />
+    <path d={d} stroke="#b87a3a" stroke-width="13" stroke-dasharray="3 12" stroke-linecap="butt" />
+  </g>
+);
+
+/* Lo que se ve dentro del botón en cada estado. */
+const Dibujos = () => (
+  <>
+    <svg class="so-rayos" viewBox="-100 -100 200 200" aria-hidden="true">
+      {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((a) => <path key={a} d="M-5-62L-11-98 11-98 5-62Z" fill="#fff8e6" transform={`rotate(${a})`} />)}
+    </svg>
+    <svg class="so-octogono" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M29 3H71L97 29V71L71 97H29L3 71V29Z" fill="#ffcf3f" stroke={TINTA} stroke-width="3" vector-effect="non-scaling-stroke" />
+      <path d="M31 8H69L92 31V69L69 92H31L8 69V31Z" fill="none" stroke={TINTA} stroke-width="2" stroke-dasharray="6 4" />
+    </svg>
+    {/* Manos quietas en la cuerda. */}
+    <svg class="so-mano so-m-espera" viewBox="0 0 220 110" aria-hidden="true">
+      <Cuerda d="M8 55H212" />
+      <Puno x={78} y={55} /><Puno x={142} y={55} />
+    </svg>
+    {/* Manos tirando: la cuerda tensa y las rayas del tirón. */}
+    <svg class="so-mano so-m-ya" viewBox="0 0 220 110" aria-hidden="true">
+      <Cuerda d="M8 78L212 34" />
+      <Puno x={66} y={65} gira={-18} /><Puno x={124} y={53} gira={-18} />
+      <path d="M160 70h34M168 86h30M152 100h24" stroke={TINTA} stroke-width="7" stroke-linecap="round" />
+    </svg>
+    {/* Alto: la palma abierta. */}
+    <svg class="so-mano so-m-quieto" viewBox="0 0 220 110" aria-hidden="true">
+      <path d="M92 104C78 88 68 74 72 69s11 0 17 8V28c0-10 13-10 13 0v24-36c0-10 13-10 13 0v36-31c0-10 13-10 13 0v33-22c0-10 13-10 13 0v48c0 16-8 24-14 24z" fill="#fff8e6" stroke={TINTA} stroke-width="5" stroke-linejoin="round" />
+    </svg>
+    {/* La cuerda se escapa de las manos. */}
+    <svg class="so-mano so-m-resbala" viewBox="0 0 220 110" aria-hidden="true">
+      <Cuerda d="M8 40C60 40 90 84 212 74" />
+      <Puno x={52} y={80} gira={35} /><Puno x={170} y={30} gira={-40} />
+      <path d="M96 28l-12-18M118 24V4M138 30l14-18" stroke="#fff8e6" stroke-width="7" stroke-linecap="round" />
+    </svg>
+    <b class="so-t-espera">Espera…</b>
+    <b class="so-t-ya">¡TIRA!</b>
+    <b class="so-t-quieto">¡Quieto!</b>
+    <b class="so-t-resbala">¡Resbalas!</b>
+  </>
+);
+
 interface Marcha { desde: number; toques: number[] }
+type Estado = 'espera' | 'ya' | 'quieto' | 'resbala';
 
 /* Una tanda en el móvil: con final la de verdad, sin él la práctica. */
-function Movil({ ayuda, practica, partida, alTerminar, alVivo, conexion }: PropsMovil<Reto, Jugada>) {
+function Movil({ reto, ayuda, practica, partida, alTerminar, alVivo, conexion }: PropsMovil<Reto, Jugada>) {
+  const luces: Luz[] = useMemo(() => calendario(reto, ayuda, practica), []);
   const [tanda] = useState(() => {
     const caja = recordado<Marcha>(partida, () => ({ desde: Date.now(), toques: [] }));
     const inicio = performance.now() - Math.max(0, Date.now() - caja.valor.desde);
-    return { caja, toques: caja.valor.toques, reloj: () => Math.max(performance.now() - inicio, Date.now() - caja.valor.desde) };
+    const toques = caja.valor.toques;
+    return {
+      caja, toques, juicio: juzga(toques, luces, ayuda), bien: -1000,
+      reloj: () => Math.max(performance.now() - inicio, Date.now() - caja.valor.desde),
+    };
   });
-  const [ultimo, setUltimo] = useState<{ n: number; tira: boolean } | null>(null);
   const [fin, setFin] = useState(false);
-  const aro = useRef<HTMLDivElement>(null);
-  const diana = useRef<HTMLDivElement>(null);
+  const raiz = useRef<HTMLDivElement>(null);
+  const boton = useRef<HTMLButtonElement>(null);
+  const relleno = useRef<HTMLElement>(null);
   const barra = useRef<HTMLElement>(null);
-  const puesto = practica ? 0 : fuerza(tanda.toques, ayuda);
 
-  /* El aro se mueve solo tocando su transform, sin repintar el componente. */
+  /* En vivo, pocos mensajes: lo último siempre acaba saliendo. */
+  const envio = useRef({ cuando: -CADA, espera: 0, tira: false, k: 0 });
+  const contar = () => {
+    const e = envio.current;
+    if (practica || e.espera) return;
+    e.espera = window.setTimeout(() => {
+      e.espera = 0;
+      e.cuando = performance.now();
+      e.k = cerrados(luces, tanda.reloj());
+      alVivo({ tramos: tanda.juicio.tramos, k: e.k, tira: e.tira } satisfies Vivo);
+      e.tira = false;
+    }, Math.max(0, e.cuando + CADA - performance.now()));
+  };
+
+  /* El botón se cambia tocando solo sus atributos, sin repintar el componente. */
   useEffect(() => {
-    let cuadro = 0, k = 1, golpe = 0;
+    let cuadro = 0, i = 0;
     const gira = () => {
-      const t = tanda.reloj();
-      if (!practica && t >= DURA) return;
-      while (pulso(k) < t - 90) k++;
-      const desde = k > 1 ? pulso(k - 1) : 0;
-      const falta = Math.max(0, pulso(k) - t) / (pulso(k) - desde);
-      if (aro.current) aro.current.style.transform = `scale(${1 + Math.min(1, falta) * (practica ? 0.7 : 0.35)})`;
-      if (diana.current) diana.current.style.transform = `scale(${falta === 0 ? 1.08 : 1})`;
-      if (barra.current) barra.current.style.transform = `scaleX(${1 - t / DURA})`;
-      /* Un golpe suave en cada pulso. */
-      if (golpe < k && t >= pulso(k)) {
-        golpe = k;
-        if (t - pulso(k) < 90) navigator.vibrate?.(15);
-      }
-      cuadro = requestAnimationFrame(gira);
+      const t = tanda.reloj(), { usadas, libre, pierde } = tanda.juicio;
+      while (i < luces.length && luces[i]!.fin <= t) i++;
+      /* El encendido en marcha o el siguiente que aún se puede coger. */
+      let j = i;
+      while (j < luces.length && (usadas[j] || luces[j]!.ini < pierde)) j++;
+      const l = luces[j];
+      const estado: Estado = t < libre ? 'resbala' : l && j === i && t >= l.ini ? (l.falso ? 'quieto' : 'ya') : 'espera';
+      const antes = j ? luces[j - 1]!.fin : 0;
+      const lleno = estado === 'espera' && l && t < l.ini ? Math.max(0, Math.min(1, (t - antes) / (l.ini - antes))) : 0;
+      const b = boton.current, r = raiz.current;
+      if (b && b.getAttribute('data-e') !== estado) b.setAttribute('data-e', estado);
+      if (b) b.classList.toggle('so-bien', estado === 'espera' && t - tanda.bien < 350);
+      if (relleno.current) relleno.current.style.transform = `scaleY(${lleno})`;
+      if (barra.current) barra.current.style.transform = `scaleX(${Math.min(1, t / DURA)})`;
+      if (r) r.classList.toggle('so-rapido', !practica && t >= TRAMO && t < DURA && t % TRAMO < 900);
+      if (!practica && cerrados(luces, t) > envio.current.k) { envio.current.k = cerrados(luces, t); contar(); }
+      if (practica || t < DURA + AYUDA.gracia) cuadro = requestAnimationFrame(gira);
     };
     gira();
     return () => cancelAnimationFrame(cuadro);
@@ -63,12 +141,12 @@ function Movil({ ayuda, practica, partida, alTerminar, alVivo, conexion }: Props
     if (practica) return;
     let mandado = false;
     const acaba = () => {
-      if (mandado || tanda.reloj() < DURA + MARGEN_AYUDA) return;
+      if (mandado || tanda.reloj() < DURA + AYUDA.gracia) return;
       mandado = true;
       setFin(true);
-      alTerminar(tanda.toques.length ? { fuerza: fuerza(tanda.toques, ayuda) } : null);
+      alTerminar(tanda.toques.length ? { tramos: tanda.juicio.tramos } : null);
     };
-    const espera = window.setTimeout(acaba, Math.max(0, DURA + MARGEN_AYUDA + 20 - tanda.reloj()));
+    const espera = window.setTimeout(acaba, Math.max(0, DURA + AYUDA.gracia + 20 - tanda.reloj()));
     document.addEventListener('visibilitychange', acaba);
     window.addEventListener('pageshow', acaba);
     return () => {
@@ -78,59 +156,42 @@ function Movil({ ayuda, practica, partida, alTerminar, alVivo, conexion }: Props
     };
   }, []);
 
-  /* En vivo, como mucho cinco por segundo: lo último siempre acaba saliendo. */
-  const envio = useRef({ cuando: -CADA, espera: 0, tira: true });
-  const contar = () => {
-    const e = envio.current;
-    if (practica || e.espera) return;
-    e.espera = window.setTimeout(() => {
-      e.espera = 0;
-      e.cuando = performance.now();
-      alVivo({ f: fuerza(tanda.toques, ayuda), tira: e.tira } satisfies Vivo);
-    }, Math.max(0, e.cuando + CADA - performance.now()));
-  };
   /* Al volver la conexión, o al recargar, se reenvía lo que lleva. */
   useEffect(() => { if (tanda.toques.length) contar(); }, [conexion]);
   useEffect(() => () => clearTimeout(envio.current.espera), []);
 
   const toque = () => {
-    const t = tanda.reloj() - RETARDO;
-    if (fin || (!practica && t > DURA)) return;
-    /* En la práctica solo importan los últimos. */
-    if (practica && tanda.toques.length > 8) tanda.toques.shift();
-    tanda.toques.push(Math.round(t));
+    const t = Math.round(tanda.reloj());
+    if (fin || (!practica && t > DURA + AYUDA.gracia)) return;
+    tanda.toques.push(t);
     tanda.caja.cambiar({ desde: tanda.caja.valor.desde, toques: tanda.toques });
-    const { golpes } = juzga(tanda.toques, ayuda);
-    const tira = golpes[golpes.length - 1]! > 0;
-    envio.current.tira = tira;
-    setUltimo((u) => ({ n: (u?.n ?? 0) + 1, tira }));
+    tanda.juicio = juzga(tanda.toques, luces, ayuda);
+    const vale = tanda.juicio.golpes[tanda.juicio.golpes.length - 1]!;
+    if (vale > 0) { tanda.bien = t; envio.current.tira = true; navigator.vibrate?.(30); }
     contar();
   };
 
   return (
-    <div class={`so-movil${practica ? ' so-practica' : ''}${ayuda ? ' so-ayuda' : ''}`}
-      /* iOS 12 no tiene PointerEvent. */
-      {...('PointerEvent' in window ? { onPointerDown: toque } : { onTouchStart: toque })}>
+    <div class={`so-movil${practica ? ' so-practica' : ''}`} ref={raiz}
+      /* Un solo dedo. iOS 12 no tiene PointerEvent. */
+      {...('PointerEvent' in window
+        ? { onPointerDown: (e: PointerEvent) => { if (e.isPrimary !== false) toque(); } }
+        : { onTouchStart: (e: TouchEvent) => { if (e.touches.length < 2) toque(); } })}>
       {!practica && (
-        <>
-          <div class="so-tiempo"><i ref={barra} /></div>
-          {/* El pañuelo avanza según la fuerza que lleva. */}
-          <div class="so-medidor" role="img" aria-label={`Fuerza ${puesto}`}>
-            {/* Dos clases iguales para repetir el tirón en cada toque. */}
-            <div class={ultimo ? `so-jala${ultimo.n % 2}${ultimo.tira ? '' : ' so-flojo'}` : ''}><i class="so-cuerda" /></div>
-            <div class="so-marca" style={{ transform: `translateX(${puesto}%)` }}><Panuelo /></div>
-          </div>
-        </>
+        <div class="so-tiempo">
+          <i ref={barra} />
+          {[1, 2, 3, 4].map((k) => <s key={k} style={{ left: `${(100 * k) / TRAMOS}%` }} />)}
+          <em>¡Más rápido!</em>
+        </div>
       )}
-      <button type="button" class="so-boton" aria-label="Tirar" onClick={(e) => { if (e.detail === 0) toque(); /* con teclado */ }}>
-        <div class="so-diana" ref={diana} />
-        <div class="so-aro" ref={aro} />
-        {ultimo && <i key={ultimo.n} class={`so-onda${ultimo.tira ? '' : ' so-mal'}`} />}
-        <b>¡Tira!</b>
+      <button type="button" class="so-boton" data-e="espera" ref={boton} aria-label="Tirar" onClick={(e) => { if (e.detail === 0) toque(); /* con teclado */ }}>
+        <span class="so-cara">
+          <i class="so-lleno" ref={relleno} />
+          <Dibujos />
+        </span>
+        <span class="so-pum">¡Bien!</span>
       </button>
-      <p class={`so-nota${ultimo && !ultimo.tira ? ' so-mal' : ''}`} key={ultimo?.n}>
-        {fin ? '¡Tiempo!' : ultimo ? (ultimo.tira ? '¡Bien!' : 'Resbala') : 'Toca al cerrarse el aro'}
-      </p>
+      <p class="so-nota">{fin ? '¡Tiempo!' : 'Toca cuando se encienda'}</p>
     </div>
   );
 }
@@ -139,8 +200,10 @@ function Movil({ ayuda, practica, partida, alTerminar, alVivo, conexion }: Props
 
 /* En vmin: lo que mide cada personaje, lo lejos que está del centro y hasta dónde se corre la
    cuerda, según cuántos son por lado. De pie el ancho manda. */
-const APAISADA = [{ c: 40, d: [34], tope: 13 }, { c: 35, d: [28, 49], tope: 11 }];
-const DE_PIE = [{ c: 40, d: [29], tope: 6 }, { c: 29, d: [20, 33], tope: 3 }];
+const APAISADA = [{ c: 40, d: [36], tope: 21 }, { c: 34, d: [29, 49], tope: 15 }];
+const DE_PIE = [{ c: 34, d: [25], tope: 8 }, { c: 26, d: [17, 31], tope: 6 }];
+/* La cuerda entera son todos los tramos. */
+const MUESCAS = PESOS.reduce((a, b) => a + b, 0);
 
 function medidas(equipos: [DelEquipo[], DelEquipo[]]) {
   const dos = equipos[0].length > 1 || equipos[1].length > 1 ? 1 : 0;
@@ -151,14 +214,11 @@ function medidas(equipos: [DelEquipo[], DelEquipo[]]) {
   return { c: m.c * k, d: m.d.map((d) => d * k), tope: m.tope * k };
 }
 
-/* Cuánto se mueve la cuerda: hacia la izquierda si gana el equipo 0. */
-const corrida = (f0: number, f1: number, tope: number) => Math.max(-tope, Math.min(tope, (f1 - f0) * 0.4));
-
 const vmin = (n: number) => `${n}vmin`;
 
 /** La plaza con los dos equipos y la cuerda. `x`: cuánto se ha ido hacia un lado; `cae`: el equipo al agua. */
 function Campo({ equipos, x, cae, tirones }: { equipos: [DelEquipo[], DelEquipo[]]; x: number; cae?: 0 | 1; tirones?: Record<string, number> }) {
-  const { c, d: sitios } = medidas(equipos);
+  const { c, d: sitios, tope } = medidas(equipos);
   const quienes = equipos.map((equipo, e) => equipo.slice(0, 2).map((j, i) => {
     const lado = e ? 1 : -1, d = sitios[i] ?? sitios[0]!;
     return { j, e, i, lado, d };
@@ -179,6 +239,10 @@ function Campo({ equipos, x, cae, tirones }: { equipos: [DelEquipo[], DelEquipo[
             <path d="M92 60q30-12 70-12M252 96q30-2 52-14" /><path d="M180 50h6M76 72h4" />
           </g>
         </svg>
+        {/* Las muescas del suelo: el nudo dice por dónde va. */}
+        {Array.from({ length: MUESCAS * 2 + 1 }, (_, i) => i - MUESCAS).map((n) => (
+          <i key={n} class={`so-muesca${n ? (n < 0 ? ' so-e0' : ' so-e1') : ' so-centro'}`} style={{ marginLeft: vmin((n * tope) / MUESCAS) }} />
+        ))}
         <div class="so-tiro" style={{ transform: `translateX(${x}vmin)` }}>
           {todos.map(({ j, e, i, lado, d }) => {
             const cayendo = cae === e;
@@ -221,22 +285,58 @@ function Campo({ equipos, x, cae, tirones }: { equipos: [DelEquipo[], DelEquipo[
   );
 }
 
+/** Una banderita por tramo, del color de quien se lo llevó. */
+function Banderas({ ganan, ahora }: { ganan: (0 | 1 | null)[]; ahora?: number }) {
+  return (
+    <div class="so-banderas">
+      {PESOS.map((peso, k) => (
+        <svg key={k} class={`so-bandera${k === ahora ? ' so-ahora' : ''}`} viewBox="0 0 60 70" aria-hidden="true">
+          <path d="M9 4V67" stroke={TINTA} stroke-width="6" stroke-linecap="round" />
+          <path d="M12 8Q26 2 36 10T56 10V42Q46 48 36 42T12 40Z" fill={k >= ganan.length ? '#fff8e6' : ganan[k] === 0 ? '#f0476b' : ganan[k] === 1 ? '#2f6fed' : '#9aa7b4'} stroke={TINTA} stroke-width="5" stroke-linejoin="round" />
+          {peso > 1 && <text x="34" y="35" text-anchor="middle" font-size="26" font-family="'Titan One', sans-serif" fill={k < ganan.length ? '#fff8e6' : TINTA}>×2</text>}
+        </svg>
+      ))}
+    </div>
+  );
+}
+
+/* Lo que se espera, pasado el tramo, a quien no lo cuenta (móvil bloqueado). */
+const MARGEN_TELE = 1200;
+
 function Pantalla({ vivo, equipos }: PropsPantalla<Reto>) {
   const dos: [DelEquipo[], DelEquipo[]] = equipos ?? [[], []];
-  const [estado, setEstado] = useState(() => ({ f: {} as Record<string, number>, n: {} as Record<string, number> }));
+  const [estado, setEstado] = useState(() => ({ t: {} as Record<string, number[]>, k: {} as Record<string, number>, n: {} as Record<string, number> }));
+  const [pasados, setPasados] = useState(0);
   useEffect(() => vivo((d, id) => {
     const m = d as Vivo;
-    setEstado((s) => ({ f: { ...s.f, [id]: m.f }, n: m.tira ? { ...s.n, [id]: (s.n[id] ?? 0) + 1 } : s.n }));
+    setEstado((s) => ({ t: { ...s.t, [id]: m.tramos }, k: { ...s.k, [id]: m.k }, n: m.tira ? { ...s.n, [id]: (s.n[id] ?? 0) + 1 } : s.n }));
   }), []);
-  const de = (e: DelEquipo[]) => media(e.map((j) => estado.f[j.id] ?? 0));
-  const x = corrida(de(dos[0]), de(dos[1]), medidas(dos).tope);
-  /* Suena cuando cambia quién va ganando. */
-  const delante = Math.abs(x) < 1 ? 0 : Math.sign(x);
-  useEffect(() => { if (delante) sonar('cambio', { volumen: 0.5 }); }, [delante]);
+  useEffect(() => {
+    const desde = Date.now();
+    const reloj = window.setInterval(() => setPasados(Math.max(0, Math.min(TRAMOS, Math.floor((Date.now() - desde - MARGEN_TELE) / TRAMO)))), 200);
+    return () => clearInterval(reloj);
+  }, []);
+  /* Un tramo se cierra cuando lo han cerrado todos, o por el reloj. */
+  const todos = dos[0].concat(dos[1]);
+  const listos = todos.length ? todos.reduce((a, j) => Math.min(a, estado.k[j.id] ?? 0), TRAMOS) : 0;
+  const n = Math.max(listos, pasados);
+  const suyos = (e: 0 | 1) => dos[e].map((j) => estado.t[j.id] ?? []);
+  const { ganan, pos } = marcha([suyos(0), suyos(1)], n);
+  /* Mientras dura el tramo, la cuerda se mueve un poco hacia quien va ganando. */
+  const va = (e: 0 | 1) => media(suyos(e).map((t) => t[n] ?? 0));
+  const vivo01 = n < TRAMOS ? Math.max(-0.7, Math.min(0.7, (va(1) - va(0)) / 25)) : 0;
+  const { tope } = medidas(dos);
+  useEffect(() => { if (n) sonar('cambio', { volumen: 0.5 }); }, [n]);
+  const ultimo = n ? ganan[n - 1] : null;
   return (
     <div class="so-pantalla">
-      <Campo equipos={dos} x={x} tirones={estado.n} />
-      <div class="so-reloj"><i style={{ animationDuration: `${DURA}ms` }} /></div>
+      <Campo equipos={dos} x={((pos + vivo01) * tope) / MUESCAS} tirones={estado.n} />
+      <Banderas ganan={ganan} ahora={n} />
+      {n > 0 && (
+        <p key={n} class={`so-cartel${ultimo === null ? '' : ` so-e${ultimo}`}`}>
+          {ultimo === null || ultimo === undefined ? '¡Tramo empatado!' : `¡Tramo para ${dos[ultimo].map((j) => j.nombre).join(' y ')}!`}
+        </p>
+      )}
     </div>
   );
 }
@@ -244,7 +344,7 @@ function Pantalla({ vivo, equipos }: PropsPantalla<Reto>) {
 function Revelado({ jugadas, desenlace }: { reto: Reto; jugadas: (JugadaDuelo<Jugada> & { nombre: string; imagen: string })[]; desenlace: Desenlace }) {
   const de = (e: 0 | 1) => jugadas.filter((j) => !j.fuera && j.papel.equipo === e).sort((a, b) => a.papel.indice - b.papel.indice);
   const dos: [DelEquipo[], DelEquipo[]] = [de(0), de(1)];
-  const fuerzas = (e: 0 | 1) => media(de(e).map((j) => j.jugada?.fuerza ?? 0));
+  const { ganan, pos } = marcha([de(0).map((j) => j.jugada?.tramos ?? []), de(1).map((j) => j.jugada?.tramos ?? [])]);
   const pierde = desenlace.gana === 0 ? 1 : 0;
   /* Primero, como quedó la cuerda; luego el último tirón y al agua. */
   const [paso, setPaso] = useState(0);
@@ -255,21 +355,26 @@ function Revelado({ jugadas, desenlace }: { reto: Reto; jugadas: (JugadaDuelo<Ju
   }, []);
   const { tope } = medidas(dos);
   /* A medias, para que el último tirón no saque a nadie de la tele. */
-  const x = corrida(fuerzas(0), fuerzas(1), tope) / 2 + (paso ? (desenlace.gana ? tope / 2 : -tope / 2) : 0);
+  const x = ((pos / MUESCAS) * tope) / 2 + (paso ? (desenlace.gana ? tope / 3 : -tope / 3) : 0);
   return (
     <div class="so-pantalla">
       <Campo equipos={dos} x={x} cae={paso ? pierde : undefined} />
+      <Banderas ganan={ganan} />
     </div>
   );
 }
 
-/* Enseña qué hacer: el aro se cierra, el dedo toca y la cuerda da un tirón. Todo en CSS. */
+/* Enseña qué hacer: el botón se llena, se enciende y el dedo toca; tocar apagado, no. Todo en CSS. */
+const Dedo = () => (
+  <svg class="so-dedo" viewBox="0 0 60 80"><path d="M20 78C8 62 2 50 6 45s10 1 14 7V10c0-9 13-9 13 0v24c3-5 11-4 12 2 4-3 10-1 10 5v20c0 9-4 13-6 17z" fill="#ffd9b3" stroke={TINTA} stroke-width="4" stroke-linejoin="round" /></svg>
+);
+
 function Demo() {
   return (
     <div class="so-demo" aria-hidden="true">
-      <div class="so-demo-aro">
-        <div class="so-diana" /><div class="so-aro" />
-        <svg viewBox="0 0 60 80"><path d="M20 78C8 62 2 50 6 45s10 1 14 7V10c0-9 13-9 13 0v24c3-5 11-4 12 2 4-3 10-1 10 5v20c0 9-4 13-6 17z" fill="#ffd9b3" stroke={TINTA} stroke-width="4" stroke-linejoin="round" /></svg>
+      <div class="so-demo-botones">
+        <div class="so-demo-si"><i class="so-demo-apagado"><u /></i><i class="so-demo-verde">¡TIRA!</i><Dedo /></div>
+        <div class="so-demo-no"><i class="so-demo-apagado" /><i class="so-demo-rojo">✗</i><Dedo /></div>
       </div>
       <div class="so-demo-cuerda"><div><div class="so-soga" /><div class="so-nudo"><Panuelo /></div></div></div>
     </div>
