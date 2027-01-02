@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.9.0](https://github.com/miguelmatg/party/compare/v0.8.0...v0.9.0) (2027-01-02)
+
+
+### Novedades
+
+* añade Frena, Moscas, Laberinto, El intruso, La menos pensada y Vaqueros ([ced2971](https://github.com/miguelmatg/party/commit/ced29713acbb8cbc36188fddda368748f9bf2aa4))
+
+
+### Arreglos
+
+* repaso de los seis juegos nuevos ([4781d52](https://github.com/miguelmatg/party/commit/4781d526767462f68a9ac89cd6483e34ec5d2dce))
+
 ## [0.8.0](https://github.com/miguelmatg/party/compare/v0.7.0...v0.8.0) (2027-01-01)
 
 
